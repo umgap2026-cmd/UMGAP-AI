@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'api_service.dart';
 import 'u_kit.dart';
 import 'cache_service.dart';
+import 'finance_widgets.dart';
 
 // ════════════════════════════════════════════
 //  DETAIL PERJALANAN — semua aksi dalam 1 trip
@@ -15,6 +16,7 @@ class FinanceTripDetailPage extends StatefulWidget {
 
 class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
   bool  _loading = true;
+  bool  _failed  = false;
   Map<String, dynamic> _data = {};
   List<dynamic> _materials   = [];
 
@@ -50,8 +52,8 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
         ApiService.financeGetMaterials(),
       ]);
       if (!mounted) return;
-      final tripData = results[0] as Map<String, dynamic>;
-      final matData  = results[1] as Map<String, dynamic>;
+      final tripData = results[0];
+      final matData  = results[1];
       await Future.wait([
         CacheService.set(tripKey, tripData),
         CacheService.set(CacheService.kMaterials, matData),
@@ -60,10 +62,11 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
         _data      = tripData;
         _materials = matData['materials'] ?? [];
         _loading   = false;
+        _failed    = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() { _loading = false; _failed = true; });
       if (_data.isEmpty) uSnack(context, e.toString(), isError: true);
     }
   }
@@ -73,8 +76,8 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
     final parties = List<dynamic>.from(_data['parties'] ?? []);
     await _showItemDialog(
       title:     'Jual ke Lapak',
-      color:     UColors.primary,
-      icon:      Icons.arrow_upward_rounded,
+      color:     UColors.success,
+      icon:      Icons.point_of_sale_rounded,
       showParty: true,
       parties:   parties,
       showPayment: true,
@@ -94,15 +97,16 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
   //    user (dulu hardcode "di Jakarta", bikin salah kalau perjalanan
   //    ke kota lain) ──────────────────────────
   String get _tripLabel {
-    final trip = (_data['trip'] ?? {}) as Map<String, dynamic>;
-    return '${trip['note'] ?? 'Perjalanan #${widget.tripId}'}';
+    final trip = (_data['trip'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+    final note = '${trip['note'] ?? ''}'.trim();
+    return note.isEmpty ? 'Perjalanan #${widget.tripId}' : note;
   }
 
   Future<void> _addBuy() async {
     await _showItemDialog(
-      title:     'Beli Barang -- $_tripLabel',
-      color:     UColors.success,
-      icon:      Icons.arrow_downward_rounded,
+      title:     'Beli Barang',
+      color:     UColors.danger,
+      icon:      Icons.shopping_cart_rounded,
       showParty: false,
       parties:   [],
       showPayment: false,
@@ -121,27 +125,31 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
     final nomCtrl  = TextEditingController();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.xl)),
-        title: const Text('Pengeluaran'),
+      builder: (ctx) => UDialog(
+        icon: Icons.payments_rounded,
+        iconColor: UColors.danger,
+        title: 'Biaya Perjalanan',
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          _buildField(nameCtrl, 'Keterangan', Icons.label_outline_rounded,
-              TextInputType.text, hint: 'Ongkir, Makan, Bensin...'),
-          const SizedBox(height: USpace.sm),
-          _buildField(nomCtrl, 'Nominal (Rp)', Icons.attach_money_rounded,
-              TextInputType.number),
+          UField(
+            controller: nameCtrl,
+            label: 'Keterangan',
+            hint: 'Ongkir, makan, bensin…',
+            prefixIcon: Icons.label_rounded,
+          ),
+          const SizedBox(height: USpace.md),
+          UField(
+            controller: nomCtrl,
+            label: 'Nominal',
+            hint: '0',
+            prefixText: 'Rp ',
+            keyboard: TextInputType.number,
+          ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: UColors.warning,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(URadius.sm))),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Simpan', style: TextStyle(color: Colors.white,
-                fontWeight: FontWeight.w700)),
-          ),
+          USecondaryButton(label: 'Batal', height: 46, color: UColors.textMid,
+              onPressed: () => Navigator.pop(ctx, false)),
+          UPrimaryButton(label: 'Simpan', height: 46,
+              onPressed: () => Navigator.pop(ctx, true)),
         ],
       ),
     );
@@ -151,7 +159,7 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
         'expense_name': nameCtrl.text.trim().isEmpty ? 'Pengeluaran' : nameCtrl.text.trim(),
         'subtotal':     double.tryParse(nomCtrl.text) ?? 0,
       }]);
-      if (mounted) { uSnack(context, 'Pengeluaran dicatat ✓'); _load(); }
+      if (mounted) { uSnack(context, 'Pengeluaran dicatat'); _load(); }
     } catch (e) {
       if (mounted) uSnack(context, e.toString(), isError: true);
     }
@@ -165,77 +173,59 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
     final noteCtrl  = TextEditingController();
     bool toStock    = true;
 
-    await showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) => AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.xl)),
-          title: const Text('Catat Balikan Barang'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            DropdownButtonFormField<int>(
-              value: matId,
-              decoration: InputDecoration(labelText: 'Jenis Barang',
-                  filled: true, fillColor: UColors.inputBg,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                      borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                      borderSide: BorderSide(color: UColors.primary.withOpacity(0.15)))),
-              hint: const Text('Pilih barang'),
-              items: _materials.map((m) {
-                final mat = m as Map<String, dynamic>;
-                return DropdownMenuItem<int>(
-                  value: int.tryParse('${mat['id']}') ?? 0,
-                  child: Text('${mat['name']}', style: const TextStyle(fontSize: 14)),
-                );
-              }).toList(),
-              onChanged: (v) => setS(() => matId = v),
-            ),
-            const SizedBox(height: USpace.sm),
-            _buildField(qtyCtrl, 'Berat (kg)', Icons.scale_rounded,
-                TextInputType.numberWithOptions(decimal: true)),
-            const SizedBox(height: USpace.sm),
-            _buildField(noteCtrl, 'Keterangan', Icons.note_alt_outlined,
-                TextInputType.text, hint: 'Contoh: barang kotor'),
-            const SizedBox(height: USpace.sm),
-            // Toggle masuk stok atau dibuang
-            GestureDetector(
-              onTap: () => setS(() => toStock = !toStock),
-              child: Container(
-                padding: const EdgeInsets.all(USpace.md),
-                decoration: BoxDecoration(
-                  color: toStock ? UColors.successLight : UColors.dangerLight,
-                  borderRadius: BorderRadius.circular(URadius.md),
-                  border: Border.all(color: toStock
-                      ? UColors.success.withOpacity(0.3)
-                      : UColors.danger.withOpacity(0.3)),
-                ),
-                child: Row(children: [
-                  Icon(toStock ? Icons.inventory_2_rounded : Icons.delete_outline_rounded,
-                      color: toStock ? UColors.success : UColors.danger, size: 20),
-                  const SizedBox(width: USpace.sm),
-                  Text(toStock ? 'Masuk kembali ke stok' : 'Dibuang / tidak dipakai',
-                      style: TextStyle(
-                          color: toStock ? UColors.success : UColors.danger,
-                          fontWeight: FontWeight.w700, fontSize: 13)),
-                ]),
-              ),
-            ),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Batal')),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: UColors.primary,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(URadius.sm))),
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Simpan', style: TextStyle(color: Colors.white,
-                  fontWeight: FontWeight.w700)),
-            ),
-          ],
+    final ok = await uShowSheet<bool>(context, (ctx) => StatefulBuilder(
+      builder: (ctx, setS) => USheet(
+        title: 'Catat Balikan Barang',
+        subtitle: 'Barang yang dibawa pulang atau dibuang',
+        icon: Icons.undo_rounded,
+        iconColor: UColors.purple,
+        footer: UPrimaryButton(
+          label: 'Simpan',
+          icon: Icons.save_rounded,
+          onPressed: () => Navigator.pop(ctx, true),
         ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          UDropdownField<int>(
+            label: 'Jenis Barang',
+            value: matId,
+            hint: 'Pilih barang',
+            icon: Icons.inventory_2_rounded,
+            items: [
+              for (final m in _materials)
+                (int.tryParse('${(m as Map)['id']}') ?? 0, '${m['name']}'),
+            ],
+            onChanged: (v) => setS(() => matId = v),
+          ),
+          const SizedBox(height: USpace.md),
+          UField(
+            controller: qtyCtrl,
+            label: 'Berat (kg)',
+            hint: '0',
+            prefixIcon: Icons.scale_rounded,
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+          ),
+          const SizedBox(height: USpace.md),
+          UField(
+            controller: noteCtrl,
+            label: 'Keterangan',
+            hint: 'Contoh: barang kotor',
+            prefixIcon: Icons.sticky_note_2_rounded,
+          ),
+          const SizedBox(height: USpace.md),
+          const UFieldLabel('Barangnya ke mana?'),
+          USegmented(
+            labels: const ['Masuk Stok', 'Dibuang'],
+            icons: const [Icons.inventory_2_rounded, Icons.delete_rounded],
+            color: toStock ? UColors.success : UColors.danger,
+            index: toStock ? 0 : 1,
+            onChanged: (i) => setS(() => toStock = i == 0),
+          ),
+        ]),
       ),
-    );
+    ));
 
+    // Batal / tutup sheet = tidak menyimpan apa pun.
+    if (ok != true) return;
     if (matId == null || !mounted) return;
     try {
       await ApiService.financeTripReturn(tripId: widget.tripId, items: [{
@@ -245,7 +235,7 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
         'note':           noteCtrl.text.trim(),
       }]);
       if (mounted) {
-        uSnack(context, toStock ? 'Balikan masuk stok ✓' : 'Balikan dicatat (dibuang) ✓');
+        uSnack(context, toStock ? 'Balikan masuk stok' : 'Balikan dicatat (dibuang)');
         _load();
       }
     } catch (e) {
@@ -256,49 +246,30 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
 
   // ── Tutup perjalanan ─────────────────────
   Future<void> _closeTrip() async {
-    final summary = (_data['summary'] ?? {}) as Map<String, dynamic>;
+    final summary = (_data['summary'] ?? <String, dynamic>{}) as Map<String, dynamic>;
     final net     = (double.tryParse('${summary['net_result'] ?? 0}') ?? 0).toInt();
 
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.xl)),
-        title: const Text('Tutup Perjalanan?'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Text('Setelah ditutup tidak bisa tambah transaksi lagi.',
-              style: TextStyle(fontSize: 13, color: UColors.textSoft)),
-          const SizedBox(height: USpace.base),
-          Container(
-            padding: const EdgeInsets.all(USpace.base),
-            decoration: BoxDecoration(
-              color: net >= 0 ? UColors.successLight : UColors.dangerLight,
-              borderRadius: BorderRadius.circular(URadius.md),
-            ),
-            child: Row(children: [
-              Icon(net >= 0 ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-                  color: net >= 0 ? UColors.success : UColors.danger),
-              const SizedBox(width: USpace.sm),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Estimasi Hasil Bersih',
-                    style: TextStyle(fontSize: 11, color: UColors.textSoft)),
-                Text(uRupiah(net), style: TextStyle(
-                    color: net >= 0 ? UColors.success : UColors.danger,
-                    fontSize: 18, fontWeight: FontWeight.w900)),
-              ]),
-            ]),
+      builder: (ctx) => UDialog(
+        icon: Icons.flag_rounded,
+        title: 'Tutup Perjalanan?',
+        message: 'Setelah ditutup tidak bisa tambah transaksi lagi.',
+        content: Container(
+          padding: const EdgeInsets.symmetric(
+              horizontal: USpace.base, vertical: USpace.sm),
+          decoration: BoxDecoration(
+            color: net >= 0 ? UColors.successLight : UColors.dangerLight,
+            borderRadius: BorderRadius.circular(URadius.md),
           ),
-        ]),
+          child: UKeyValue('Estimasi Hasil Bersih', uRupiah(net), bold: true,
+              color: net >= 0 ? UColors.success : UColors.danger),
+        ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false),
-              child: const Text('Batal')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: UColors.primary,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(URadius.sm))),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Tutup Perjalanan', style: TextStyle(
-                color: Colors.white, fontWeight: FontWeight.w700)),
-          ),
+          USecondaryButton(label: 'Batal', height: 46, color: UColors.textMid,
+              onPressed: () => Navigator.pop(ctx, false)),
+          UPrimaryButton(label: 'Tutup', height: 46,
+              onPressed: () => Navigator.pop(ctx, true)),
         ],
       ),
     );
@@ -329,549 +300,363 @@ class _FinanceTripDetailPageState extends State<FinanceTripDetailPage> {
   }) async {
     int?   partyId;
     String partyName  = '';
+    final  partyCtrl  = TextEditingController();
     String payType    = 'CASH';
     final  items      = <Map<String, dynamic>>[];
-    items.add({
+    Map<String, dynamic> newItem() => {
       'material_id': null,
       'qty_ctrl':    TextEditingController(),
       'price_ctrl':  TextEditingController(),
-    });
+    };
+    items.add(newItem());
 
-    await showModalBottomSheet(
-      context:            context,
-      isScrollControlled: true,
-      backgroundColor:    Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) {
-          int total = items.fold<int>(0, (sum, item) {
-            final qty   = double.tryParse((item['qty_ctrl'] as TextEditingController).text) ?? 0;
-            final price = double.tryParse((item['price_ctrl'] as TextEditingController).text) ?? 0;
-            return sum + (qty * price).toInt();
-          });
+    await uShowSheet(context, (ctx) => StatefulBuilder(builder: (ctx, setS) {
+      final total = items.fold<int>(0, (sum, item) {
+        final qty   = double.tryParse((item['qty_ctrl'] as TextEditingController).text) ?? 0;
+        final price = double.tryParse((item['price_ctrl'] as TextEditingController).text) ?? 0;
+        return sum + (qty * price).toInt();
+      });
 
-          return DraggableScrollableSheet(
-            expand: false,
-            initialChildSize: 0.85,
-            maxChildSize: 0.95,
-            builder: (_, sc) => Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(URadius.x2l)),
+      return USheet(
+        heightFactor: 0.9,
+        title: title,
+        subtitle: _tripLabel,
+        icon: icon,
+        iconColor: color,
+        footer: Column(mainAxisSize: MainAxisSize.min, children: [
+          UKeyValue('Total', uRupiah(total), bold: true, color: color),
+          const SizedBox(height: USpace.sm),
+          UPrimaryButton(
+            label: 'Simpan',
+            icon: Icons.save_rounded,
+            onPressed: () async {
+              final submitItems = items.map((item) => {
+                'material_id':  item['material_id'],
+                'qty_kg':       double.tryParse(
+                    (item['qty_ctrl'] as TextEditingController).text) ?? 0,
+                'price_per_kg': double.tryParse(
+                    (item['price_ctrl'] as TextEditingController).text) ?? 0,
+              }).toList();
+              Navigator.pop(ctx);
+              try {
+                HapticFeedback.mediumImpact();
+                await onSubmit(partyId, partyName, payType, submitItems);
+                if (mounted) { uSnack(context, 'Berhasil disimpan'); _load(); }
+              } catch (e) {
+                if (mounted) uSnack(context, e.toString(), isError: true);
+              }
+            },
+          ),
+        ]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          // Pilih lapak
+          if (showParty) ...[
+            if (parties.isNotEmpty) ...[
+              UDropdownField<int>(
+                label: 'Pilih Lapak',
+                value: partyId,
+                hint: 'Pilih lapak atau ketik baru',
+                icon: Icons.storefront_rounded,
+                items: [
+                  for (final p in parties)
+                    (int.tryParse('${(p as Map)['id']}') ?? 0, '${p['name']}'),
+                ],
+                onChanged: (v) => setS(() => partyId = v),
               ),
-              child: Column(children: [
-                // Handle bar
-                Container(margin: const EdgeInsets.only(top: USpace.md, bottom: USpace.sm),
-                    width: 36, height: 4,
-                    decoration: BoxDecoration(color: UColors.textSoft.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(2))),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(USpace.base, 0, USpace.base, USpace.md),
-                  child: Row(children: [
-                    Container(padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(color: color.withOpacity(0.10),
-                            borderRadius: BorderRadius.circular(URadius.sm)),
-                        child: Icon(icon, color: color, size: 18)),
-                    const SizedBox(width: USpace.md),
-                    Expanded(child: Text(title, style: UText.h4)),
-                    Text(uRupiah(total), style: UText.h5.copyWith(color: color)),
-                  ]),
-                ),
-                Divider(height: 1, color: UColors.divider),
-                Expanded(child: ListView(controller: sc,
-                  padding: const EdgeInsets.all(USpace.base),
-                  children: [
-                    // Pilih lapak
-                    if (showParty) ...[
-                      if (parties.isNotEmpty)
-                        DropdownButtonFormField<int>(
-                          value: partyId,
-                          decoration: InputDecoration(labelText: 'Pilih Lapak',
-                              filled: true, fillColor: UColors.inputBg,
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                                  borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                                  borderSide: BorderSide(color: UColors.primary.withOpacity(0.15)))),
-                          hint: const Text('Pilih lapak atau ketik baru'),
-                          items: parties.map((p) {
-                            final party = p as Map<String, dynamic>;
-                            return DropdownMenuItem<int>(
-                              value: int.tryParse('${party['id']}') ?? 0,
-                              child: Text('${party['name']}'),
-                            );
-                          }).toList(),
-                          onChanged: (v) => setS(() => partyId = v),
-                        ),
-                      const SizedBox(height: USpace.sm),
-                      _buildField2(
-                        label:   partyId == null ? 'Nama Lapak Baru' : 'Atau ketik nama baru',
-                        icon:    Icons.storefront_rounded,
-                        keyboard: TextInputType.text,
-                        onChanged: (v) => partyName = v,
-                      ),
-                      const SizedBox(height: USpace.md),
-                    ],
-
-                    // Payment type
-                    if (showPayment) ...[
-                      Text('Metode Pembayaran', style: UText.label.copyWith(
-                          color: UColors.textMid)),
-                      const SizedBox(height: USpace.sm),
-                      Row(children: ['CASH', 'TRANSFER', 'HUTANG'].map((p) =>
-                          Expanded(child: GestureDetector(
-                            onTap: () => setS(() => payType = p),
-                            child: Container(
-                              margin: const EdgeInsets.only(right: USpace.sm),
-                              padding: const EdgeInsets.symmetric(vertical: 10),
-                              decoration: BoxDecoration(
-                                color: payType == p ? color : UColors.surface,
-                                borderRadius: BorderRadius.circular(URadius.sm),
-                                border: Border.all(color: payType == p
-                                    ? color : UColors.divider),
-                              ),
-                              child: Center(child: Text(p, style: TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w700,
-                                  color: payType == p ? Colors.white : UColors.textMid))),
-                            ),
-                          ))).toList(),
-                      ),
-                      const SizedBox(height: USpace.lg),
-                    ],
-
-                    // Items
-                    Row(children: [
-                      Text('Barang', style: UText.h5), const Spacer(),
-                      GestureDetector(
-                        onTap: () => setS(() => items.add({
-                          'material_id': null,
-                          'qty_ctrl':    TextEditingController(),
-                          'price_ctrl':  TextEditingController(),
-                        })),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: USpace.md, vertical: 5),
-                          decoration: BoxDecoration(color: color,
-                              borderRadius: BorderRadius.circular(URadius.full)),
-                          child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                            Icon(Icons.add_rounded, color: Colors.white, size: 14),
-                            SizedBox(width: 4),
-                            Text('Tambah', style: TextStyle(color: Colors.white,
-                                fontSize: 11, fontWeight: FontWeight.w700)),
-                          ]),
-                        ),
-                      ),
-                    ]),
-                    const SizedBox(height: USpace.sm),
-
-                    ...items.asMap().entries.map((e) => Container(
-                      margin: const EdgeInsets.only(bottom: USpace.sm),
-                      padding: const EdgeInsets.all(USpace.md),
-                      decoration: BoxDecoration(color: UColors.surface,
-                          borderRadius: BorderRadius.circular(URadius.md),
-                          border: Border.all(color: UColors.divider)),
-                      child: Column(children: [
-                        Row(children: [
-                          Text('Barang ${e.key + 1}',
-                              style: UText.caption.copyWith(fontWeight: FontWeight.w700)),
-                          const Spacer(),
-                          if (items.length > 1)
-                            GestureDetector(onTap: () => setS(() => items.removeAt(e.key)),
-                                child: const Icon(Icons.close_rounded,
-                                    color: UColors.danger, size: 18)),
-                        ]),
-                        const SizedBox(height: USpace.sm),
-                        DropdownButtonFormField<int>(
-                          value: e.value['material_id'],
-                          decoration: InputDecoration(labelText: 'Jenis Barang',
-                              filled: true, fillColor: Colors.white,
-                              isDense: true,
-                              border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(URadius.sm),
-                                  borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                              enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(URadius.sm),
-                                  borderSide: BorderSide(color: UColors.primary.withOpacity(0.15)))),
-                          hint: const Text('Pilih barang', style: TextStyle(fontSize: 13)),
-                          items: _materials.map((m) {
-                            final mat  = m as Map<String, dynamic>;
-                            final stok = double.tryParse('${mat['qty_kg'] ?? 0}') ?? 0.0;
-                            final avg  = (double.tryParse('${mat['avg_cost_per_kg'] ?? 0}') ?? 0).toInt();
-                            return DropdownMenuItem<int>(
-                              value: int.tryParse('${mat['id']}') ?? 0,
-                              child: Text(
-                                '${mat['name']} · ${stok.toStringAsFixed(1)}kg · ${uRupiah(avg)}/kg',
-                                style: TextStyle(
-                                    fontSize: 12,
-                                    color: stok <= 0 ? UColors.textSoft : UColors.textDark),
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            );
-                          }).toList(),
-                          onChanged: (v) => setS(() => e.value['material_id'] = v),
-                        ),
-                        // Info stok setelah pilih material
-                        if (e.value['material_id'] != null) Builder(builder: (_) {
-                          final selected = _materials.firstWhere(
-                                (m) => (int.tryParse('${(m as Map)['id']}') ?? 0) == e.value['material_id'],
-                            orElse: () => <String, dynamic>{},
-                          ) as Map<String, dynamic>;
-                          final stok = double.tryParse('${selected['qty_kg'] ?? 0}') ?? 0.0;
-                          final avg  = (double.tryParse('${selected['avg_cost_per_kg'] ?? 0}') ?? 0).toInt();
-                          return Container(
-                            margin: const EdgeInsets.only(top: USpace.xs),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: USpace.md, vertical: 6),
-                            decoration: BoxDecoration(
-                              color: stok > 0 ? UColors.successLight : UColors.dangerLight,
-                              borderRadius: BorderRadius.circular(URadius.xs),
-                            ),
-                            child: Row(children: [
-                              Icon(stok > 0
-                                  ? Icons.inventory_2_rounded
-                                  : Icons.warning_amber_rounded,
-                                  color: stok > 0 ? UColors.success : UColors.danger,
-                                  size: 13),
-                              const SizedBox(width: 6),
-                              Text(
-                                stok > 0
-                                    ? 'Tersedia: ${stok.toStringAsFixed(1)} kg  •  HPP: ${uRupiah(avg)}/kg'
-                                    : 'Stok kosong!',
-                                style: TextStyle(
-                                    fontSize: 11, fontWeight: FontWeight.w600,
-                                    color: stok > 0 ? UColors.success : UColors.danger),
-                              ),
-                            ]),
-                          );
-                        }),
-                        const SizedBox(height: USpace.sm),
-                        Row(children: [
-                          Expanded(child: TextField(
-                            controller: e.value['qty_ctrl'],
-                            keyboardType: TextInputType.numberWithOptions(decimal: true),
-                            onChanged: (_) => setS(() {}),
-                            style: const TextStyle(fontSize: 13),
-                            decoration: InputDecoration(labelText: 'Kg',
-                                filled: true, fillColor: Colors.white, isDense: true,
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(URadius.sm),
-                                    borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                                enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(URadius.sm),
-                                    borderSide: BorderSide(color: UColors.primary.withOpacity(0.15)))),
-                          )),
-                          const SizedBox(width: USpace.sm),
-                          Expanded(child: TextField(
-                            controller: e.value['price_ctrl'],
-                            keyboardType: TextInputType.number,
-                            onChanged: (_) => setS(() {}),
-                            style: const TextStyle(fontSize: 13),
-                            decoration: InputDecoration(labelText: 'Harga/kg',
-                                filled: true, fillColor: Colors.white, isDense: true,
-                                border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(URadius.sm),
-                                    borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                                enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(URadius.sm),
-                                    borderSide: BorderSide(color: UColors.primary.withOpacity(0.15)))),
-                          )),
-                        ]),
-                      ]),
-                    )),
-
-                    const SizedBox(height: USpace.x2l),
-                  ],
-                )),
-                // Submit bar
-                Container(
-                  padding: const EdgeInsets.fromLTRB(
-                      USpace.base, USpace.md, USpace.base, USpace.x2l),
-                  decoration: BoxDecoration(color: Colors.white,
-                      boxShadow: UShadow.md(color)),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Row(children: [
-                      Text('Total:', style: UText.h5), const Spacer(),
-                      Text(uRupiah(total), style: UText.h4.copyWith(color: color)),
-                    ]),
-                    const SizedBox(height: USpace.md),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: color,
-                          minimumSize: const Size(double.infinity, 50),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(URadius.md))),
-                      onPressed: () async {
-                        final submitItems = items.map((item) => {
-                          'material_id':  item['material_id'],
-                          'qty_kg':       double.tryParse(
-                              (item['qty_ctrl'] as TextEditingController).text) ?? 0,
-                          'price_per_kg': double.tryParse(
-                              (item['price_ctrl'] as TextEditingController).text) ?? 0,
-                        }).toList();
-                        Navigator.pop(ctx);
-                        try {
-                          HapticFeedback.mediumImpact();
-                          await onSubmit(partyId, partyName, payType, submitItems);
-                          if (mounted) { uSnack(context, 'Berhasil disimpan ✓'); _load(); }
-                        } catch (e) {
-                          if (mounted) uSnack(context, e.toString(), isError: true);
-                        }
-                      },
-                      child: Text('Simpan', style: const TextStyle(
-                          color: Colors.white, fontSize: 15,
-                          fontWeight: FontWeight.w700)),
-                    ),
-                  ]),
-                ),
-              ]),
+              const SizedBox(height: USpace.md),
+            ],
+            UField(
+              controller: partyCtrl,
+              label: partyId == null ? 'Nama Lapak Baru' : 'Atau ketik nama baru',
+              prefixIcon: Icons.edit_rounded,
+              onChanged: (v) => partyName = v,
             ),
-          );
-        },
+            const SizedBox(height: USpace.md),
+          ],
+
+          // Metode pembayaran
+          if (showPayment) ...[
+            const UFieldLabel('Metode Pembayaran'),
+            USegmented(
+              labels: const ['Tunai', 'Transfer', 'Hutang'],
+              index: const ['CASH', 'TRANSFER', 'HUTANG'].indexOf(payType),
+              onChanged: (i) => setS(
+                  () => payType = const ['CASH', 'TRANSFER', 'HUTANG'][i]),
+            ),
+            const SizedBox(height: USpace.lg),
+          ],
+
+          // Barang
+          USectionHeader(
+            title: 'Barang',
+            trailing: UTonalButton(
+              label: 'Tambah',
+              icon: Icons.add_rounded,
+              onTap: () => setS(() => items.add(newItem())),
+            ),
+          ),
+          const SizedBox(height: USpace.md),
+          for (final e in items.asMap().entries)
+            _itemForm(
+              index: e.key,
+              item: e.value,
+              setS: setS,
+              onRemove: items.length > 1
+                  ? () => setS(() => items.removeAt(e.key))
+                  : null,
+            ),
+        ]),
+      );
+    }));
+  }
+
+  // Satu baris barang di form jual/beli
+  Widget _itemForm({
+    required int index,
+    required Map<String, dynamic> item,
+    required StateSetter setS,
+    VoidCallback? onRemove,
+  }) {
+    final matId = item['material_id'] as int?;
+    final selected = matId == null
+        ? null
+        : _materials.firstWhere(
+            (m) => (int.tryParse('${(m as Map)['id']}') ?? 0) == matId,
+            orElse: () => <String, dynamic>{},
+          ) as Map<String, dynamic>;
+    final stok = double.tryParse('${selected?['qty_kg'] ?? 0}') ?? 0.0;
+    final avg  = financeInt(selected?['avg_cost_per_kg']);
+
+    return Container(
+      key: ObjectKey(item),
+      margin: const EdgeInsets.only(bottom: USpace.sm + 2),
+      padding: const EdgeInsets.all(USpace.md),
+      decoration: BoxDecoration(
+        color: UColors.surface,
+        borderRadius: BorderRadius.circular(URadius.lg),
       ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text('Barang ${index + 1}', style: UText.h5)),
+          if (onRemove != null)
+            UIconAction(Icons.close_rounded, color: UColors.danger, size: 32,
+                tooltip: 'Hapus baris', onTap: onRemove),
+        ]),
+        const SizedBox(height: USpace.sm),
+        UDropdownField<int>(
+          value: matId,
+          hint: 'Pilih barang',
+          icon: Icons.inventory_2_rounded,
+          items: [
+            for (final m in _materials)
+              (
+                int.tryParse('${(m as Map)['id']}') ?? 0,
+                '${m['name']} · ${financeQty(m['qty_kg'])} kg'
+                    ' · ${uRupiah(financeInt(m['avg_cost_per_kg']))}/kg',
+              ),
+          ],
+          onChanged: (v) => setS(() => item['material_id'] = v),
+        ),
+        if (selected != null) ...[
+          const SizedBox(height: USpace.sm),
+          UBadge(
+            stok > 0
+                ? 'Tersedia ${stok.toStringAsFixed(1)} kg • HPP ${uRupiah(avg)}/kg'
+                : 'Stok kosong',
+            icon: stok > 0 ? Icons.inventory_2_rounded : Icons.warning_rounded,
+            color: stok > 0 ? UColors.success : UColors.danger,
+          ),
+        ],
+        const SizedBox(height: USpace.md),
+        Row(children: [
+          Expanded(child: UField(
+            controller: item['qty_ctrl'] as TextEditingController,
+            label: 'Berat (kg)',
+            hint: '0',
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+            onChanged: (_) => setS(() {}),
+          )),
+          const SizedBox(width: USpace.md),
+          Expanded(child: UField(
+            controller: item['price_ctrl'] as TextEditingController,
+            label: 'Harga/kg',
+            hint: '0',
+            prefixText: 'Rp ',
+            keyboard: TextInputType.number,
+            onChanged: (_) => setS(() {}),
+          )),
+        ]),
+      ]),
     );
   }
 
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(backgroundColor: UColors.surface,
-          body: Center(child: CircularProgressIndicator(color: UColors.primary)));
+      return const UAppScaffold(
+        title: 'Detail Perjalanan',
+        body: USkeletonList(hero: true, heroHeight: 180, count: 4),
+      );
     }
 
-    final trip    = (_data['trip']    ?? {}) as Map<String, dynamic>;
+    if (_failed && _data.isEmpty) {
+      return UAppScaffold(
+        title: 'Detail Perjalanan',
+        body: ListView(
+          padding: const EdgeInsets.all(USpace.base),
+          children: [UErrorState(onRetry: _load)],
+        ),
+      );
+    }
+
+    final trip    = (_data['trip']    ?? <String, dynamic>{}) as Map<String, dynamic>;
     final items   = List<dynamic>.from(_data['items']   ?? []);
-    final summary = (_data['summary'] ?? {}) as Map<String, dynamic>;
+    final summary = (_data['summary'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+    final net     = financeInt(summary['net_result']);
+    final status  = '${trip['status']}';
 
-    int _i(dynamic v) => (double.tryParse('${v ?? 0}') ?? 0).toInt();
-    final totalJual    = _i(summary['total_jual']);
-    final totalBeli    = _i(summary['total_beli']);
-    final totalExpense = _i(summary['total_expense']);
-    final net          = _i(summary['net_result']);
-
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      body: Column(children: [
-        UHeader(child: Padding(
-          padding: const EdgeInsets.fromLTRB(
-              USpace.sm, USpace.sm, USpace.base, USpace.xl),
-          child: Column(children: [
-            Row(children: [
-              UBackButton(), const SizedBox(width: USpace.md),
-              Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('${trip['note'] ?? 'Perjalanan #${widget.tripId}'}',
-                    style: const TextStyle(color: Colors.white,
-                        fontSize: 16, fontWeight: FontWeight.w800)),
-                const SizedBox(height: 2),
-                Text('${trip['trip_date'] ?? '-'}',
-                    style: const TextStyle(color: Colors.white54,
-                        fontSize: 12, fontWeight: FontWeight.w500)),
-              ])),
-              UBadge(_isOpen ? 'BERLANGSUNG' : 'SELESAI'),
-            ]),
-            const SizedBox(height: USpace.base),
-            // Summary bar
-            Row(children: [
-              _SumItem('Jual',    uRupiah(totalJual),    UColors.success),
-              _SumItem('Beli',    uRupiah(totalBeli),    const Color(0xFFEF9A9A)),
-              _SumItem('Biaya',   uRupiah(totalExpense), UColors.warning),
-              _SumItem('Bersih',  uRupiah(net),
-                  net >= 0 ? UColors.cyan : const Color(0xFFEF9A9A)),
-            ]),
-          ]),
-        )),
-
-        Expanded(child: RefreshIndicator(
-          color: UColors.primary, onRefresh: _load,
-          child: ListView(physics: const BouncingScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(
-                USpace.base, USpace.base, USpace.base,
-                _isOpen ? 160 : 40),
-            children: [
-              // Daftar transaksi
-              if (items.isEmpty)
-                UEmptyState(icon: Icons.receipt_long_rounded,
-                    title: 'Belum ada transaksi',
-                    subtitle: 'Tap tombol di bawah untuk mulai catat')
-              else ...[
-                USectionHeader(title: 'Transaksi'),
-                const SizedBox(height: USpace.sm),
-                ...items.map((item) => _ItemCard(
-                    item: item as Map<String, dynamic>, tripLabel: _tripLabel)),
-              ],
-            ],
-          ),
-        )),
-      ]),
-
-      // Action buttons — hanya jika masih OPEN
-      bottomSheet: _isOpen ? Container(
+    return UAppScaffold(
+      title: _tripLabel,
+      subtitle: uDateLabel('${trip['trip_date'] ?? '-'}'),
+      onRefresh: _load,
+      body: ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
         padding: const EdgeInsets.fromLTRB(
-            USpace.base, USpace.md, USpace.base, USpace.x2l),
-        decoration: BoxDecoration(color: Colors.white,
-            boxShadow: UShadow.lg(UColors.primary)),
+            USpace.base, USpace.base, USpace.base, USpace.x2l),
+        children: [
+          UGlassHero(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              UHeroAmount(
+                label: 'Hasil Bersih',
+                value: uRupiah(net),
+                color: net >= 0 ? UColors.onGlassGreen : UColors.onGlassRed,
+                trailing: UBadge(
+                  _isOpen
+                      ? 'Berlangsung'
+                      : status == 'CANCELLED' ? 'Dibatalkan' : 'Selesai',
+                  onGlass: true,
+                  color: _isOpen
+                      ? UColors.onGlassBlue
+                      : status == 'CANCELLED'
+                          ? UColors.onGlassRed : UColors.onGlassGreen,
+                ),
+              ),
+              const SizedBox(height: USpace.base),
+              UStatRow(children: [
+                UMiniStat(
+                  label: 'Jual', onGlass: true, color: UColors.onGlassGreen,
+                  value: uRupiah(financeInt(summary['total_jual']))),
+                UMiniStat(
+                  label: 'Beli', onGlass: true, color: UColors.onGlassRed,
+                  value: uRupiah(financeInt(summary['total_beli']))),
+                UMiniStat(
+                  label: 'Biaya', onGlass: true, color: UColors.onGlassRed,
+                  value: uRupiah(financeInt(summary['total_expense']))),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: USpace.lg),
+          if (items.isEmpty)
+            UEmptyState(
+              icon: Icons.receipt_long_rounded,
+              title: 'Belum ada transaksi',
+              subtitle: _isOpen ? 'Ketuk tombol di bawah untuk mulai catat' : '',
+            )
+          else ...[
+            USectionHeader(
+              title: 'Transaksi',
+              trailing: UBadge('${items.length}', color: UColors.primary),
+            ),
+            const SizedBox(height: USpace.md),
+            for (final item in items) _itemCard(item as Map<String, dynamic>),
+          ],
+        ],
+      ),
+
+      // Tombol aksi hanya jika perjalanan masih OPEN
+      bottomBar: !_isOpen ? null : UBottomBar(
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           Row(children: [
-            Expanded(child: _ActionBtn('Jual', Icons.arrow_upward_rounded,
-                UColors.primary, _addSell)),
+            Expanded(child: _actionTile('Jual', Icons.point_of_sale_rounded,
+                UColors.success, _addSell)),
             const SizedBox(width: USpace.sm),
-            Expanded(child: _ActionBtn('Beli', Icons.arrow_downward_rounded,
-                UColors.success, _addBuy)),
+            Expanded(child: _actionTile('Beli', Icons.shopping_cart_rounded,
+                UColors.danger, _addBuy)),
             const SizedBox(width: USpace.sm),
-            Expanded(child: _ActionBtn('Biaya', Icons.remove_circle_outline_rounded,
+            Expanded(child: _actionTile('Biaya', Icons.payments_rounded,
                 UColors.warning, _addExpense)),
             const SizedBox(width: USpace.sm),
-            Expanded(child: _ActionBtn('Balikan', Icons.undo_rounded,
+            Expanded(child: _actionTile('Balikan', Icons.undo_rounded,
                 UColors.purple, _addReturn)),
           ]),
           const SizedBox(height: USpace.md),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: UColors.navy,
-                minimumSize: const Size(double.infinity, 48),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(URadius.md))),
+          USecondaryButton(
+            label: 'Tutup & Selesaikan Perjalanan',
+            icon: Icons.flag_rounded,
+            height: 46,
             onPressed: _closeTrip,
-            child: const Text('Tutup & Selesaikan Perjalanan',
-                style: TextStyle(color: Colors.white, fontSize: 14,
-                    fontWeight: FontWeight.w700)),
           ),
         ]),
-      ) : null,
+      ),
     );
   }
 
-  Widget _buildField(TextEditingController ctrl, String label, IconData icon,
-      TextInputType keyboard, {String? hint}) {
-    return TextField(
-      controller: ctrl, keyboardType: keyboard,
-      style: const TextStyle(fontSize: 14, color: UColors.textDark),
-      decoration: InputDecoration(labelText: label, hintText: hint,
-          labelStyle: UText.label.copyWith(color: UColors.textSoft),
-          prefixIcon: Icon(icon, color: UColors.primary, size: 18),
-          filled: true, fillColor: UColors.inputBg,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-              borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-              borderSide: BorderSide(color: UColors.primary.withOpacity(0.15)))),
-    );
-  }
-
-  Widget _buildField2({required String label, required IconData icon,
-    required TextInputType keyboard, required Function(String) onChanged}) {
-    return TextField(onChanged: onChanged, keyboardType: keyboard,
-        style: const TextStyle(fontSize: 14, color: UColors.textDark),
-        decoration: InputDecoration(labelText: label,
-            labelStyle: UText.label.copyWith(color: UColors.textSoft),
-            prefixIcon: Icon(icon, color: UColors.primary, size: 18),
-            filled: true, fillColor: UColors.inputBg,
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                borderSide: BorderSide(color: UColors.primary.withOpacity(0.15)))));
-  }
-}
-
-// ── Item Card ──────────────────────────────
-class _ItemCard extends StatelessWidget {
-  final Map<String, dynamic> item;
-  final String tripLabel;
-  const _ItemCard({required this.item, required this.tripLabel});
-
-  Color get _color {
-    switch ('${item['type']}') {
-      case 'JUAL':    return UColors.primary;
-      case 'BELI':    return UColors.success;
-      case 'EXPENSE': return UColors.warning;
-      case 'RETURN':  return UColors.purple;
-      default:        return UColors.textSoft;
-    }
-  }
-
-  String get _label {
-    switch ('${item['type']}') {
-      case 'JUAL':    return 'Jual ke lapak';
-      case 'BELI':    return 'Beli -- $tripLabel';
-      case 'EXPENSE': return '${item['expense_name'] ?? 'Pengeluaran'}';
-      case 'RETURN':  return 'Balikan barang';
-      default:        return '${item['type']}';
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final subtotal = (double.tryParse('${item['subtotal'] ?? 0}') ?? 0).toInt();
-    final qty      = (double.tryParse('${item['qty_kg'] ?? 0}') ?? 0);
-    final type     = '${item['type']}';
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: USpace.sm),
-      padding: const EdgeInsets.all(USpace.md),
-      decoration: BoxDecoration(color: UColors.card,
-          borderRadius: BorderRadius.circular(URadius.lg),
-          boxShadow: UShadow.card),
-      child: Row(children: [
-        Container(width: 4, height: 44, color: _color,
-            margin: const EdgeInsets.only(right: USpace.md)),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_label, style: UText.h5.copyWith(fontSize: 13)),
-          const SizedBox(height: 2),
-          Row(children: [
-            if (item['material_name'] != null && type != 'EXPENSE')
-              Text('${item['material_name']}', style: UText.caption),
-            if (qty > 0) ...[
-              const Text(' • ', style: TextStyle(color: UColors.textSoft, fontSize: 11)),
-              Text('${qty.toStringAsFixed(1)} kg', style: UText.caption),
-            ],
-            if (item['party_name'] != null) ...[
-              const Text(' • ', style: TextStyle(color: UColors.textSoft, fontSize: 11)),
-              Text('${item['party_name']}', style: UText.caption),
-            ],
-            if (item['payment_type'] != null && type == 'JUAL') ...[
-              const SizedBox(width: 4),
-              UBadge('${item['payment_type']}'),
-            ],
+  Widget _actionTile(String label, IconData icon, Color color, VoidCallback onTap) =>
+      UPressable(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: USpace.sm + 1),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.09),
+            borderRadius: BorderRadius.circular(URadius.md),
+          ),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, color: color, size: 20),
+            const SizedBox(height: USpace.xs),
+            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: UText.caption.copyWith(
+                    color: color, fontWeight: FontWeight.w700)),
           ]),
-        ])),
-        Text(uRupiah(subtotal), style: UText.bodyS.copyWith(
-            color: _color, fontWeight: FontWeight.w800)),
-      ]),
+        ),
+      );
+
+  Widget _itemCard(Map<String, dynamic> item) {
+    final type = '${item['type']}';
+    final qty  = double.tryParse('${item['qty_kg'] ?? 0}') ?? 0;
+    final style = switch (type) {
+      'JUAL'    => const FinanceTxnStyle('Jual ke lapak',
+          Icons.point_of_sale_rounded, UColors.success, '+'),
+      'BELI'    => const FinanceTxnStyle('Beli barang',
+          Icons.shopping_cart_rounded, UColors.danger, '-'),
+      'EXPENSE' => FinanceTxnStyle('${item['expense_name'] ?? 'Pengeluaran'}',
+          Icons.payments_rounded, UColors.danger, '-'),
+      'RETURN'  => const FinanceTxnStyle('Balikan barang',
+          Icons.undo_rounded, UColors.purple, ''),
+      _         => FinanceTxnStyle(type,
+          Icons.receipt_long_rounded, UColors.textSoft, ''),
+    };
+    final pay = item['payment_type'];
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+      child: UListItem(
+        icon: style.icon,
+        iconColor: style.color,
+        title: style.label,
+        titleMaxLines: 2,
+        subtitle: [
+          if (item['material_name'] != null && type != 'EXPENSE') '${item['material_name']}',
+          if (qty > 0) '${qty.toStringAsFixed(1)} kg',
+          if (item['party_name'] != null) '${item['party_name']}',
+        ].join(' • '),
+        below: pay != null && type == 'JUAL'
+            ? UBadge(financePayLabel(pay),
+                color: '$pay' == 'HUTANG' ? UColors.danger : UColors.info)
+            : null,
+        amount: style.amount(financeInt(item['subtotal'])),
+        amountColor: style.color,
+      ),
     );
   }
-}
-
-// ── Micro widgets ─────────────────────────
-class _SumItem extends StatelessWidget {
-  final String label, value; final Color color;
-  const _SumItem(this.label, this.value, this.color);
-  @override
-  Widget build(BuildContext context) => Expanded(child: Column(children: [
-    Text(label, style: const TextStyle(color: Colors.white38, fontSize: 9,
-        fontWeight: FontWeight.w700)),
-    const SizedBox(height: 3),
-    Text(value, style: TextStyle(color: color, fontSize: 11,
-        fontWeight: FontWeight.w800),
-        maxLines: 1, overflow: TextOverflow.ellipsis),
-  ]));
-}
-
-class _ActionBtn extends StatelessWidget {
-  final String label; final IconData icon;
-  final Color color; final VoidCallback onTap;
-  const _ActionBtn(this.label, this.icon, this.color, this.onTap);
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: () { HapticFeedback.lightImpact(); onTap(); },
-    child: Container(
-      height: 56,
-      decoration: BoxDecoration(
-          color: color.withOpacity(0.10),
-          borderRadius: BorderRadius.circular(URadius.sm),
-          border: Border.all(color: color.withOpacity(0.3))),
-      child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(icon, color: color, size: 18),
-        const SizedBox(height: 3),
-        Text(label, style: TextStyle(color: color,
-            fontSize: 10, fontWeight: FontWeight.w700)),
-      ]),
-    ),
-  );
 }

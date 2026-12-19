@@ -260,7 +260,7 @@ class NotificationService {
       '⏰ Waktunya Absen!',
       'Jangan lupa check-in hari ini. Buka UMGAP sekarang.',
       scheduled,
-      NotificationDetails(
+      const NotificationDetails(
         android: AndroidNotificationDetails(
           'umgap_reminder_channel',
           'Pengingat Absen Harian',
@@ -270,7 +270,7 @@ class NotificationService {
           playSound: true,
           enableVibration: true,
         ),
-        iOS: const DarwinNotificationDetails(
+        iOS: DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: true,
           presentSound: true,

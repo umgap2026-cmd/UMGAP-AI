@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'u_kit.dart';
 import 'cache_service.dart';
+import 'finance_widgets.dart';
 
 class FinanceReportPage extends StatefulWidget {
   const FinanceReportPage({super.key});
@@ -11,7 +12,8 @@ class FinanceReportPage extends StatefulWidget {
 class _FinanceReportPageState extends State<FinanceReportPage>
     with SingleTickerProviderStateMixin {
   late TabController _tab;
-  bool  _loading  = false;
+  bool  _loading  = true;
+  bool  _weekLoading = true; // skeleton selagi minggu yang dipilih belum ada datanya
   DateTime _weekStart = DateTime.now();
   Map<String, dynamic> _daily  = {};
   Map<String, dynamic> _weekly = {};
@@ -49,294 +51,204 @@ class _FinanceReportPageState extends State<FinanceReportPage>
     final weekStr = '${_weekStart.year}-${_weekStart.month.toString().padLeft(2,'0')}-${_weekStart.day.toString().padLeft(2,'0')}';
     final cacheKey = CacheService.kReportWeekly(weekStr);
     // Cache dulu
+    if (mounted) setState(() => _weekLoading = true);
     final cached = await CacheService.get(cacheKey);
-    if (cached != null && mounted) setState(() => _weekly = cached);
+    if (cached != null && mounted) {
+      setState(() { _weekly = cached; _weekLoading = false; });
+    }
     // Background refresh
     try {
       final res = await ApiService.financeReportWeekly(week: weekStr);
       if (!mounted) return;
       await CacheService.set(cacheKey, res);
-      setState(() => _weekly = res);
-    } catch (_) {}
+      setState(() { _weekly = res; _weekLoading = false; });
+    } catch (_) { if (mounted) setState(() => _weekLoading = false); }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      body: Column(children: [
-        UHeader(
-          child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(USpace.sm, USpace.sm, USpace.base, 0),
-              child: Row(children: [
-                UBackButton(), const SizedBox(width: USpace.md),
-                const Text('Laporan Keuangan', style: TextStyle(
-                    color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-              ]),
-            ),
-            TabBar(
-                controller: _tab,
-                indicatorColor: UColors.cyan,
-                indicatorWeight: 3,
-                labelColor: Colors.white,
-                unselectedLabelColor: Colors.white54,
-                dividerColor: Colors.transparent,
-                labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-                tabs: const [Tab(text: 'Hari Ini'), Tab(text: 'Mingguan')]),
-            const SizedBox(height: 4),
-          ]),
-        ),
-        Expanded(child: _loading
-            ? const Center(child: CircularProgressIndicator(color: UColors.primary))
-            : TabBarView(controller: _tab, children: [
-          _buildDaily(),
-          _buildWeekly(),
-        ])),
-      ]),
+    return UAppScaffold(
+      title: 'Laporan Keuangan',
+      subtitle: 'Harian & mingguan',
+      headerChild: UTabSwitch(
+        controller: _tab,
+        labels: const ['Hari Ini', 'Mingguan'],
+        icons: const [Icons.today_rounded, Icons.date_range_rounded],
+      ),
+      body: _loading
+          ? const USkeletonList(hero: true, heroHeight: 190, count: 4)
+          : TabBarView(controller: _tab, children: [
+              _buildDaily(),
+              _buildWeekly(),
+            ]),
     );
   }
 
   Widget _buildDaily() {
-    final s    = (_daily['summary'] ?? {}) as Map<String, dynamic>;
+    final s    = (_daily['summary'] ?? <String, dynamic>{}) as Map<String, dynamic>;
     final txns = List<dynamic>.from(_daily['transactions'] ?? []);
-    int _i(dynamic v) => v == null ? 0 : (double.tryParse('$v') ?? 0).toInt();
-    final omzet      = _i(s['omzet_jual']);
-    final keluar     = _i(s['pengeluaran']);
-    final hpp        = _i(s['hpp']);
-    final laba       = _i(s['laba_kotor']);
-    final stok       = _i(s['nilai_stok']);
-    final tripJual   = _i(s['trip_jual']);
-    final tripBeli   = _i(s['trip_beli']);
-    final tripExpense= _i(s['trip_expense']);
+    final laba        = financeInt(s['laba_kotor']);
+    final tripJual    = financeInt(s['trip_jual']);
+    final tripBeli    = financeInt(s['trip_beli']);
+    final tripExpense = financeInt(s['trip_expense']);
 
-    return RefreshIndicator(color: UColors.primary, onRefresh: _loadDaily,
-      child: ListView(physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(USpace.base, USpace.base, USpace.base, 40),
+    return RefreshIndicator(
+      color: UColors.primary,
+      onRefresh: _loadDaily,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(
+            USpace.base, USpace.base, USpace.base, USpace.x2l),
         children: [
-          _ReportCard(rows: [
-            _ReportRow('Omzet Penjualan', uRupiah(omzet), UColors.primary),
-            _ReportRow('HPP Barang',      uRupiah(hpp),   UColors.textSoft),
-            _ReportRow('Pengeluaran',     uRupiah(keluar),UColors.warning),
-          ], total: _ReportRow('Laba Kotor', uRupiah(laba),
-              laba >= 0 ? UColors.success : UColors.danger)),
+          UGlassHero(
+            accent: UColors.roleOwner,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              UHeroAmount(
+                label: 'Laba Kotor',
+                value: uRupiah(laba),
+                caption: 'Omzet dikurangi HPP, hari ini',
+                color: laba < 0 ? UColors.onGlassRed : UColors.onGlassGreen,
+              ),
+              const SizedBox(height: USpace.md),
+              const UGlassDivider(),
+              const SizedBox(height: USpace.sm),
+              UKeyValue('Omzet Penjualan', uRupiah(financeInt(s['omzet_jual'])),
+                  onGlass: true, color: UColors.onGlassGreen),
+              UKeyValue('HPP Barang', uRupiah(financeInt(s['hpp'])), onGlass: true),
+              UKeyValue('Pengeluaran', uRupiah(financeInt(s['pengeluaran'])),
+                  onGlass: true, color: UColors.onGlassRed),
+            ]),
+          ),
           const SizedBox(height: USpace.md),
-          _ReportCard(rows: [
-            _ReportRow('Nilai Stok Gudang', uRupiah(stok), const Color(0xFF00838F)),
-          ], total: null),
+          UListItem(
+            icon: Icons.inventory_2_rounded,
+            iconColor: UColors.teal,
+            title: 'Nilai Stok Gudang',
+            amount: uRupiah(financeInt(s['nilai_stok'])),
+            amountColor: UColors.teal,
+          ),
           if (tripJual > 0 || tripBeli > 0 || tripExpense > 0) ...[
             const SizedBox(height: USpace.md),
-            Container(
-              decoration: BoxDecoration(
-                color: UColors.card,
-                borderRadius: BorderRadius.circular(URadius.lg),
-                boxShadow: UShadow.card,
-                border: Border.all(color: UColors.primary.withOpacity(0.15)),
-              ),
+            USectionCard(
+              title: 'Perjalanan Jakarta',
+              icon: Icons.local_shipping_rounded,
               child: Column(children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(USpace.base, USpace.md, USpace.base, 0),
-                  child: Row(children: [
-                    const Icon(Icons.local_shipping_rounded,
-                        color: UColors.primary, size: 14),
-                    const SizedBox(width: 6),
-                    Text('Perjalanan Jakarta',
-                        style: UText.bodyS.copyWith(
-                            color: UColors.primary, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-                if (tripJual > 0) Padding(
-                  padding: const EdgeInsets.fromLTRB(USpace.base, USpace.sm, USpace.base, 0),
-                  child: Row(children: [
-                    Text('Penjualan di Jakarta', style: UText.bodyS),
-                    const Spacer(),
-                    Text(uRupiah(tripJual), style: UText.bodyS.copyWith(
-                        color: UColors.success, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-                if (tripBeli > 0) Padding(
-                  padding: const EdgeInsets.fromLTRB(USpace.base, USpace.sm, USpace.base, 0),
-                  child: Row(children: [
-                    Text('Pembelian di Jakarta', style: UText.bodyS),
-                    const Spacer(),
-                    Text(uRupiah(tripBeli), style: UText.bodyS.copyWith(
-                        color: UColors.textSoft, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-                if (tripExpense > 0) Padding(
-                  padding: const EdgeInsets.fromLTRB(USpace.base, USpace.sm, USpace.base, 0),
-                  child: Row(children: [
-                    Text('Biaya Perjalanan', style: UText.bodyS),
-                    const Spacer(),
-                    Text(uRupiah(tripExpense), style: UText.bodyS.copyWith(
-                        color: UColors.warning, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-                const SizedBox(height: USpace.base),
+                if (tripJual > 0)
+                  UKeyValue('Penjualan di Jakarta', uRupiah(tripJual),
+                      color: UColors.success),
+                if (tripBeli > 0)
+                  UKeyValue('Pembelian di Jakarta', uRupiah(tripBeli),
+                      color: UColors.danger),
+                if (tripExpense > 0)
+                  UKeyValue('Biaya Perjalanan', uRupiah(tripExpense),
+                      color: UColors.danger),
               ]),
             ),
           ],
           const SizedBox(height: USpace.lg),
           if (txns.isNotEmpty) ...[
-            USectionHeader(title: 'Transaksi Hari Ini'),
-            const SizedBox(height: USpace.sm),
-            ...txns.map((t) => _TxnCard(txn: t as Map<String, dynamic>)),
+            USectionHeader(
+              title: 'Transaksi Hari Ini',
+              trailing: UBadge('${txns.length}', color: UColors.primary),
+            ),
+            const SizedBox(height: USpace.md),
+            for (final t in txns) _txnCard(t as Map<String, dynamic>),
           ] else
-            UEmptyState(icon: Icons.receipt_long_rounded,
-                title: 'Belum ada transaksi hari ini',
-                subtitle: 'Mulai catat dari menu Kasir'),
+            const UEmptyState(
+              icon: Icons.receipt_long_rounded,
+              title: 'Belum ada transaksi hari ini',
+              subtitle: 'Mulai catat dari menu Kasir',
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildWeekly() {
-    final s     = (_weekly['summary'] ?? {}) as Map<String, dynamic>;
-    final label = '${_weekly['week_label'] ?? ''}';
-    int _i(dynamic v) => v == null ? 0 : (double.tryParse('$v') ?? 0).toInt();
-    final omzet = _i(s['omzet_jual']);
-    final modal = _i(s['modal_beli']);
-    final hpp   = _i(s['hpp']);
-    final biaya = _i(s['biaya_ops']);
-    final laba  = _i(s['laba_bersih']);
-
-    return ListView(physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(USpace.base, USpace.base, USpace.base, 40),
-      children: [
-        Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          GestureDetector(onTap: () {
-            setState(() => _weekStart = _weekStart.subtract(const Duration(days: 7)));
-            _loadWeekly();
-          }, child: const Icon(Icons.chevron_left_rounded, color: UColors.primary, size: 28)),
-          const SizedBox(width: USpace.base),
-          Text(label, style: UText.h5),
-          const SizedBox(width: USpace.base),
-          GestureDetector(onTap: () {
-            final next = _weekStart.add(const Duration(days: 7));
-            if (!next.isAfter(DateTime.now())) {
-              setState(() => _weekStart = next);
-              _loadWeekly();
-            }
-          }, child: Icon(Icons.chevron_right_rounded,
-              color: _weekStart.add(const Duration(days: 7)).isAfter(DateTime.now())
-                  ? UColors.textLight : UColors.primary, size: 28)),
-        ]),
-        const SizedBox(height: USpace.base),
-        _ReportCard(rows: [
-          _ReportRow('Omzet Penjualan',    uRupiah(omzet), UColors.primary),
-          _ReportRow('Modal Beli',         uRupiah(modal), UColors.textSoft),
-          _ReportRow('HPP Terjual',        uRupiah(hpp),   UColors.textSoft),
-          _ReportRow('Biaya Operasional',  uRupiah(biaya), UColors.warning),
-        ], total: _ReportRow('Laba Bersih', uRupiah(laba),
-            laba >= 0 ? UColors.success : UColors.danger)),
-      ],
+  Widget _txnCard(Map<String, dynamic> txn) {
+    final type  = '${txn['type']}';
+    final style = FinanceTxnStyle.of(type);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+      child: UListItem(
+        icon: style.icon,
+        iconColor: style.color,
+        title: style.label,
+        titleMaxLines: 2,
+        subtitle: '${txn['party_name'] ?? txn['note'] ?? ''}',
+        subtitleMaxLines: 1,
+        below: type.endsWith('_TRIP')
+            ? const UBadge('Perjalanan',
+                icon: Icons.local_shipping_rounded, color: UColors.primary)
+            : null,
+        amount: style.amount(financeInt(txn['total_amount'])),
+        amountColor: style.color,
+      ),
     );
   }
-}
 
-// ── Helpers ────────────────────────────────
-class _ReportRow {
-  final String label, value; final Color color;
-  _ReportRow(this.label, this.value, this.color);
-}
+  Widget _buildWeekly() {
+    final s    = (_weekly['summary'] ?? <String, dynamic>{}) as Map<String, dynamic>;
+    final laba = financeInt(s['laba_bersih']);
+    final next = _weekStart.add(const Duration(days: 7));
+    final isLast = next.isAfter(DateTime.now());
 
-class _ReportCard extends StatelessWidget {
-  final List<_ReportRow> rows; final _ReportRow? total;
-  const _ReportCard({required this.rows, required this.total});
-  @override
-  Widget build(BuildContext context) => Container(
-    decoration: BoxDecoration(color: UColors.card,
-        borderRadius: BorderRadius.circular(URadius.lg), boxShadow: UShadow.card),
-    child: Column(children: [
-      ...rows.map((r) => Padding(
-        padding: const EdgeInsets.fromLTRB(USpace.base, USpace.md, USpace.base, 0),
-        child: Row(children: [
-          Text(r.label, style: UText.bodyS), const Spacer(),
-          Text(r.value, style: UText.bodyS.copyWith(
-              color: r.color, fontWeight: FontWeight.w700)),
-        ]),
-      )),
-      if (total != null) ...[
-        Padding(padding: const EdgeInsets.symmetric(
-            horizontal: USpace.base, vertical: USpace.md),
-            child: Divider(color: UColors.divider)),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(USpace.base, 0, USpace.base, USpace.base),
-          child: Row(children: [
-            Text(total!.label, style: UText.h5), const Spacer(),
-            Text(total!.value, style: UText.h4.copyWith(color: total!.color)),
-          ]),
-        ),
-      ] else const SizedBox(height: USpace.base),
-    ]),
-  );
-}
-
-class _TxnCard extends StatelessWidget {
-  final Map<String, dynamic> txn;
-  const _TxnCard({required this.txn});
-
-  Color get _color {
-    switch ('${txn['type']}') {
-      case 'BELI_GUDANG':       return UColors.success;
-      case 'JUAL_GUDANG':       return UColors.primary;
-      case 'PENGELUARAN':       return UColors.warning;
-      case 'JUAL_TRIP':         return UColors.primary;
-      case 'BELI_TRIP':         return UColors.success;
-      case 'PENGELUARAN_TRIP':  return UColors.warning;
-      case 'RETURN_TRIP':       return UColors.purple;
-      default:                  return UColors.textSoft;
-    }
-  }
-
-  String get _label {
-    switch ('${txn['type']}') {
-      case 'BELI_GUDANG':       return 'Beli dari orang';
-      case 'JUAL_GUDANG':       return 'Jual ke orang';
-      case 'PENGELUARAN':       return 'Pengeluaran';
-      case 'JUAL_TRIP':         return '🚛 Jual di Jakarta';
-      case 'BELI_TRIP':         return '🚛 Beli di Jakarta';
-      case 'PENGELUARAN_TRIP':  return '🚛 Biaya Perjalanan';
-      case 'RETURN_TRIP':       return '🚛 Balikan Barang';
-      default:                  return '${txn['type']}';
-    }
-  }
-
-  bool get _isTrip => '${txn['type']}'.endsWith('_TRIP');
-
-  @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: USpace.sm),
-    padding: const EdgeInsets.all(USpace.md),
-    decoration: BoxDecoration(color: UColors.card,
-        borderRadius: BorderRadius.circular(URadius.lg), boxShadow: UShadow.card),
-    child: Row(children: [
-      Container(width: 4, height: 44, color: _color,
-          margin: const EdgeInsets.only(right: USpace.md)),
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Text(_label, style: UText.h5.copyWith(fontSize: 13)),
-          if (_isTrip) ...[
-            const SizedBox(width: 6),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: UColors.primary.withOpacity(0.08),
-                borderRadius: BorderRadius.circular(4),
+    return RefreshIndicator(
+      color: UColors.primary,
+      onRefresh: _loadWeekly,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(
+            USpace.base, USpace.base, USpace.base, USpace.x2l),
+        children: [
+          UGlassHero(
+            accent: UColors.roleOwner,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              UPeriodNav(
+                label: '${_weekly['week_label'] ?? 'Minggu ini'}',
+                caption: 'Senin sampai Minggu',
+                onPrev: () {
+                  setState(() =>
+                      _weekStart = _weekStart.subtract(const Duration(days: 7)));
+                  _loadWeekly();
+                },
+                onNext: isLast ? null : () {
+                  setState(() => _weekStart = next);
+                  _loadWeekly();
+                },
               ),
-              child: const Text('TRIP', style: TextStyle(
-                  fontSize: 9, fontWeight: FontWeight.w800,
-                  color: UColors.primary)),
+              const SizedBox(height: USpace.lg),
+              UHeroAmount(
+                label: 'Laba Bersih',
+                value: _weekLoading ? 'Memuat…' : uRupiah(laba),
+                color: _weekLoading
+                    ? null
+                    : laba < 0 ? UColors.onGlassRed : UColors.onGlassGreen,
+              ),
+            ]),
+          ),
+          const SizedBox(height: USpace.md),
+          if (_weekLoading)
+            const USkeletonList(count: 2, inline: true, padding: EdgeInsets.zero)
+          else
+            USectionCard(
+              title: 'Rincian Minggu Ini',
+              icon: Icons.receipt_long_rounded,
+              child: Column(children: [
+                UKeyValue('Omzet Penjualan', uRupiah(financeInt(s['omzet_jual'])),
+                    color: UColors.success),
+                UKeyValue('Modal Beli', uRupiah(financeInt(s['modal_beli']))),
+                UKeyValue('HPP Terjual', uRupiah(financeInt(s['hpp']))),
+                UKeyValue('Biaya Operasional', uRupiah(financeInt(s['biaya_ops'])),
+                    color: UColors.danger),
+                const Divider(height: USpace.lg, color: UColors.divider),
+                UKeyValue('Laba Bersih', uRupiah(laba), bold: true,
+                    color: laba < 0 ? UColors.danger : UColors.success),
+              ]),
             ),
-          ],
-        ]),
-        if ((txn['party_name'] ?? txn['note'] ?? '').toString().isNotEmpty)
-          Text('${txn['party_name'] ?? txn['note'] ?? ''}',
-              style: UText.caption, maxLines: 1,
-              overflow: TextOverflow.ellipsis),
-      ])),
-      Text(uRupiah((double.tryParse('${txn['total_amount'] ?? 0}') ?? 0).toInt()),
-          style: UText.bodyS.copyWith(color: _color, fontWeight: FontWeight.w800)),
-    ]),
-  );
+        ],
+      ),
+    );
+  }
 }

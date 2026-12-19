@@ -3,6 +3,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'api_service.dart';
 import 'u_kit.dart';
+import 'finance_widgets.dart';
 import 'invoice_page.dart';
 import 'invoice_print_page.dart';
 
@@ -64,7 +65,7 @@ class _NotaDetailPageState extends State<NotaDetailPage> {
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _error = '$e'; });
+      setState(() { _loading = false; _error = uErrorText(e); });
     }
   }
 
@@ -118,13 +119,7 @@ class _NotaDetailPageState extends State<NotaDetailPage> {
   }
 
   void _snack(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: isError ? UColors.danger : UColors.primary,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.all(16),
-    ));
+    uSnack(context, msg, isError: isError);
   }
 
   String _rp(num v) {
@@ -149,77 +144,63 @@ class _NotaDetailPageState extends State<NotaDetailPage> {
     String reasonTemplate = 'SALAH_INPUT';
     final reasonOtherCtrl = TextEditingController();
 
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => StatefulBuilder(builder: (dialogCtx, setD) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-          title: const Text('Hapus Nota'),
-          content: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Bagaimana stok & keuangan diperlakukan?',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UColors.textMid)),
-              const SizedBox(height: 8),
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                value: 'REVERSE',
-                groupValue: mode,
-                onChanged: (v) => setD(() => mode = v!),
-                title: const Text('Kembalikan stok & keuangan', style: TextStyle(fontSize: 13)),
-                subtitle: const Text('Stok, HPP, dan hutang/piutang terkait dikembalikan',
-                    style: TextStyle(fontSize: 11, color: UColors.textLight)),
-              ),
-              RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
-                dense: true,
-                value: 'KEEP',
-                groupValue: mode,
-                onChanged: (v) => setD(() => mode = v!),
-                title: const Text('Hapus dari riwayat saja', style: TextStyle(fontSize: 13)),
-                subtitle: const Text('Stok & keuangan TIDAK disentuh',
-                    style: TextStyle(fontSize: 11, color: UColors.textLight)),
-              ),
-              const SizedBox(height: 12),
-              const Text('Alasan penghapusan',
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UColors.textMid)),
-              const SizedBox(height: 6),
-              DropdownButtonFormField<String>(
-                value: reasonTemplate,
-                isExpanded: true,
-                decoration: const InputDecoration(isDense: true, border: OutlineInputBorder()),
-                items: _deleteReasons.entries
-                    .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value, style: const TextStyle(fontSize: 13))))
-                    .toList(),
-                onChanged: (v) => setD(() => reasonTemplate = v!),
-              ),
-              if (reasonTemplate == 'LAINNYA') ...[
-                const SizedBox(height: 8),
-                TextField(
-                  controller: reasonOtherCtrl,
-                  decoration: const InputDecoration(
-                      hintText: 'Tulis alasan…', isDense: true, border: OutlineInputBorder()),
-                ),
-              ],
-            ]),
+    final ok = await uShowSheet<bool>(context, (ctx) => StatefulBuilder(
+      builder: (ctx, setD) => USheet(
+        title: 'Hapus Nota',
+        subtitle: '${_invoice?['invoice_no'] ?? ''}',
+        icon: Icons.delete_rounded,
+        iconColor: UColors.danger,
+        footer: Row(children: [
+          Expanded(
+            child: USecondaryButton(label: 'Batal', color: UColors.textMid,
+                onPressed: () => Navigator.pop(ctx, false)),
           ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogCtx, false), child: const Text('Batal')),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: UColors.danger),
+          const SizedBox(width: USpace.md),
+          Expanded(
+            child: UPrimaryButton(
+              label: 'Ya, Hapus',
+              color: UColors.danger,
               onPressed: () {
                 if (reasonTemplate == 'LAINNYA' && reasonOtherCtrl.text.trim().isEmpty) {
                   _snack('Alasan wajib diisi', isError: true);
                   return;
                 }
-                Navigator.pop(dialogCtx, true);
+                Navigator.pop(ctx, true);
               },
-              child: const Text('Ya, Hapus', style: TextStyle(color: Colors.white)),
             ),
+          ),
+        ]),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const UFieldLabel('Bagaimana stok & keuangan diperlakukan?'),
+          _modeOption(
+            title: 'Kembalikan stok & keuangan',
+            caption: 'Stok, HPP, dan hutang/piutang terkait dikembalikan',
+            selected: mode == 'REVERSE',
+            onTap: () => setD(() => mode = 'REVERSE'),
+          ),
+          const SizedBox(height: USpace.sm),
+          _modeOption(
+            title: 'Hapus dari riwayat saja',
+            caption: 'Stok & keuangan TIDAK disentuh',
+            selected: mode == 'KEEP',
+            onTap: () => setD(() => mode = 'KEEP'),
+          ),
+          const SizedBox(height: USpace.base),
+          UDropdownField<String>(
+            label: 'Alasan penghapusan',
+            value: reasonTemplate,
+            items: [
+              for (final e in _deleteReasons.entries) (e.key, e.value),
+            ],
+            onChanged: (v) => setD(() => reasonTemplate = v!),
+          ),
+          if (reasonTemplate == 'LAINNYA') ...[
+            const SizedBox(height: USpace.md),
+            UField(controller: reasonOtherCtrl, label: 'Tulis alasan'),
           ],
-        );
-      }),
-    );
+        ]),
+      ),
+    ));
     if (ok != true) return;
 
     setState(() => _cancelling = true);
@@ -232,8 +213,8 @@ class _NotaDetailPageState extends State<NotaDetailPage> {
       );
       if (!mounted) return;
       _snack(mode == 'REVERSE'
-          ? '✓ Nota dihapus, stok & keuangan sudah dikembalikan'
-          : '✓ Nota dihapus dari riwayat');
+          ? 'Nota dihapus, stok & keuangan sudah dikembalikan'
+          : 'Nota dihapus dari riwayat');
       _changed = true;
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
@@ -242,6 +223,31 @@ class _NotaDetailPageState extends State<NotaDetailPage> {
       setState(() => _cancelling = false);
     }
   }
+
+  Widget _modeOption({
+    required String title,
+    required String caption,
+    required bool selected,
+    required VoidCallback onTap,
+  }) => UCard(
+    padding: const EdgeInsets.all(USpace.md),
+    borderColor: selected ? UColors.primary : UColors.inputBorder,
+    onTap: onTap,
+    child: Row(children: [
+      Icon(selected
+              ? Icons.radio_button_checked_rounded
+              : Icons.radio_button_unchecked_rounded,
+          color: selected ? UColors.primary : UColors.textLight, size: 22),
+      const SizedBox(width: USpace.md),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(title, style: UText.h5),
+          const SizedBox(height: 2),
+          Text(caption, style: UText.caption),
+        ]),
+      ),
+    ]),
+  );
 
   String _buildWaText() {
     final inv = _invoice!;
@@ -302,47 +308,39 @@ class _NotaDetailPageState extends State<NotaDetailPage> {
         if (didPop) return;
         Navigator.pop(context, _changed);
       },
-      child: Scaffold(
-        backgroundColor: UColors.surface,
-        appBar: UAppBar(
-          title: _invoice?['invoice_no'] ?? 'Detail Nota',
-          onBack: () => Navigator.pop(context, _changed),
-          actions: [
-            if (_invoice != null)
-              IconButton(
-                icon: const Icon(Icons.print_rounded, color: Colors.white),
-                tooltip: 'Cetak / Share PDF & Gambar',
-                onPressed: _printNota,
-              ),
-            if (_invoice != null && _invoice!['cancelled_at'] == null)
-              IconButton(
-                icon: const Icon(Icons.edit_rounded, color: Colors.white),
-                tooltip: 'Edit Nota',
-                onPressed: _editNota,
-              ),
-            if (_invoice != null)
-              IconButton(
-                icon: const Icon(Icons.share_rounded, color: Colors.white),
-                tooltip: 'Share ke WA',
-                onPressed: _shareWa,
-              ),
-          ],
-        ),
+      child: UAppScaffold(
+        title: '${_invoice?['invoice_no'] ?? 'Detail Nota'}',
+        subtitle: _invoice == null
+            ? null
+            : uDateTimeLabel('${_invoice!['created_at_wib'] ?? '-'}'),
+        onBack: () => Navigator.pop(context, _changed),
+        actions: [
+          if (_invoice != null)
+            UHeaderIconBtn(icon: Icons.print_rounded,
+                tooltip: 'Cetak / bagikan PDF & gambar', onTap: _printNota),
+          if (_invoice != null && _invoice!['cancelled_at'] == null)
+            UHeaderIconBtn(icon: Icons.edit_rounded,
+                tooltip: 'Edit nota', onTap: _editNota),
+          if (_invoice != null)
+            UHeaderIconBtn(icon: Icons.share_rounded,
+                tooltip: 'Bagikan ke WA', onTap: _shareWa),
+        ],
+        onRefresh: _load,
         body: _loading
-            ? const Center(child: CircularProgressIndicator(color: UColors.primary))
+            ? const USkeletonList(hero: true, heroHeight: 130, count: 4)
             : _error != null
-            ? Center(child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            const Icon(Icons.error_outline_rounded, size: 42, color: UColors.danger),
-            const SizedBox(height: 10),
-            Text(_error!, textAlign: TextAlign.center,
-                style: const TextStyle(color: UColors.textMid)),
-            const SizedBox(height: 14),
-            ElevatedButton(onPressed: _load, child: const Text('Coba Lagi')),
-          ]),
-        ))
-            : _buildDetail(),
+                ? ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(USpace.base),
+                    children: [
+                      UErrorState(
+                        title: 'Nota belum bisa dimuat',
+                        subtitle: _error!,
+                        onRetry: _load,
+                      ),
+                    ],
+                  )
+                : _buildDetail(),
       ),
     );
   }
@@ -353,224 +351,130 @@ class _NotaDetailPageState extends State<NotaDetailPage> {
     final isPaid = inv['is_paid'] == true;
     final isCancelled = inv['cancelled_at'] != null;
     final hasMixed = inv['has_mixed_items'] == true;
-    final typeColor = isBeli ? const Color(0xFF00796B) : UColors.primary;
+    final color    = isBeli ? UColors.danger : UColors.success;
+    final customer = '${inv['customer_name'] ?? ''}';
+    final dpExcess = (inv['dp_excess'] as num?)?.toDouble() ?? 0;
+    final dpAsCash = inv['dp_excess_as_cash'] == true;
+    final reverse  = (inv['reverse_subtotal'] as num?)?.toDouble() ?? 0;
 
     final forwardItems = _items.where((e) => (e as Map)['is_return'] != true).toList();
     final reverseItems = _items.where((e) => (e as Map)['is_return'] == true).toList();
 
-    return RefreshIndicator(
-      color: UColors.primary,
-      onRefresh: _load,
-      child: ListView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-        children: [
-          // ── Header card ──
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [typeColor, typeColor.withOpacity(0.75)],
-                begin: Alignment.topLeft, end: Alignment.bottomRight,
-              ),
-              borderRadius: BorderRadius.circular(18),
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(
+          parent: BouncingScrollPhysics()),
+      padding: const EdgeInsets.fromLTRB(
+          USpace.base, USpace.base, USpace.base, USpace.x2l),
+      children: [
+        UGlassHero(
+          accent: isBeli ? UColors.danger : UColors.green,
+          child: UHeroAmount(
+            label: isBeli ? 'Nota Pembelian' : 'Nota Penjualan',
+            value: _rp((inv['grand_total'] as num?)?.toDouble() ?? 0),
+            caption: customer.isEmpty ? null : customer,
+            trailing: UBadge(
+              isCancelled ? 'Dibatalkan' : isPaid ? 'Lunas' : 'Belum Lunas',
+              onGlass: true,
+              color: isCancelled
+                  ? UColors.onGlassRed
+                  : isPaid ? UColors.onGlassGreen : UColors.onGlassAmber,
             ),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text(isBeli ? '📦 Nota Pembelian' : '🛒 Nota Penjualan',
-                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13)),
-                const Spacer(),
-                if (isCancelled)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(999)),
-                    child: const Text('❌ Dibatalkan', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-                  )
-                else
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    decoration: BoxDecoration(color: Colors.white.withOpacity(0.2), borderRadius: BorderRadius.circular(999)),
-                    child: Text(isPaid ? '✅ Lunas' : '⏳ Belum Lunas',
-                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800)),
-                  ),
-              ]),
-              const SizedBox(height: 8),
-              Text('${inv['invoice_no'] ?? '-'}',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20)),
-              const SizedBox(height: 4),
-              Text('${inv['created_at_wib'] ?? '-'}',
-                  style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 12)),
-            ]),
           ),
-          const SizedBox(height: 14),
+        ),
+        const SizedBox(height: USpace.md),
 
-          // ── Info card ──
-          _InfoCard(children: [
-            _InfoRow(isBeli ? 'Pemasok' : 'Customer', inv['customer_name']?.toString().isNotEmpty == true ? inv['customer_name'] : '-'),
+        // ── Info ──
+        USectionCard(
+          title: 'Informasi Nota',
+          icon: Icons.info_rounded,
+          child: Column(children: [
+            UKeyValue(isBeli ? 'Pemasok' : 'Customer', customer.isEmpty ? '-' : customer),
             if (inv['customer_phone']?.toString().isNotEmpty == true)
-              _InfoRow('No. HP', inv['customer_phone']),
-            _InfoRow('Kasir', inv['created_by_name'] ?? '-'),
-            _InfoRow('Pembayaran', inv['payment_method'] ?? '-'),
+              UKeyValue('No. HP', '${inv['customer_phone']}'),
+            UKeyValue('Kasir', '${inv['created_by_name'] ?? '-'}'),
+            UKeyValue('Pembayaran', financePayLabel(inv['payment_method'])),
             if (inv['notes']?.toString().isNotEmpty == true)
-              _InfoRow('Catatan', inv['notes']),
-            if ((inv['dp_excess'] as num?) != null && (inv['dp_excess'] as num).toDouble() > 0)
-              _InfoRow(inv['dp_excess_as_cash'] == true ? 'Kembalian' : 'Sisa DP',
-                  '${_rp((inv['dp_excess'] as num).toDouble())}'
-                  '${inv['dp_excess_as_cash'] == true ? " (sudah dikembalikan tunai)" : " (Sisa Saldo)"}'),
-          ]),
-          const SizedBox(height: 14),
-
-          // ── Items ──
-          _InfoCard(children: [
-            Text('🛍️ Item Nota', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: UColors.textDark)),
-            const SizedBox(height: 10),
-            if (hasMixed) ...[
-              Text(isBeli ? '📤 Barang Dibeli' : '📤 Barang Terjual',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: UColors.textMid)),
-              const SizedBox(height: 6),
-              ...forwardItems.map((e) => _ItemRow(item: e as Map<String, dynamic>, rp: _rp)),
-              const SizedBox(height: 12),
-              Text(isBeli ? '📥 Barang Dijual' : '📥 Barang Dibeli',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: Color(0xFFC2410C))),
-              const SizedBox(height: 6),
-              ...reverseItems.map((e) => _ItemRow(item: e as Map<String, dynamic>, rp: _rp)),
-            ] else
-              ..._items.map((e) => _ItemRow(item: e as Map<String, dynamic>, rp: _rp)),
-          ]),
-          const SizedBox(height: 14),
-
-          // ── Ringkasan ──
-          _InfoCard(children: [
-            Text('💰 Ringkasan', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: UColors.textDark)),
-            const SizedBox(height: 10),
-            _SumRow('Subtotal', _rp((inv['subtotal'] as num?)?.toDouble() ?? 0)),
-            if ((inv['reverse_subtotal'] as num?)?.toDouble() != null && ((inv['reverse_subtotal'] as num).toDouble()) > 0) ...[
-              const SizedBox(height: 6),
-              _SumRow(isBeli ? '🔁 Barang Jual' : '🔁 Barang Beli', '− ${_rp((inv['reverse_subtotal'] as num).toDouble())}', color: const Color(0xFFC2410C)),
-            ],
-            for (final d in List<Map<String, dynamic>>.from(inv['discount_breakdown'] ?? [])) ...[
-              const SizedBox(height: 6),
-              _SumRow('${d['label']}', '− ${_rp((d['amount'] as num?)?.toDouble() ?? 0)}', color: UColors.danger),
-            ],
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 10),
-              child: Divider(height: 1),
-            ),
-            Row(children: [
-              const Text('TOTAL', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: UColors.primaryDark)),
-              const Spacer(),
-              Text(_rp((inv['grand_total'] as num?)?.toDouble() ?? 0),
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: typeColor)),
-            ]),
-            if ((inv['dp_excess'] as num?) != null && (inv['dp_excess'] as num).toDouble() > 0) ...[
-              const SizedBox(height: 8),
-              _SumRow(
-                inv['dp_excess_as_cash'] == true ? '💵 Kembalian' : '💳 Sisa Saldo',
-                _rp((inv['dp_excess'] as num).toDouble()),
-                color: inv['dp_excess_as_cash'] == true
-                    ? const Color(0xFF15803D) : const Color(0xFFB45309),
+              Padding(
+                padding: const EdgeInsets.only(top: USpace.sm),
+                child: UInfoBox('${inv['notes']}', icon: Icons.sticky_note_2_rounded),
               ),
-            ],
-          ]),
-
-          if (!isCancelled) ...[
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: _cancelling ? null : _cancelNota,
-                icon: _cancelling
-                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: UColors.danger))
-                    : const Icon(Icons.delete_outline_rounded, color: UColors.danger),
-                label: Text(_cancelling ? 'Menghapus…' : 'Hapus Nota',
-                    style: const TextStyle(color: UColors.danger, fontWeight: FontWeight.w700)),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  side: const BorderSide(color: UColors.danger),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                ),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoCard extends StatelessWidget {
-  final List<Widget> children;
-  const _InfoCard({required this.children});
-  @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      boxShadow: [BoxShadow(color: UColors.primary.withOpacity(0.06), blurRadius: 14, offset: const Offset(0, 4))],
-    ),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-  );
-}
-
-class _InfoRow extends StatelessWidget {
-  final String label;
-  final dynamic value;
-  const _InfoRow(this.label, this.value);
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      SizedBox(width: 96, child: Text(label, style: const TextStyle(fontSize: 12, color: UColors.textLight, fontWeight: FontWeight.w700))),
-      Expanded(child: Text('$value', style: const TextStyle(fontSize: 13, color: UColors.textDark, fontWeight: FontWeight.w600))),
-    ]),
-  );
-}
-
-class _ItemRow extends StatelessWidget {
-  final Map<String, dynamic> item;
-  final String Function(num) rp;
-  const _ItemRow({required this.item, required this.rp});
-
-  String _fmtQty(double q) =>
-      q == q.truncateToDouble() ? q.toInt().toString() : q.toStringAsFixed(2);
-
-  @override
-  Widget build(BuildContext context) {
-    final isReturn = item['is_return'] == true;
-    final qty = (item['qty'] as num?)?.toDouble() ?? 0;
-    final price = (item['price'] as num?)?.toDouble() ?? 0;
-    final sub = (item['subtotal'] as num?)?.toDouble() ?? 0;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${item['product_name'] ?? '-'}',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: UColors.textDark)),
-            Text('${_fmtQty(qty)} ${item['unit'] ?? ''} × ${rp(price)}',
-                style: const TextStyle(fontSize: 11.5, color: UColors.textMid)),
-            if (item['note']?.toString().isNotEmpty == true)
-              Text('${item['note']}', style: const TextStyle(fontSize: 11, color: UColors.textLight, fontStyle: FontStyle.italic)),
           ]),
         ),
-        Text((isReturn ? '− ' : '') + rp(sub),
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800,
-                color: isReturn ? const Color(0xFFC2410C) : UColors.primary)),
-      ]),
+        const SizedBox(height: USpace.md),
+
+        // ── Barang ──
+        USectionCard(
+          title: 'Item Nota',
+          icon: Icons.inventory_2_rounded,
+          iconColor: UColors.teal,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            if (hasMixed) ...[
+              UFieldLabel(isBeli ? 'Barang Dibeli' : 'Barang Terjual'),
+              for (final e in forwardItems)
+                _itemRow(e as Map<String, dynamic>, color),
+              const SizedBox(height: USpace.md),
+              UFieldLabel(isBeli ? 'Barang Dijual' : 'Barang Dibeli'),
+              for (final e in reverseItems)
+                _itemRow(e as Map<String, dynamic>, color),
+            ] else
+              for (final e in _items) _itemRow(e as Map<String, dynamic>, color),
+          ]),
+        ),
+        const SizedBox(height: USpace.md),
+
+        // ── Ringkasan ──
+        USectionCard(
+          title: 'Ringkasan',
+          icon: Icons.calculate_rounded,
+          child: Column(children: [
+            UKeyValue('Subtotal', _rp((inv['subtotal'] as num?)?.toDouble() ?? 0)),
+            if (reverse > 0)
+              UKeyValue(isBeli ? 'Barang Jual' : 'Barang Beli', '- ${_rp(reverse)}',
+                  color: UColors.warning),
+            for (final d in List<Map<String, dynamic>>.from(inv['discount_breakdown'] ?? []))
+              UKeyValue('${d['label']}', '- ${_rp((d['amount'] as num?)?.toDouble() ?? 0)}',
+                  color: UColors.danger),
+            const Divider(height: USpace.lg, color: UColors.divider),
+            UKeyValue('TOTAL', _rp((inv['grand_total'] as num?)?.toDouble() ?? 0),
+                bold: true, color: color),
+            if (dpExcess > 0)
+              UKeyValue(
+                dpAsCash ? 'Kembalian (sudah tunai)' : 'Sisa Saldo (dari DP)',
+                _rp(dpExcess),
+                color: dpAsCash ? UColors.success : UColors.amber,
+              ),
+          ]),
+        ),
+
+        if (!isCancelled) ...[
+          const SizedBox(height: USpace.lg),
+          USecondaryButton(
+            label: 'Hapus Nota',
+            icon: Icons.delete_rounded,
+            color: UColors.danger,
+            loading: _cancelling,
+            onPressed: _cancelling ? null : _cancelNota,
+          ),
+        ],
+      ],
     );
   }
-}
 
-class _SumRow extends StatelessWidget {
-  final String label, value;
-  final Color? color;
-  const _SumRow(this.label, this.value, {this.color});
-  @override
-  Widget build(BuildContext context) => Row(children: [
-    Text(label, style: const TextStyle(fontSize: 13, color: UColors.textMid)),
-    const Spacer(),
-    Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: color ?? UColors.textDark)),
-  ]);
+  Widget _itemRow(Map<String, dynamic> item, Color color) {
+    final isReturn = item['is_return'] == true;
+    final qty   = (item['qty'] as num?)?.toDouble() ?? 0;
+    final price = (item['price'] as num?)?.toDouble() ?? 0;
+    final sub   = (item['subtotal'] as num?)?.toDouble() ?? 0;
+    final note  = '${item['note'] ?? ''}';
+    return UListItem(
+      card: false,
+      title: '${item['product_name'] ?? '-'}',
+      titleMaxLines: 2,
+      subtitle: '${_fmtQty(qty)} ${item['unit'] ?? ''} × ${_rp(price)}'
+          '${note.isEmpty ? '' : '\n$note'}',
+      subtitleMaxLines: 3,
+      amount: (isReturn ? '- ' : '') + _rp(sub),
+      amountColor: isReturn ? UColors.warning : color,
+    );
+  }
 }

@@ -2,10 +2,6 @@ import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'u_kit.dart';
 
-import 'package:flutter/material.dart';
-import 'api_service.dart';
-import 'u_kit.dart';
-
 class ProductsPage extends StatefulWidget {
   const ProductsPage({super.key});
   @override
@@ -14,6 +10,7 @@ class ProductsPage extends StatefulWidget {
 
 class _ProductsPageState extends State<ProductsPage> {
   bool loading = true;
+  bool _failed = false; // gagal memuat, beda dari "memang kosong"
   List<dynamic> rows = [];
   final _search = TextEditingController();
 
@@ -27,10 +24,10 @@ class _ProductsPageState extends State<ProductsPage> {
     try {
       final result = await ApiService.getProducts();
       if (!mounted) return;
-      setState(() { rows = result; loading = false; });
+      setState(() { rows = result; loading = false; _failed = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() => loading = false);
+      setState(() { loading = false; _failed = true; });
       uSnack(context, e.toString(), isError: true);
     }
   }
@@ -50,55 +47,37 @@ class _ProductsPageState extends State<ProductsPage> {
     final name  = TextEditingController(text: item?['name']?.toString() ?? '');
     final price = TextEditingController(text: item?['price']?.toString() ?? '0');
 
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Container(padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(color: UColors.teal.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
-                child: const Icon(Icons.inventory_2_rounded, color: UColors.teal, size: 22),
-              ),
-              const SizedBox(width: 12),
-              Text(item == null ? 'Tambah Produk' : 'Edit Produk',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: UColors.textDark)),
-            ]),
-            const SizedBox(height: 20),
-            const Text('Nama Produk', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: UColors.textMid)),
-            const SizedBox(height: 6),
-            TextField(controller: name, decoration: InputDecoration(
-              hintText: 'Contoh: Produk A',
-              prefixIcon: const Icon(Icons.label_rounded, color: UColors.teal, size: 18),
-              filled: true, fillColor: UColors.inputBg,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: UColors.primaryMid, width: 1.5)),
-            )),
-            const SizedBox(height: 14),
-            const Text('Harga', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: UColors.textMid)),
-            const SizedBox(height: 6),
-            TextField(controller: price, keyboardType: TextInputType.number, decoration: InputDecoration(
-              hintText: '0',
-              prefixIcon: const Icon(Icons.payments_rounded, color: UColors.teal, size: 18),
-              prefixText: 'Rp ',
-              filled: true, fillColor: UColors.inputBg,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: UColors.primaryMid, width: 1.5)),
-            )),
-            const SizedBox(height: 20),
-            Row(children: [
-              Expanded(child: UButton(label: 'Batal', outlined: true, onPressed: () => Navigator.pop(context, false))),
-              const SizedBox(width: 12),
-              Expanded(child: UButton(label: 'Simpan', onPressed: () => Navigator.pop(context, true), color: UColors.teal)),
-            ]),
-          ]),
-        ),
+    final ok = await uShowSheet<bool>(
+      context,
+      (ctx) => USheet(
+        title: item == null ? 'Tambah Produk' : 'Edit Produk',
+        icon: Icons.inventory_2_rounded,
+        footer: Row(children: [
+          Expanded(
+            child: USecondaryButton(
+              label: 'Batal',
+              color: UColors.textMid,
+              onPressed: () => Navigator.pop(ctx, false),
+            ),
+          ),
+          const SizedBox(width: USpace.md),
+          Expanded(
+            flex: 2,
+            child: UPrimaryButton(
+              label: 'Simpan',
+              icon: Icons.check_rounded,
+              onPressed: () => Navigator.pop(ctx, true),
+            ),
+          ),
+        ]),
+        child: Column(children: [
+          UField(controller: name, label: 'Nama Produk',
+              hint: 'Contoh: Produk A', prefixIcon: Icons.label_rounded),
+          const SizedBox(height: USpace.md),
+          UField(controller: price, label: 'Harga', hint: '0',
+              prefixIcon: Icons.payments_rounded, prefixText: 'Rp ',
+              keyboard: TextInputType.number),
+        ]),
       ),
     );
 
@@ -120,86 +99,71 @@ class _ProductsPageState extends State<ProductsPage> {
   @override
   Widget build(BuildContext context) {
     final filtered = _filtered;
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      appBar: UAppBar(title: 'Produk Global'),
-      floatingActionButton: FloatingActionButton.extended(
+    return UAppScaffold(
+      title: 'Produk Global',
+      subtitle: loading || _failed ? null : '${rows.length} produk',
+      onRefresh: load,
+      fab: FloatingActionButton.extended(
         onPressed: () => addOrEdit(),
-        backgroundColor: UColors.teal,
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: const Text('Tambah Produk', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Tambah Produk'),
       ),
       body: Column(children: [
-        Container(
-          color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: TextField(
-            controller: _search, onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              hintText: 'Cari produk...',
-              hintStyle: const TextStyle(color: UColors.textLight, fontSize: 13),
-              prefixIcon: const Icon(Icons.search_rounded, color: UColors.teal, size: 20),
-              filled: true, fillColor: UColors.inputBg,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
-            ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+              USpace.base, USpace.base, USpace.base, USpace.xs),
+          child: USearchField(
+            controller: _search,
+            hint: 'Cari produk…',
+            onChanged: (_) => setState(() {}),
           ),
         ),
-        loading
-            ? const Expanded(child: Center(child: CircularProgressIndicator(color: UColors.primary)))
-            : Expanded(
-          child: filtered.isEmpty
-              ? const UEmptyState(icon: Icons.inventory_2_rounded, title: 'Tidak ada produk')
-              : RefreshIndicator(
-            color: UColors.primary, onRefresh: load,
-            child: ListView.builder(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-              itemCount: filtered.length,
-              itemBuilder: (_, i) {
-                final item = Map<String, dynamic>.from(filtered[i]);
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    boxShadow: [BoxShadow(color: UColors.teal.withOpacity(0.08), blurRadius: 14, offset: const Offset(0, 4))],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(16),
-                    child: Row(children: [
-                      Container(width: 5, height: 64, color: UColors.teal),
-                      Container(
-                        width: 56, height: 64,
-                        color: UColors.teal.withOpacity(0.07),
-                        child: const Center(child: Icon(Icons.inventory_2_rounded, color: UColors.teal, size: 24)),
-                      ),
-                      Expanded(child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text('${item['name']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: UColors.textDark)),
-                          const SizedBox(height: 3),
-                          Text(_formatRp(item['price']), style: const TextStyle(fontSize: 13, color: UColors.teal, fontWeight: FontWeight.w700)),
-                        ]),
-                      )),
-                      Row(mainAxisSize: MainAxisSize.min, children: [
-                        IconButton(icon: const Icon(Icons.edit_rounded, color: UColors.primary, size: 20), onPressed: () => addOrEdit(item: item)),
-                        IconButton(
-                          icon: const Icon(Icons.delete_rounded, color: UColors.danger, size: 20),
-                          onPressed: () async {
-                            await ApiService.deleteProduct(item['id']);
-                            await load();
-                            if (mounted) uSnack(context, 'Produk dihapus');
-                          },
+        Expanded(
+          child: loading
+              ? const USkeletonList()
+              : ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(
+                      parent: BouncingScrollPhysics()),
+                  padding: const EdgeInsets.fromLTRB(
+                      USpace.base, USpace.sm, USpace.base, 100),
+                  itemCount: filtered.isEmpty ? 1 : filtered.length,
+                  itemBuilder: (_, i) {
+                    if (_failed && rows.isEmpty) return UErrorState(onRetry: load);
+                    if (filtered.isEmpty) {
+                      return const UEmptyState(
+                          icon: Icons.inventory_2_rounded, title: 'Tidak ada produk');
+                    }
+                    final item = Map<String, dynamic>.from(filtered[i]);
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+                      child: UListItem(
+                        icon: Icons.inventory_2_rounded,
+                        title: '${item['name']}',
+                        titleMaxLines: 2,
+                        below: Padding(
+                          padding: const EdgeInsets.only(top: USpace.xs),
+                          child: Text(_formatRp(item['price']),
+                              style: UText.amount.copyWith(color: UColors.primary)),
                         ),
-                      ]),
-                    ]),
-                  ),
-                );
-              },
-            ),
-          ),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          UIconAction(Icons.edit_rounded, tooltip: 'Edit',
+                              onTap: () => addOrEdit(item: item)),
+                          const SizedBox(width: USpace.sm),
+                          UIconAction(
+                            Icons.delete_rounded,
+                            color: UColors.danger,
+                            tooltip: 'Hapus',
+                            onTap: () async {
+                              await ApiService.deleteProduct(item['id']);
+                              await load();
+                              if (mounted) uSnack(this.context, 'Produk dihapus');
+                            },
+                          ),
+                        ]),
+                      ),
+                    );
+                  },
+                ),
         ),
       ]),
     );

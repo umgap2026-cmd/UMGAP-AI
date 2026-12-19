@@ -51,7 +51,7 @@ class UpdateService {
             message: message, updateUrl: updateUrl, force: forceUpdate);
         return forceUpdate;
       } else if (!silent && context.mounted) {
-        uSnack(context, '✓ Aplikasi sudah versi terbaru');
+        uSnack(context, 'Aplikasi sudah versi terbaru');
       }
     } catch (e) {
       if (!silent && context.mounted) {
@@ -119,14 +119,14 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       if (!installStatus.isGranted) {
         setState(() {
           _error = 'Mengarahkan ke Pengaturan -- aktifkan "Izinkan dari '
-              'sumber ini" utk lanjut update.';
+              'sumber ini" untuk lanjut update.';
         });
         installStatus = await Permission.requestInstallPackages.request();
         if (!mounted) return;
         if (!installStatus.isGranted) {
           setState(() {
-            _error = 'Izin install APK belum diaktifkan. Tap "Update '
-                'Sekarang" lagi setelah mengizinkannya.';
+            _error = 'Izin install APK belum diaktifkan. Tekan tombol '
+                'update lagi setelah mengizinkannya.';
           });
           return;
         }
@@ -162,78 +162,48 @@ class _UpdateDialogState extends State<_UpdateDialog> {
   Widget build(BuildContext context) {
     return PopScope(
       canPop: !widget.force,
-      child: AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFF1565C0).withOpacity(0.10),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.system_update_rounded,
-                  color: Color(0xFF1565C0), size: 40),
-            ),
-            const SizedBox(height: 16),
-            Text(widget.force ? 'Update Diperlukan' : 'Update Tersedia',
-                style: const TextStyle(
-                    fontSize: 16, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            Text(widget.message,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 13, color: Color(0xFF4A5568))),
-            if (_downloading) ...[
-              const SizedBox(height: 16),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: LinearProgressIndicator(
-                    value: _progress, minHeight: 8),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                _progress != null
-                    ? 'Mengunduh... ${(_progress! * 100).toStringAsFixed(0)}%'
-                    : 'Mengunduh...',
-                style: const TextStyle(
-                    fontSize: 12, color: Color(0xFF90A4AE)),
-              ),
-            ],
-            if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                      fontSize: 12, color: Color(0xFFC62828))),
-            ],
-          ],
-        ),
-        actionsAlignment: MainAxisAlignment.center,
+      child: UDialog(
+        icon: Icons.system_update_rounded,
+        title: widget.force ? 'Update Diperlukan' : 'Update Tersedia',
+        message: widget.message,
+        content: !_downloading && _error == null
+            ? null
+            : Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (_downloading) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(URadius.full),
+                    child: LinearProgressIndicator(
+                      value: _progress,
+                      minHeight: 8,
+                      color: UColors.primary,
+                      backgroundColor: UColors.surfaceMid,
+                    ),
+                  ),
+                  const SizedBox(height: USpace.sm),
+                  Text(
+                    _progress != null
+                        ? 'Mengunduh... ${(_progress! * 100).toStringAsFixed(0)}%'
+                        : 'Mengunduh...',
+                    textAlign: TextAlign.center,
+                    style: UText.caption,
+                  ),
+                ],
+                if (_error != null)
+                  UInfoBox(_error!, variant: UInfoBoxVariant.warning),
+              ]),
         actions: [
           if (!widget.force && !_downloading)
-            TextButton(
+            USecondaryButton(
+              label: 'Nanti',
+              height: 46,
+              color: UColors.textMid,
               onPressed: () => Navigator.pop(context),
-              child: const Text('Nanti'),
             ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1565C0),
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12)),
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 32, vertical: 12),
-            ),
+          UPrimaryButton(
+            label: widget.force ? 'Update Sekarang' : 'Update',
+            height: 46,
+            loading: _downloading,
             onPressed: _downloading ? null : _doUpdate,
-            child: _downloading
-                ? const SizedBox(
-                    width: 18, height: 18,
-                    child: CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2.5))
-                : const Text('Update Sekarang',
-                    style: TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w700)),
           ),
         ],
       ),

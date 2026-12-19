@@ -13,6 +13,7 @@ class FinanceDebtPage extends StatefulWidget {
 
 class _FinanceDebtPageState extends State<FinanceDebtPage> {
   bool  _loading = true;
+  bool  _failed  = false; // gagal memuat != tidak ada hutang
   Map<String, dynamic> _data = {};
   bool _selecting = false;
   final Set<int> _selectedIds = {};
@@ -25,10 +26,10 @@ class _FinanceDebtPageState extends State<FinanceDebtPage> {
     try {
       final res = await ApiService.financeGetDebts();
       if (!mounted) return;
-      setState(() { _data = res; _loading = false; });
+      setState(() { _data = res; _loading = false; _failed = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() { _loading = false; _failed = true; });
     }
   }
 
@@ -125,33 +126,28 @@ class _FinanceDebtPageState extends State<FinanceDebtPage> {
   Future<void> _openActionSheet() async {
     final selected = _selectedDebts;
     if (selected.isEmpty) return;
-    final action = await showModalBottomSheet<String>(
-      context: context,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: const BoxDecoration(color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 40, height: 4,
-              margin: const EdgeInsets.only(bottom: 16),
-              decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2))),
-          Text('${selected.length} Baris Dipilih',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.share_rounded, color: UColors.success),
-            title: const Text('Share'),
-            onTap: () => Navigator.pop(ctx, 'share'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.notifications_active_rounded, color: Colors.orange),
-            title: const Text('Kirim Pengingat'),
-            onTap: () => Navigator.pop(ctx, 'reminder'),
-          ),
-        ]),
-      ),
-    );
+    final action = await uShowSheet<String>(context, (ctx) => USheet(
+      title: '${selected.length} Baris Dipilih',
+      icon: Icons.checklist_rounded,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        UListItem(
+          card: false,
+          icon: Icons.share_rounded,
+          iconColor: UColors.success,
+          title: 'Bagikan',
+          subtitle: 'Kirim daftar saldo yang dipilih',
+          onTap: () => Navigator.pop(ctx, 'share'),
+        ),
+        UListItem(
+          card: false,
+          icon: Icons.notifications_active_rounded,
+          iconColor: UColors.amber,
+          title: 'Kirim Pengingat',
+          subtitle: 'Pesan pengingat untuk mitra',
+          onTap: () => Navigator.pop(ctx, 'reminder'),
+        ),
+      ]),
+    ));
     if (action == 'share') {
       _shareSelected();
     } else if (action == 'reminder') {
@@ -163,31 +159,26 @@ class _FinanceDebtPageState extends State<FinanceDebtPage> {
     final ctrl = TextEditingController(text: '${uInt(debt["remaining"])}');
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.xl)),
-        title: Text('Bayar ${debt['type'] == 'HUTANG' ? 'Hutang' : 'Terima Piutang'}'),
+      builder: (ctx) => UDialog(
+        icon: Icons.payments_rounded,
+        iconColor: UColors.success,
+        title: debt['type'] == 'HUTANG' ? 'Bayar Hutang' : 'Terima Piutang',
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text('${debt['party_name']}', style: UText.h5),
-          const SizedBox(height: 4),
-          Text('Sisa: ${uRupiah(debt["remaining"])}', style: UText.bodyS),
-          const SizedBox(height: USpace.base),
-          TextField(controller: ctrl, keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: 'Jumlah dibayar',
-                  prefixIcon: const Icon(Icons.attach_money_rounded),
-                  filled: true, fillColor: UColors.inputBg,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                      borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                      borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))))),
+          UKeyValue('Nama', '${debt['party_name']}'),
+          UKeyValue('Sisa', uRupiah(debt['remaining']), bold: true),
+          const SizedBox(height: USpace.md),
+          UField(
+            controller: ctrl,
+            label: 'Jumlah dibayar',
+            prefixText: 'Rp ',
+            keyboard: TextInputType.number,
+          ),
         ]),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: UColors.success,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.sm))),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Konfirmasi', style: TextStyle(color: Colors.white)),
-          ),
+          USecondaryButton(label: 'Batal', height: 46, color: UColors.textMid,
+              onPressed: () => Navigator.pop(ctx, false)),
+          UPrimaryButton(label: 'Konfirmasi', height: 46, color: UColors.success,
+              onPressed: () => Navigator.pop(ctx, true)),
         ],
       ),
     );
@@ -195,7 +186,7 @@ class _FinanceDebtPageState extends State<FinanceDebtPage> {
     try {
       await ApiService.financePayDebt(debtId: int.tryParse('${debt["id"]}') ?? 0,
           amount: double.tryParse(ctrl.text) ?? 0);
-      if (mounted) { uSnack(context, 'Berhasil dicatat ✓'); _load(); }
+      if (mounted) { uSnack(context, 'Berhasil dicatat'); _load(); }
     } catch (e) {
       if (mounted) uSnack(context, e.toString(), isError: true);
     }
@@ -209,140 +200,99 @@ class _FinanceDebtPageState extends State<FinanceDebtPage> {
     String reason = 'HUTANG_BARANG';
     bool saving = false;
 
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) {
-        final isHutang = type == 'HUTANG';
-        return Container(
-          decoration: const BoxDecoration(color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-          padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24, left: 20, right: 20, top: 20),
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Center(child: Container(width: 40, height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)))),
-              Text(isHutang ? '+ Tambah Hutang' : '+ Tambah Piutang',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 16),
-              TextField(controller: nameCtrl, textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(
-                      labelText: isHutang ? 'Nama Pemasok *' : 'Nama Pelanggan *',
-                      prefixIcon: const Icon(Icons.person_rounded),
-                      filled: true, fillColor: UColors.inputBg,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-              const SizedBox(height: 12),
-              TextField(controller: amountCtrl, keyboardType: TextInputType.number,
-                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                  decoration: InputDecoration(
-                      labelText: 'Jumlah (Rp) *',
-                      prefixIcon: const Icon(Icons.payments_rounded),
-                      filled: true, fillColor: UColors.inputBg,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-              const SizedBox(height: 12),
-              const Text('Alasan', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: UColors.textMid)),
-              const SizedBox(height: 6),
-              Row(children: [
-                Expanded(child: GestureDetector(
-                  onTap: () => setS(() => reason = 'HUTANG_BARANG'),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                        color: reason == 'HUTANG_BARANG' ? UColors.primary : UColors.inputBg,
-                        borderRadius: BorderRadius.circular(10)),
-                    child: Center(child: Text('📦 Hutang Barang', style: TextStyle(fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: reason == 'HUTANG_BARANG' ? Colors.white : UColors.textMid))),
-                  ),
-                )),
-                const SizedBox(width: 8),
-                Expanded(child: GestureDetector(
-                  onTap: () => setS(() => reason = 'TITIP_DANA'),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    decoration: BoxDecoration(
-                        color: reason == 'TITIP_DANA' ? UColors.primary : UColors.inputBg,
-                        borderRadius: BorderRadius.circular(10)),
-                    child: Center(child: Text('💰 Titip Dana', style: TextStyle(fontSize: 12,
-                        fontWeight: FontWeight.w700,
-                        color: reason == 'TITIP_DANA' ? Colors.white : UColors.textMid))),
-                  ),
-                )),
-              ]),
-              const SizedBox(height: 12),
-              TextField(controller: noteCtrl,
-                  decoration: InputDecoration(
-                      labelText: 'Catatan (opsional)',
-                      prefixIcon: const Icon(Icons.note_alt_outlined),
-                      filled: true, fillColor: UColors.inputBg,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-              const SizedBox(height: 20),
-              SizedBox(width: double.infinity, height: 48,
-                child: ElevatedButton(
-                  onPressed: saving ? null : () async {
-                    final name = nameCtrl.text.trim();
-                    final amount = double.tryParse(amountCtrl.text.trim()) ?? 0;
-                    if (name.isEmpty) { uSnack(context, 'Nama wajib diisi', isError: true); return; }
-                    if (amount <= 0) { uSnack(context, 'Jumlah harus lebih dari 0', isError: true); return; }
-                    setS(() => saving = true);
-                    try {
-                      await ApiService.financeAddDebt(
-                        type: type, partyName: name, amount: amount,
-                        note: noteCtrl.text.trim(), reason: reason,
-                      );
-                      if (ctx.mounted) Navigator.pop(ctx);
-                      if (mounted) { uSnack(context, 'Berhasil dicatat ✓'); _load(); }
-                    } catch (e) {
-                      if (mounted) uSnack(context, e.toString(), isError: true);
-                      setS(() => saving = false);
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(backgroundColor: UColors.primary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  child: saving
-                      ? const SizedBox(width: 20, height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                      : const Text('Simpan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                ),
-              ),
-            ]),
+    await uShowSheet(context, (ctx) => StatefulBuilder(builder: (ctx, setS) {
+      final isHutang = type == 'HUTANG';
+      return USheet(
+        title: isHutang ? 'Tambah Hutang' : 'Tambah Piutang',
+        subtitle: isHutang ? 'Kita berhutang ke pemasok' : 'Pelanggan berhutang ke kita',
+        icon: Icons.account_balance_wallet_rounded,
+        iconColor: isHutang ? UColors.danger : UColors.success,
+        footer: UPrimaryButton(
+          label: 'Simpan',
+          icon: Icons.save_rounded,
+          loading: saving,
+          onPressed: saving ? null : () async {
+            final name = nameCtrl.text.trim();
+            final amount = double.tryParse(amountCtrl.text.trim()) ?? 0;
+            if (name.isEmpty) { uSnack(context, 'Nama wajib diisi', isError: true); return; }
+            if (amount <= 0) { uSnack(context, 'Jumlah harus lebih dari 0', isError: true); return; }
+            setS(() => saving = true);
+            try {
+              await ApiService.financeAddDebt(
+                type: type, partyName: name, amount: amount,
+                note: noteCtrl.text.trim(), reason: reason,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) { uSnack(context, 'Berhasil dicatat'); _load(); }
+            } catch (e) {
+              if (mounted) uSnack(context, e.toString(), isError: true);
+              setS(() => saving = false);
+            }
+          },
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          UField(
+            controller: nameCtrl,
+            label: isHutang ? 'Nama Pemasok *' : 'Nama Pelanggan *',
+            prefixIcon: Icons.person_rounded,
+            textCapitalization: TextCapitalization.words,
           ),
-        );
-      }),
-    );
+          const SizedBox(height: USpace.md),
+          UField(
+            controller: amountCtrl,
+            label: 'Jumlah *',
+            hint: '0',
+            prefixText: 'Rp ',
+            keyboard: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          ),
+          const SizedBox(height: USpace.md),
+          const UFieldLabel('Alasan'),
+          USegmented(
+            labels: const ['Hutang Barang', 'Titip Dana'],
+            icons: const [Icons.inventory_2_rounded, Icons.savings_rounded],
+            index: reason == 'TITIP_DANA' ? 1 : 0,
+            onChanged: (i) => setS(
+                () => reason = i == 1 ? 'TITIP_DANA' : 'HUTANG_BARANG'),
+          ),
+          const SizedBox(height: USpace.md),
+          UField(
+            controller: noteCtrl,
+            label: 'Catatan (opsional)',
+            prefixIcon: Icons.sticky_note_2_rounded,
+          ),
+        ]),
+      );
+    }));
   }
 
   Future<void> _editDebt(Map<String, dynamic> debt) async {
     final nameCtrl   = TextEditingController(text: '${debt['party_name'] ?? ''}');
     final amountCtrl = TextEditingController(text: '${(debt['amount'] as num?)?.toInt() ?? 0}');
     final noteCtrl   = TextEditingController(text: '${debt['note'] ?? ''}');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.xl)),
-        title: const Text('Edit Data'),
-        content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: nameCtrl, decoration: const InputDecoration(labelText: 'Nama')),
-          const SizedBox(height: 10),
-          TextField(controller: amountCtrl, keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              decoration: const InputDecoration(labelText: 'Jumlah Total (Rp)')),
-          const SizedBox(height: 10),
-          TextField(controller: noteCtrl, decoration: const InputDecoration(labelText: 'Catatan')),
-        ])),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: UColors.primary),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Simpan', style: TextStyle(color: Colors.white)),
-          ),
-        ],
+    final ok = await uShowSheet<bool>(context, (ctx) => USheet(
+      title: 'Edit Data',
+      icon: Icons.edit_rounded,
+      footer: UPrimaryButton(
+        label: 'Simpan',
+        icon: Icons.save_rounded,
+        onPressed: () => Navigator.pop(ctx, true),
       ),
-    );
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        UField(controller: nameCtrl, label: 'Nama', prefixIcon: Icons.person_rounded),
+        const SizedBox(height: USpace.md),
+        UField(
+          controller: amountCtrl,
+          label: 'Jumlah Total',
+          prefixText: 'Rp ',
+          keyboard: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+        const SizedBox(height: USpace.md),
+        UField(controller: noteCtrl, label: 'Catatan',
+            prefixIcon: Icons.sticky_note_2_rounded),
+      ]),
+    ));
     if (ok != true || !mounted) return;
     try {
       await ApiService.financeEditDebt(
@@ -351,33 +301,26 @@ class _FinanceDebtPageState extends State<FinanceDebtPage> {
         amount: double.tryParse(amountCtrl.text.trim()) ?? 0,
         note: noteCtrl.text.trim(),
       );
-      if (mounted) { uSnack(context, 'Berhasil diubah ✓'); _load(); }
+      if (mounted) { uSnack(context, 'Berhasil diubah'); _load(); }
     } catch (e) {
       if (mounted) uSnack(context, e.toString(), isError: true);
     }
   }
 
   Future<void> _deleteDebt(Map<String, dynamic> debt) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.xl)),
-        title: const Text('Hapus data ini?'),
-        content: Text('${debt['party_name']} — ${uRupiah((debt['remaining'] as num?)?.toInt() ?? 0)}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: UColors.danger),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+    final ok = await uConfirm(
+      context,
+      title: 'Hapus data ini?',
+      message: '${debt['party_name']}, sisa '
+          '${uRupiah((debt['remaining'] as num?)?.toInt() ?? 0)}',
+      confirmLabel: 'Hapus',
+      icon: Icons.delete_rounded,
+      color: UColors.danger,
     );
-    if (ok != true || !mounted) return;
+    if (!ok || !mounted) return;
     try {
       await ApiService.financeDeleteDebt(int.tryParse('${debt["id"]}') ?? 0);
-      if (mounted) { uSnack(context, 'Berhasil dihapus ✓'); _load(); }
+      if (mounted) { uSnack(context, 'Berhasil dihapus'); _load(); }
     } catch (e) {
       if (mounted) uSnack(context, e.toString(), isError: true);
     }
@@ -390,212 +333,159 @@ class _FinanceDebtPageState extends State<FinanceDebtPage> {
     final debts    = _allDebts;
     final total    = uInt(_data[isHutang ? 'total_hutang' : 'total_piutang']);
 
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      floatingActionButton: _selecting
+    return UAppScaffold(
+      title: _selecting
+          ? '${_selectedIds.length} dipilih'
+          : (isHutang ? 'Hutang' : 'Piutang'),
+      subtitle: _selecting
+          ? 'Ketuk kartu untuk memilih'
+          : (isHutang ? 'Ke pemasok' : 'Dari pelanggan'),
+      actions: _selecting
+          ? [
+              UHeaderIconBtn(icon: Icons.select_all_rounded,
+                  tooltip: 'Pilih semua', onTap: _selectAll),
+              UHeaderIconBtn(icon: Icons.close_rounded,
+                  tooltip: 'Batal memilih', onTap: _toggleSelecting),
+            ]
+          : [
+              UHeaderIconBtn(icon: Icons.checklist_rounded,
+                  tooltip: 'Pilih beberapa', onTap: _toggleSelecting),
+              UHeaderIconBtn(icon: Icons.refresh_rounded,
+                  tooltip: 'Muat ulang', onTap: _load),
+            ],
+      fab: _selecting
           ? (_selectedIds.isNotEmpty
               ? FloatingActionButton.extended(
                   onPressed: _openActionSheet,
-                  backgroundColor: UColors.primary,
-                  icon: const Icon(Icons.checklist_rounded, color: Colors.white),
-                  label: Text('Aksi (${_selectedIds.length})', style: const TextStyle(color: Colors.white)),
+                  icon: const Icon(Icons.checklist_rounded),
+                  label: Text('Aksi (${_selectedIds.length})'),
                 )
               : null)
           : FloatingActionButton.extended(
               onPressed: () => _addDebt(widget.type),
-              backgroundColor: UColors.primary,
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
-              label: const Text('Tambah', style: TextStyle(color: Colors.white)),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Tambah'),
             ),
-      body: Column(children: [
-        UHeader(child: Padding(
-          padding: const EdgeInsets.fromLTRB(USpace.sm, USpace.sm, USpace.base, USpace.xl),
-          child: Row(children: [
-            UBackButton(), const SizedBox(width: USpace.md),
-            Expanded(child: Text(_selecting ? '${_selectedIds.length} dipilih'
-                    : (isHutang ? 'Hutang (ke Pemasok)' : 'Piutang (dari Pelanggan)'),
-                style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800))),
-            if (_selecting) ...[
-              TextButton(onPressed: _selectAll,
-                  child: const Text('Semua', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-              TextButton(onPressed: _toggleSelecting,
-                  child: const Text('Batal', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
-            ] else ...[
-              UHeaderIconBtn(icon: Icons.checklist_rounded, onTap: _toggleSelecting),
-              UHeaderIconBtn(icon: Icons.refresh_rounded, onTap: _load),
-            ],
-          ]),
-        )),
-        if (_loading) const Expanded(child: Center(child: CircularProgressIndicator(color: UColors.primary)))
-        else Expanded(child: ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(USpace.base, USpace.base, USpace.base, 100),
-          children: [
-            _DebtSummary(label: isHutang ? 'Total Hutang' : 'Total Piutang',
-                value: uRupiah(total), color: color),
-            const SizedBox(height: USpace.lg),
-            if (debts.isNotEmpty)
-              ...debts.map((d) => _DebtCard(debt: d,
-                  color: color, onBayar: () => _bayar(d),
-                  onEdit: () => _editDebt(d), onDelete: () => _deleteDebt(d),
-                  selecting: _selecting,
-                  selected: _selectedIds.contains(int.tryParse('${d["id"]}') ?? -1),
-                  onToggleSelect: () => _toggleSelect(int.tryParse('${d["id"]}') ?? -1)))
-            else
-              UEmptyState(icon: Icons.account_balance_rounded,
-                  title: isHutang ? 'Tidak ada hutang' : 'Tidak ada piutang',
-                  subtitle: 'Semua sudah lunas 🎉'),
-          ],
-        )),
-      ]),
+      onRefresh: _load,
+      body: _loading
+          ? const USkeletonList(hero: true, heroHeight: 120, count: 4)
+          : ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(
+                  USpace.base, USpace.base, USpace.base, 100),
+              children: [
+                if (_failed && _data.isEmpty)
+                  UErrorState(onRetry: _load)
+                else ...[
+                  UGlassHero(
+                    accent: color,
+                    child: UHeroAmount(
+                      label: isHutang ? 'Total Hutang' : 'Total Piutang',
+                      value: uRupiah(total),
+                      caption: debts.isEmpty
+                          ? 'Semua sudah lunas'
+                          : '${debts.length} catatan belum lunas',
+                      trailing: UIconTile(
+                        Icons.account_balance_wallet_rounded,
+                        color: isHutang ? UColors.onGlassRed : UColors.onGlassGreen,
+                        onGlass: true, size: 48,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: USpace.md),
+                  if (debts.isEmpty)
+                    UEmptyState(
+                      icon: Icons.task_alt_rounded,
+                      color: UColors.success,
+                      title: isHutang ? 'Tidak ada hutang' : 'Tidak ada piutang',
+                      subtitle: 'Semua sudah lunas',
+                    )
+                  else
+                    for (final d in debts) _debtCard(d, color),
+                ],
+              ],
+            ),
     );
   }
-}
 
-class _DebtSummary extends StatelessWidget {
-  final String label, value; final Color color;
-  const _DebtSummary({required this.label, required this.value, required this.color});
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(USpace.base),
-    decoration: BoxDecoration(color: UColors.card,
-        borderRadius: BorderRadius.circular(URadius.lg), boxShadow: UShadow.card),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Text(label, style: UText.caption),
-      const SizedBox(height: 4),
-      Text(value, style: UText.h5.copyWith(color: color)),
-    ]),
-  );
-}
-
-class _DebtCard extends StatelessWidget {
-  final Map<String, dynamic> debt; final Color color;
-  final VoidCallback onBayar, onEdit, onDelete;
-  final bool selecting;
-  final bool selected;
-  final VoidCallback? onToggleSelect;
-  const _DebtCard({required this.debt, required this.color,
-      required this.onBayar, required this.onEdit, required this.onDelete,
-      this.selecting = false, this.selected = false, this.onToggleSelect});
-  @override
-  Widget build(BuildContext context) {
+  Widget _debtCard(Map<String, dynamic> debt, Color color) {
+    final id        = int.tryParse('${debt["id"]}') ?? -1;
+    final selected  = _selectedIds.contains(id);
     final remaining = uInt(debt['remaining']);
-    final amount    = (debt['amount']    as num?)?.toInt() ?? 0;
+    final amount    = (debt['amount'] as num?)?.toInt() ?? 0;
     final paid      = (debt['paid_amount'] as num?)?.toInt() ?? (amount - remaining);
     final pct       = amount > 0 ? 1 - (remaining / amount) : 0.0;
-    final dateWib   = '${debt['created_at_wib'] ?? ''}';
+    final date      = '${debt['created_at_wib'] ?? ''}';
+    final note      = '${debt['note'] ?? ''}';
     final txnId     = (debt['transaction_id'] as num?)?.toInt();
-    final card = Container(
-      margin: const EdgeInsets.only(bottom: USpace.sm),
-      padding: const EdgeInsets.all(USpace.base),
-      decoration: BoxDecoration(color: UColors.card,
-          borderRadius: BorderRadius.circular(URadius.lg), boxShadow: UShadow.card,
-          border: selecting && selected ? Border.all(color: UColors.primary, width: 1.5) : null),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          if (selecting) ...[
-            Checkbox(value: selected, onChanged: (_) => onToggleSelect?.call(),
-                activeColor: UColors.primary, materialTapTargetSize: MaterialTapTargetSize.shrinkWrap),
-            const SizedBox(width: 4),
-          ],
-          Expanded(child: Text('${debt['party_name']}', style: UText.h5)),
-          GestureDetector(onTap: onBayar,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: USpace.md, vertical: 6),
-              decoration: BoxDecoration(color: color.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(URadius.full),
-                  border: Border.all(color: color.withOpacity(0.3))),
-              child: Text('Bayar', style: TextStyle(color: color,
-                  fontSize: 12, fontWeight: FontWeight.w800)),
-            ),
-          ),
-        ]),
-        if (dateWib.isNotEmpty) ...[
-          const SizedBox(height: 2),
-          Text(dateWib, style: UText.caption),
-        ],
-        const SizedBox(height: 8),
-        Row(children: [
-          Expanded(child: _MiniStat('Total', uRupiah(amount))),
-          Expanded(child: _MiniStat('Sudah Dibayar', uRupiah(paid))),
-          Expanded(child: _MiniStat('Sisa', uRupiah(remaining), color: color, bold: true)),
-        ]),
-        const SizedBox(height: 8),
-        ClipRRect(borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(value: pct.clamp(0.0, 1.0),
-                minHeight: 6, backgroundColor: color.withOpacity(0.10),
-                valueColor: AlwaysStoppedAnimation(color))),
-        const SizedBox(height: 8),
-        Row(children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: (debt['reason'] == 'TITIP_DANA'
-                  ? const Color(0xFF2563EB) : const Color(0xFF92400E)).withOpacity(0.10),
-              borderRadius: BorderRadius.circular(URadius.full),
-            ),
-            child: Text(
-              debt['reason'] == 'TITIP_DANA' ? '💰 Titip Dana' : '📦 Hutang Barang',
-              style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800,
-                  color: debt['reason'] == 'TITIP_DANA'
-                      ? const Color(0xFF1D4ED8) : const Color(0xFF92400E)),
-            ),
-          ),
-          if (txnId != null) ...[
-            const SizedBox(width: 6),
-            GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(
-                  builder: (_) => NotaDetailPage(txnId: txnId))),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: UColors.primary.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(URadius.full),
-                ),
-                child: const Text('🧾 Lihat Nota',
-                    style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800,
-                        color: UColors.primary)),
-              ),
-            ),
-          ],
-          const Spacer(),
-          GestureDetector(
-            onTap: onEdit,
-            child: const Padding(padding: EdgeInsets.all(4),
-                child: Icon(Icons.edit_outlined, size: 16, color: UColors.textMid)),
-          ),
-          const SizedBox(width: 4),
-          GestureDetector(
-            onTap: onDelete,
-            child: const Padding(padding: EdgeInsets.all(4),
-                child: Icon(Icons.delete_outline_rounded, size: 16, color: UColors.danger)),
-          ),
-        ]),
-        if (debt['note'] != null && '${debt['note']}'.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text('${debt['note']}', style: UText.caption,
-              maxLines: 2, overflow: TextOverflow.ellipsis),
-        ],
-      ]),
-    );
-    if (selecting) {
-      return GestureDetector(onTap: onToggleSelect, child: card);
-    }
-    return card;
-  }
-}
+    final isTitip   = debt['reason'] == 'TITIP_DANA';
 
-class _MiniStat extends StatelessWidget {
-  final String label, value;
-  final Color? color;
-  final bool bold;
-  const _MiniStat(this.label, this.value, {this.color, this.bold = false});
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label, style: const TextStyle(fontSize: 10, color: UColors.textLight)),
-    const SizedBox(height: 2),
-    Text(value, style: TextStyle(fontSize: 12,
-        fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
-        color: color ?? UColors.textDark)),
-  ]);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+      child: UCard(
+        padding: const EdgeInsets.all(USpace.md + 2),
+        borderColor: _selecting && selected ? UColors.primary : null,
+        onTap: _selecting ? () => _toggleSelect(id) : null,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          UListItem(
+            card: false,
+            padding: EdgeInsets.zero,
+            leading: _selecting
+                ? SizedBox(
+                    width: 42, height: 42,
+                    child: Checkbox(
+                        value: selected, onChanged: (_) => _toggleSelect(id)),
+                  )
+                : UAvatar(name: '${debt['party_name']}', size: 42, color: color),
+            title: '${debt['party_name']}',
+            titleMaxLines: 2,
+            subtitle: date.isEmpty ? null : uDateTimeLabel(date),
+            amount: uRupiah(remaining),
+            amountColor: color,
+            amountNote: 'Sisa',
+          ),
+          const SizedBox(height: USpace.md),
+          UProgressBar(pct, color: color, height: 6),
+          const SizedBox(height: USpace.xs),
+          UKeyValue('Sudah dibayar', '${uRupiah(paid)} / ${uRupiah(amount)}'),
+          const SizedBox(height: USpace.xs),
+          Wrap(spacing: USpace.sm, runSpacing: USpace.xs, children: [
+            UBadge(
+              isTitip ? 'Titip Dana' : 'Hutang Barang',
+              icon: isTitip ? Icons.savings_rounded : Icons.inventory_2_rounded,
+              color: isTitip ? UColors.info : UColors.amber,
+            ),
+          ]),
+          if (note.isNotEmpty) ...[
+            const SizedBox(height: USpace.sm),
+            Text(note, style: UText.caption,
+                maxLines: 2, overflow: TextOverflow.ellipsis),
+          ],
+          if (!_selecting) ...[
+            const SizedBox(height: USpace.md),
+            Row(children: [
+              Expanded(
+                child: Wrap(spacing: USpace.sm, runSpacing: USpace.sm, children: [
+                  UTonalButton(
+                    label: 'Bayar', icon: Icons.payments_rounded,
+                    color: color, onTap: () => _bayar(debt)),
+                  if (txnId != null)
+                    UTonalButton(
+                      label: 'Nota', icon: Icons.receipt_long_rounded,
+                      onTap: () => Navigator.push(
+                          context, uRoute(NotaDetailPage(txnId: txnId)))),
+                ]),
+              ),
+              UIconAction(Icons.edit_rounded, color: UColors.textMid,
+                  tooltip: 'Edit', onTap: () => _editDebt(debt)),
+              const SizedBox(width: USpace.sm),
+              UIconAction(Icons.delete_rounded, color: UColors.danger,
+                  tooltip: 'Hapus', onTap: () => _deleteDebt(debt)),
+            ]),
+          ],
+        ]),
+      ),
+    );
+  }
 }

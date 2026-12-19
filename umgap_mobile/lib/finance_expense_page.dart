@@ -59,7 +59,7 @@ class _FinanceExpensePageState extends State<FinanceExpensePage> {
       );
       if (!mounted) return;
       HapticFeedback.lightImpact();
-      uSnack(context, 'Pengeluaran disimpan ✓');
+      uSnack(context, 'Pengeluaran disimpan');
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
@@ -72,103 +72,76 @@ class _FinanceExpensePageState extends State<FinanceExpensePage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      body: Column(children: [
-        UHeader(child: Padding(
-          padding: const EdgeInsets.fromLTRB(USpace.sm, USpace.sm, USpace.base, USpace.xl),
-          child: Row(children: [
-            UBackButton(), const SizedBox(width: USpace.md),
-            const Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Pengeluaran', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-              SizedBox(height: 2),
-              Text('Ongkir, makan, operasional, dll',
-                  style: TextStyle(color: Colors.white54, fontSize: 12, fontWeight: FontWeight.w500)),
-            ])),
-          ]),
-        )),
-        Expanded(child: ListView(
-          physics: const BouncingScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(USpace.base, USpace.base, USpace.base, 120),
-          children: [
-            UField(controller: _noteCtrl, label: 'KETERANGAN (opsional)',
-                hint: 'Contoh: Perjalanan Jakarta', prefixIcon: Icons.note_alt_outlined),
-            const SizedBox(height: USpace.lg),
-            Row(children: [
-              Text('Detail Pengeluaran', style: UText.h5), const Spacer(),
-              GestureDetector(onTap: _addItem,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: USpace.md, vertical: USpace.xs + 2),
-                  decoration: BoxDecoration(color: UColors.warning,
-                      borderRadius: BorderRadius.circular(URadius.full)),
-                  child: const Row(mainAxisSize: MainAxisSize.min, children: [
-                    Icon(Icons.add_rounded, color: Colors.white, size: 16),
-                    SizedBox(width: 4),
-                    Text('Tambah', style: TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
-                  ]),
-                ),
-              ),
-            ]),
-            const SizedBox(height: USpace.sm),
-            ..._items.asMap().entries.map((e) => Container(
-              margin: const EdgeInsets.only(bottom: USpace.sm),
-              padding: const EdgeInsets.all(USpace.md),
-              decoration: BoxDecoration(color: UColors.card,
-                  borderRadius: BorderRadius.circular(URadius.lg),
-                  boxShadow: UShadow.card, border: Border.all(color: UColors.divider)),
-              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Expanded(child: Column(children: [
-                  TextField(
-                    controller: e.value['name'] as TextEditingController,
-                    onChanged: (_) => setState(() {}),
-                    style: const TextStyle(fontSize: 14, color: UColors.textDark, fontWeight: FontWeight.w600),
-                    decoration: InputDecoration(hintText: 'Nama pengeluaran (Ongkir, Makan...)',
-                        hintStyle: UText.caption.copyWith(color: UColors.textLight),
-                        filled: true, fillColor: UColors.inputBg,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                            borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                            borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: USpace.base, vertical: USpace.sm)),
-                  ),
-                  const SizedBox(height: USpace.sm),
-                  TextField(
-                    controller: e.value['nominal'] as TextEditingController,
-                    keyboardType: TextInputType.number,
-                    onChanged: (_) => setState(() {}),
-                    style: const TextStyle(fontSize: 14, color: UColors.textDark, fontWeight: FontWeight.w600),
-                    decoration: InputDecoration(hintText: 'Nominal (Rp)',
-                        hintStyle: UText.caption.copyWith(color: UColors.textLight),
-                        prefixIcon: const Icon(Icons.attach_money_rounded, color: UColors.warning, size: 18),
-                        filled: true, fillColor: UColors.inputBg,
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                            borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(URadius.md),
-                            borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-                        contentPadding: const EdgeInsets.symmetric(horizontal: USpace.base, vertical: USpace.sm)),
-                  ),
-                ])),
-                const SizedBox(width: USpace.sm),
-                if (_items.length > 1)
-                  GestureDetector(onTap: () => _removeItem(e.key),
-                      child: const Icon(Icons.close_rounded, color: UColors.danger, size: 20)),
-              ]),
-            )),
-          ],
-        )),
-      ]),
-      bottomSheet: Container(
-        padding: const EdgeInsets.fromLTRB(USpace.base, USpace.md, USpace.base, USpace.x2l),
-        decoration: BoxDecoration(color: UColors.card, boxShadow: UShadow.lg(UColors.warning)),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Row(children: [
-            Text('Total Keluar:', style: UText.h5), const Spacer(),
-            Text(uRupiah(_total), style: UText.h4.copyWith(color: UColors.warning)),
-          ]),
+    return UAppScaffold(
+      title: 'Pengeluaran',
+      subtitle: 'Ongkir, makan, operasional, dll',
+      body: ListView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(USpace.base),
+        children: [
+          UCard(
+            child: UField(
+              controller: _noteCtrl,
+              label: 'Keterangan (opsional)',
+              hint: 'Contoh: Perjalanan Jakarta',
+              prefixIcon: Icons.sticky_note_2_rounded,
+            ),
+          ),
+          const SizedBox(height: USpace.lg),
+          USectionHeader(
+            title: 'Detail Pengeluaran',
+            trailing: UTonalButton(
+              label: 'Tambah', icon: Icons.add_rounded, onTap: _addItem),
+          ),
           const SizedBox(height: USpace.md),
-          UButton(label: 'Simpan Pengeluaran', onPressed: _loading ? null : _submit,
-              loading: _loading, icon: Icons.save_rounded,
-              color: UColors.warning),
+          for (final e in _items.asMap().entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+              child: UCard(
+                child: Column(children: [
+                  Row(children: [
+                    const UIconTile(Icons.payments_rounded,
+                        color: UColors.danger, size: 34),
+                    const SizedBox(width: USpace.sm + 2),
+                    Expanded(child: Text('Pengeluaran ${e.key + 1}', style: UText.h5)),
+                    if (_items.length > 1)
+                      UIconAction(Icons.close_rounded,
+                          color: UColors.danger,
+                          tooltip: 'Hapus baris',
+                          onTap: () => _removeItem(e.key)),
+                  ]),
+                  const SizedBox(height: USpace.md),
+                  UField(
+                    controller: e.value['name'] as TextEditingController,
+                    label: 'Nama',
+                    hint: 'Ongkir, makan, bensin…',
+                    prefixIcon: Icons.label_rounded,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: USpace.md),
+                  UField(
+                    controller: e.value['nominal'] as TextEditingController,
+                    label: 'Nominal',
+                    hint: '0',
+                    prefixText: 'Rp ',
+                    keyboard: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                  ),
+                ]),
+              ),
+            ),
+        ],
+      ),
+      bottomBar: UBottomBar(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          UKeyValue('Total Keluar', uRupiah(_total), bold: true, color: UColors.danger),
+          const SizedBox(height: USpace.sm),
+          UPrimaryButton(
+            label: 'Simpan Pengeluaran',
+            icon: Icons.save_rounded,
+            loading: _loading,
+            onPressed: _loading ? null : _submit,
+          ),
         ]),
       ),
     );

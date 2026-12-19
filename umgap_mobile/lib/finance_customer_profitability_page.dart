@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
 import 'u_kit.dart';
+import 'finance_widgets.dart';
 
 class FinanceCustomerProfitabilityPage extends StatefulWidget {
   const FinanceCustomerProfitabilityPage({super.key});
@@ -10,6 +11,7 @@ class FinanceCustomerProfitabilityPage extends StatefulWidget {
 
 class _FinanceCustomerProfitabilityPageState extends State<FinanceCustomerProfitabilityPage> {
   bool _loading = true;
+  bool _failed = false;
   List<Map<String, dynamic>> _rows = [];
   late DateTime _from;
   late DateTime _to;
@@ -26,9 +28,6 @@ class _FinanceCustomerProfitabilityPageState extends State<FinanceCustomerProfit
   String _fmt(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-  String _fmtDisplay(DateTime d) =>
-      '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
-
   Future<void> _load() async {
     setState(() => _loading = true);
     try {
@@ -38,10 +37,11 @@ class _FinanceCustomerProfitabilityPageState extends State<FinanceCustomerProfit
       setState(() {
         _rows = List<dynamic>.from(res).cast<Map<String, dynamic>>();
         _loading = false;
+        _failed = false;
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() { _loading = false; _failed = true; });
       uSnack(context, e.toString(), isError: true);
     }
   }
@@ -74,198 +74,80 @@ class _FinanceCustomerProfitabilityPageState extends State<FinanceCustomerProfit
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      body: Column(children: [
-        UHeader(child: Padding(
-          padding: const EdgeInsets.fromLTRB(USpace.sm, USpace.sm, USpace.base, USpace.xl),
-          child: Row(children: [
-            UBackButton(), const SizedBox(width: USpace.md),
-            const Expanded(child: Text('🏆 Pelanggan Menguntungkan', style: TextStyle(
-                color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800))),
-            UHeaderIconBtn(icon: Icons.refresh_rounded, onTap: _load),
-          ]),
-        )),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(USpace.base, USpace.md, USpace.base, 0),
-          child: Row(children: [
-            Expanded(child: _DateBtn(label: 'Dari', value: _fmtDisplay(_from), onTap: _pickFrom)),
-            const SizedBox(width: USpace.md),
-            Expanded(child: _DateBtn(label: 'Sampai', value: _fmtDisplay(_to), onTap: _pickTo)),
-          ]),
-        ),
-        if (_loading)
-          const Expanded(child: Center(child: CircularProgressIndicator(color: UColors.primary)))
-        else
-          Expanded(child: RefreshIndicator(color: UColors.primary, onRefresh: _load,
-            child: _rows.isEmpty
-                ? ListView(physics: const AlwaysScrollableScrollPhysics(), children: [
-                    SizedBox(height: MediaQuery.of(context).size.height * 0.15),
-                    const UEmptyState(
-                      icon: Icons.emoji_events_rounded,
-                      title: 'Belum ada data pelanggan di rentang ini',
-                    ),
-                  ])
-                : ListView(
-                    physics: const BouncingScrollPhysics(),
-                    padding: const EdgeInsets.fromLTRB(USpace.base, USpace.base, USpace.base, 40),
-                    children: [
-                      _ChampionCard(customer: _rows.first),
-                      const SizedBox(height: USpace.lg),
-                      USectionHeader(title: 'Peringkat Semua Pelanggan'),
-                      const SizedBox(height: USpace.sm),
-                      for (var i = 0; i < _rows.length; i++)
-                        _CustomerCard(rank: i + 1, customer: _rows[i]),
-                    ],
+    return UAppScaffold(
+      title: 'Pelanggan Menguntungkan',
+      subtitle: 'Peringkat keuntungan per pelanggan',
+      actions: [
+        UHeaderIconBtn(icon: Icons.refresh_rounded, tooltip: 'Muat ulang', onTap: _load),
+      ],
+      headerChild: FinanceRangeBar(
+          from: _from, to: _to, onFrom: _pickFrom, onTo: _pickTo),
+      onRefresh: _load,
+      body: _loading
+          ? const USkeletonList(hero: true, count: 5)
+          : ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(
+                  USpace.base, USpace.base, USpace.base, USpace.x2l),
+              children: [
+                if (_failed && _rows.isEmpty)
+                  UErrorState(onRetry: _load)
+                else if (_rows.isEmpty)
+                  const UEmptyState(
+                    icon: Icons.emoji_events_rounded,
+                    title: 'Belum ada data pelanggan di rentang ini',
+                    subtitle: 'Coba ubah tanggal di bagian atas.',
+                  )
+                else ...[
+                  _championHero(_rows.first),
+                  const SizedBox(height: USpace.lg),
+                  USectionHeader(
+                    title: 'Peringkat Semua Pelanggan',
+                    trailing: UBadge('${_rows.length} orang', color: UColors.primary),
                   ),
-          )),
-      ]),
+                  const SizedBox(height: USpace.md),
+                  for (var i = 0; i < _rows.length; i++) _card(i + 1, _rows[i]),
+                ],
+              ],
+            ),
     );
   }
-}
 
-class _DateBtn extends StatelessWidget {
-  final String label, value;
-  final VoidCallback onTap;
-  const _DateBtn({required this.label, required this.value, required this.onTap});
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: USpace.md, vertical: USpace.sm),
-      decoration: BoxDecoration(
-        color: UColors.card,
-        borderRadius: BorderRadius.circular(URadius.md),
-        boxShadow: UShadow.card,
-      ),
-      child: Row(children: [
-        const Icon(Icons.calendar_today_rounded, color: UColors.primary, size: 14),
-        const SizedBox(width: USpace.sm),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(label, style: const TextStyle(fontSize: 9, color: UColors.textLight)),
-          Text(value, style: const TextStyle(fontSize: 12,
-              fontWeight: FontWeight.w700, color: UColors.textDark)),
-        ])),
-      ]),
+  Widget _championHero(Map<String, dynamic> c) => UGlassHero(
+    accent: UColors.gold,
+    child: UHeroAmount(
+      label: 'Paling menguntungkan: ${c['party_name'] ?? '-'}',
+      value: uRupiah(c['keuntungan']),
+      caption: '${uInt(c['jumlah_transaksi'])} transaksi di rentang ini',
+      trailing: const UIconTile(Icons.emoji_events_rounded,
+          color: UColors.onGlassAmber, onGlass: true, size: 48),
     ),
   );
-}
 
-class _ChampionCard extends StatelessWidget {
-  final Map<String, dynamic> customer;
-  const _ChampionCard({required this.customer});
+  Widget _card(int rank, Map<String, dynamic> c) {
+    final pct = (c['keuntungan_pct'] as num?)?.toDouble() ?? 0.0;
+    final rankColor = rank <= 3 ? UColors.amber : UColors.primary;
 
-  @override
-  Widget build(BuildContext context) {
-    final name = '${customer['party_name'] ?? '-'}';
-    final keuntungan = customer['keuntungan'];
-    final jumlahTxn = uInt(customer['jumlah_transaksi']);
-    return Container(
-      padding: const EdgeInsets.all(USpace.lg),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF2E7D32), Color(0xFFF9A825)],
-          begin: Alignment.topLeft, end: Alignment.bottomRight,
+    return FinanceReportCard(
+      leading: Container(
+        width: 40, height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: rankColor.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(URadius.sm),
         ),
-        borderRadius: BorderRadius.circular(URadius.lg),
-        boxShadow: UShadow.lg(UColors.success),
+        child: Text('#$rank', style: UText.h5.copyWith(color: rankColor)),
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Text('🏆', style: TextStyle(fontSize: 24)),
-          const SizedBox(width: USpace.sm),
-          Expanded(child: Text('Pelanggan Paling Menguntungkan', style: TextStyle(
-              color: Colors.white.withOpacity(0.9), fontSize: 12, fontWeight: FontWeight.w700))),
-        ]),
-        const SizedBox(height: USpace.sm),
-        Text(name, style: const TextStyle(
-            color: Colors.white, fontSize: 20, fontWeight: FontWeight.w900)),
-        const SizedBox(height: USpace.sm),
-        Text(uRupiah(keuntungan), style: const TextStyle(
-            color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
-        const SizedBox(height: 4),
-        Text('$jumlahTxn transaksi', style: TextStyle(
-            color: Colors.white.withOpacity(0.85), fontSize: 12, fontWeight: FontWeight.w600)),
-      ]),
+      title: '${c['party_name'] ?? '-'}',
+      subtitle: '${uInt(c['jumlah_transaksi'])} transaksi',
+      badge: '${pct.toStringAsFixed(1)}%',
+      color: pct < 0 ? UColors.danger : UColors.success,
+      stats: [
+        ('Omzet', uRupiah(c['omzet'])),
+        ('HPP', uRupiah(c['hpp'])),
+        ('Untung', uRupiah(c['keuntungan'])),
+      ],
     );
   }
-}
-
-class _CustomerCard extends StatelessWidget {
-  final int rank;
-  final Map<String, dynamic> customer;
-  const _CustomerCard({required this.rank, required this.customer});
-
-  @override
-  Widget build(BuildContext context) {
-    final name = '${customer['party_name'] ?? '-'}';
-    final jumlahTxn = uInt(customer['jumlah_transaksi']);
-    final omzet = customer['omzet'];
-    final hpp = customer['hpp'];
-    final keuntungan = customer['keuntungan'];
-    final pct = (customer['keuntungan_pct'] as num?)?.toDouble() ?? 0.0;
-    final negative = pct < 0;
-    final accent = negative ? UColors.danger : UColors.success;
-
-    return Container(
-      margin: const EdgeInsets.only(bottom: USpace.sm),
-      decoration: BoxDecoration(color: UColors.card,
-          borderRadius: BorderRadius.circular(URadius.lg), boxShadow: UShadow.card),
-      child: IntrinsicHeight(child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Container(width: 4, color: accent),
-        Expanded(child: Padding(
-          padding: const EdgeInsets.all(USpace.base),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Container(
-                width: 26, height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: UColors.primary.withOpacity(0.10),
-                  shape: BoxShape.circle,
-                ),
-                child: Text('#$rank', style: const TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w800, color: UColors.primary)),
-              ),
-              const SizedBox(width: USpace.sm),
-              Expanded(child: Text(name, style: UText.h5)),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: accent.withOpacity(0.10),
-                  borderRadius: BorderRadius.circular(URadius.full),
-                  border: Border.all(color: accent.withOpacity(0.3)),
-                ),
-                child: Text('${pct.toStringAsFixed(1)}%', style: TextStyle(
-                    color: accent, fontSize: 11, fontWeight: FontWeight.w800)),
-              ),
-            ]),
-            const SizedBox(height: 2),
-            Text('$jumlahTxn transaksi', style: UText.caption),
-            const SizedBox(height: 8),
-            Row(children: [
-              Expanded(child: _MiniStat('Omzet', uRupiah(omzet))),
-              Expanded(child: _MiniStat('HPP', uRupiah(hpp))),
-              Expanded(child: _MiniStat('Untung', uRupiah(keuntungan), color: accent, bold: true)),
-            ]),
-          ]),
-        )),
-      ])),
-    );
-  }
-}
-
-class _MiniStat extends StatelessWidget {
-  final String label, value;
-  final Color? color;
-  final bool bold;
-  const _MiniStat(this.label, this.value, {this.color, this.bold = false});
-  @override
-  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-    Text(label, style: const TextStyle(fontSize: 10, color: UColors.textLight)),
-    const SizedBox(height: 2),
-    Text(value, style: TextStyle(fontSize: 12,
-        fontWeight: bold ? FontWeight.w900 : FontWeight.w700,
-        color: color ?? UColors.textDark)),
-  ]);
 }

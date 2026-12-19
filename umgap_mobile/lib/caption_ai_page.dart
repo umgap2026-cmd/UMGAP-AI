@@ -67,126 +67,89 @@ class _CaptionAiPageState extends State<CaptionAiPage> {
 
   void _copy(String text) {
     Clipboard.setData(ClipboardData(text: text));
-    uSnack(context, 'Caption disalin ✓');
+    uSnack(context, 'Caption disalin');
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      appBar: const UAppBar(title: '✨ Caption AI'),
+    return UAppScaffold(
+      title: 'Caption AI',
+      subtitle: 'Buat teks promosi produk',
       body: ListView(
         physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+        padding: const EdgeInsets.fromLTRB(
+            USpace.base, USpace.base, USpace.base, USpace.x2l),
         children: [
-          _Card(children: [
-            UField(controller: _productCtrl, label: 'Nama Produk *',
-                hint: 'Contoh: Kabel Tembaga BC 2.5mm', prefixIcon: Icons.inventory_2_rounded),
-            const SizedBox(height: 12),
-            UField(controller: _priceCtrl, label: 'Harga (opsional)',
-                hint: 'Contoh: 150000', prefixIcon: Icons.payments_rounded,
-                keyboard: TextInputType.number),
-            const SizedBox(height: 12),
-            UField(controller: _brandCtrl, label: 'Brand / Toko (opsional)',
-                hint: 'Contoh: ARV LOGAM', prefixIcon: Icons.storefront_rounded),
-            const SizedBox(height: 14),
-            const Text('Platform', style: TextStyle(fontSize: 13,
-                fontWeight: FontWeight.w600, color: UColors.textMid)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: _platforms.map((p) =>
-                _Chip(label: p, active: _platform == p,
-                    onTap: () => setState(() => _platform = p))).toList()),
-            const SizedBox(height: 14),
-            const Text('Gaya Penulisan', style: TextStyle(fontSize: 13,
-                fontWeight: FontWeight.w600, color: UColors.textMid)),
-            const SizedBox(height: 8),
-            Wrap(spacing: 8, runSpacing: 8, children: _styles.map((s) =>
-                _Chip(label: s, active: _style == s,
-                    onTap: () => setState(() => _style = s))).toList()),
-            const SizedBox(height: 12),
-            UField(controller: _notesCtrl, label: 'Catatan Pendukung (opsional)',
-                hint: 'Contoh: stok terbatas, promo akhir bulan',
-                prefixIcon: Icons.note_alt_outlined, maxLines: 2),
-          ]),
-          const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity, height: 50,
-            child: ElevatedButton(
-              onPressed: _loading ? null : _generate,
-              style: ElevatedButton.styleFrom(
-                  backgroundColor: UColors.primary,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  elevation: 0),
-              child: _loading
-                  ? const SizedBox(width: 20, height: 20,
-                      child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                  : const Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      Icon(Icons.auto_awesome_rounded, color: Colors.white, size: 18),
-                      SizedBox(width: 8),
-                      Text('Generate Caption', style: TextStyle(color: Colors.white,
-                          fontWeight: FontWeight.w800, fontSize: 15)),
-                    ]),
-            ),
+          USectionCard(
+            title: 'Info Produk',
+            icon: Icons.inventory_2_rounded,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              UField(controller: _productCtrl, label: 'Nama Produk *',
+                  hint: 'Contoh: Kabel Tembaga BC 2.5mm', prefixIcon: Icons.label_rounded),
+              const SizedBox(height: USpace.md),
+              UField(controller: _priceCtrl, label: 'Harga (opsional)',
+                  hint: 'Contoh: 150000', prefixIcon: Icons.payments_rounded,
+                  keyboard: TextInputType.number),
+              const SizedBox(height: USpace.md),
+              UField(controller: _brandCtrl, label: 'Brand / Toko (opsional)',
+                  hint: 'Contoh: ARV LOGAM', prefixIcon: Icons.storefront_rounded),
+              const SizedBox(height: USpace.md),
+              UField(controller: _notesCtrl, label: 'Catatan Pendukung (opsional)',
+                  hint: 'Contoh: stok terbatas, promo akhir bulan', maxLines: 2),
+            ]),
+          ),
+          const SizedBox(height: USpace.md),
+          USectionCard(
+            title: 'Gaya Caption',
+            icon: Icons.tune_rounded,
+            iconColor: UColors.purple,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const UFieldLabel('Platform'),
+              Wrap(spacing: USpace.sm, runSpacing: USpace.sm, children: [
+                for (final p in _platforms)
+                  UChoiceChip(label: p, selected: _platform == p,
+                      onTap: () => setState(() => _platform = p)),
+              ]),
+              const SizedBox(height: USpace.base),
+              const UFieldLabel('Gaya Penulisan'),
+              Wrap(spacing: USpace.sm, runSpacing: USpace.sm, children: [
+                for (final s in _styles)
+                  UChoiceChip(label: s, selected: _style == s,
+                      onTap: () => setState(() => _style = s)),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: USpace.base),
+          UPrimaryButton(
+            label: 'Buat Caption',
+            icon: Icons.auto_awesome_rounded,
+            loading: _loading,
+            onPressed: _loading ? null : _generate,
           ),
           if (_variants.isNotEmpty) ...[
-            const SizedBox(height: 20),
-            const Text('Hasil', style: TextStyle(fontSize: 15,
-                fontWeight: FontWeight.w800, color: UColors.textDark)),
-            const SizedBox(height: 10),
-            for (int i = 0; i < _variants.length; i++) ...[
-              _Card(children: [
-                Row(children: [
-                  Expanded(child: Text('Versi ${i + 1}', style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w800, color: UColors.primary))),
-                  GestureDetector(
-                    onTap: () => _copy(_variants[i]),
-                    child: const Icon(Icons.copy_rounded, size: 18, color: UColors.primary),
-                  ),
-                ]),
-                const SizedBox(height: 8),
-                Text(_variants[i], style: const TextStyle(fontSize: 13,
-                    color: UColors.textDark, height: 1.5)),
-              ]),
-              const SizedBox(height: 10),
-            ],
+            const SizedBox(height: USpace.xl),
+            USectionHeader(title: 'Hasil', subtitle: '${_variants.length} versi caption'),
+            const SizedBox(height: USpace.md),
+            for (final (i, text) in _variants.indexed)
+              Padding(
+                padding: const EdgeInsets.only(bottom: USpace.md),
+                child: UCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      UBadge('Versi ${i + 1}', color: UColors.primary),
+                      const Spacer(),
+                      UTonalButton(label: 'Salin', icon: Icons.copy_rounded,
+                          onTap: () => _copy(text)),
+                    ]),
+                    const SizedBox(height: USpace.md),
+                    SelectableText(text,
+                        style: UText.body.copyWith(color: UColors.textDark)),
+                  ]),
+                ),
+              ),
           ],
         ],
       ),
     );
   }
-}
-
-class _Card extends StatelessWidget {
-  final List<Widget> children;
-  const _Card({required this.children});
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.06),
-            blurRadius: 14, offset: const Offset(0, 4))]),
-    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: children),
-  );
-}
-
-class _Chip extends StatelessWidget {
-  final String label; final bool active; final VoidCallback onTap;
-  const _Chip({required this.label, required this.active, required this.onTap});
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: active ? UColors.primary : UColors.inputBg,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: active ? UColors.primary : UColors.primary.withOpacity(0.15)),
-      ),
-      child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700,
-          color: active ? Colors.white : UColors.textMid)),
-    ),
-  );
 }

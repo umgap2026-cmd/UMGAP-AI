@@ -5,20 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'home_page.dart';
 import 'login_page.dart';
 import 'notification_service.dart';
 import 'u_kit.dart';
 import 'update_service.dart';
-
-// ── Color tokens ─────────────────────────────
-const _navy    = Color(0xFF0B1733);
-const _navyMid = Color(0xFF14275C);
-const _blue    = Color(0xFF1565C0);
-const _cyan    = Color(0xFF29B6F6);
-const Color _white = Color(0xFFFFFFFF);
 
 // ── Background FCM handler (top-level, wajib) ─
 @pragma('vm:entry-point')
@@ -116,12 +108,7 @@ class _UmgapAppState extends State<UmgapApp> {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'UMGAP',
-      theme: ThemeData(
-        colorSchemeSeed: UColors.primary,
-        useMaterial3: true,
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(),
-        scaffoldBackgroundColor: const Color(0xFFF2F5FC),
-      ),
+      theme: uTheme(),
       home: const SplashPage(),
     );
   }
@@ -233,7 +220,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
         height: double.infinity,
         decoration: const BoxDecoration(
           gradient: LinearGradient(
-            colors: [_navy, _navyMid, _blue],
+            colors: [UColors.navy, UColors.navyMid, UColors.primary],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -241,13 +228,13 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
         child: Stack(children: [
           // ── Decorative orbs ──────────────
           Positioned(top: -50,   right: -30,
-              child: _SplashOrb(160, Colors.white.withOpacity(0.04))),
+              child: _SplashOrb(160, Colors.white.withValues(alpha: 0.04))),
           Positioned(top: 80,    right: 80,
-              child: _SplashOrb(60,  Colors.white.withOpacity(0.03))),
+              child: _SplashOrb(60,  Colors.white.withValues(alpha: 0.03))),
           Positioned(bottom: -40, left: -30,
-              child: _SplashOrb(180, Colors.white.withOpacity(0.04))),
+              child: _SplashOrb(180, Colors.white.withValues(alpha: 0.04))),
           Positioned(bottom: 100, left: 60,
-              child: _SplashOrb(50,  Colors.white.withOpacity(0.03))),
+              child: _SplashOrb(50,  Colors.white.withValues(alpha: 0.03))),
 
           // Accent line bottom
           Positioned(
@@ -256,7 +243,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
               height: 3,
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: [_cyan.withOpacity(0), _cyan, _cyan.withOpacity(0)],
+                  colors: [UColors.cyan.withValues(alpha: 0), UColors.cyan, UColors.cyan.withValues(alpha: 0)],
                 ),
               ),
             ),
@@ -280,14 +267,12 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: _cyan.withOpacity(
-                                  0.2 + _shimmer.value * 0.35),
+                              color: UColors.cyan.withValues(alpha: 0.2 + _shimmer.value * 0.35),
                               width: 2,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: _cyan.withOpacity(
-                                    0.15 + _shimmer.value * 0.2),
+                                color: UColors.cyan.withValues(alpha: 0.15 + _shimmer.value * 0.2),
                                 blurRadius: 30 + _shimmer.value * 20,
                                 spreadRadius: 2,
                               ),
@@ -302,12 +287,9 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                       const SizedBox(height: 28),
 
                       // UMGAP wordmark
-                      const Text('UMGAP',
-                          style: TextStyle(
-                              color: _white,
-                              fontSize: 36,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: 7)),
+                      Text('UMGAP',
+                          style: UText.h1.copyWith(
+                              color: Colors.white, fontSize: 36, letterSpacing: 7)),
 
                       const SizedBox(height: 8),
 
@@ -316,7 +298,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                         width: 48, height: 2,
                         decoration: BoxDecoration(
                           gradient: const LinearGradient(
-                              colors: [_cyan, _blue]),
+                              colors: [UColors.cyan, UColors.primary]),
                           borderRadius: BorderRadius.circular(1),
                         ),
                       ),
@@ -324,11 +306,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                       const SizedBox(height: 10),
 
                       Text('Manajemen Karyawan Modern',
-                          style: TextStyle(
-                              color: Colors.white.withOpacity(0.50),
-                              fontSize: 13,
-                              letterSpacing: 0.5,
-                              fontWeight: FontWeight.w500)),
+                          style: UText.heroLabel.copyWith(fontSize: 13)),
 
                       const SizedBox(height: 52),
 
@@ -338,7 +316,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
                           valueColor: AlwaysStoppedAnimation<Color>(
-                              _cyan.withOpacity(0.7)),
+                              UColors.cyan.withValues(alpha: 0.7)),
                         ),
                       ),
                     ],

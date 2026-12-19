@@ -1,17 +1,12 @@
+import 'dart:io';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter/rendering.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'cache_service.dart';
 import 'api_service.dart';
-
-const _kPrimary = Color(0xFF1565C0);
-const _kPrimaryMid = Color(0xFF1E88E5);
-const _kPrimaryDark = Color(0xFF0D47A1);
-const _kAccent = Color(0xFF00B0FF);
-const _kSurface = Color(0xFFF4F7FF);
-const _kTextDark = Color(0xFF0D1B3E);
-const _kTextMid = Color(0xFF4A5568);
-const _kTextLight = Color(0xFF90A4AE);
+import 'u_kit.dart';
 
 class AdminBuyPricesPage extends StatefulWidget {
   const AdminBuyPricesPage({super.key});
@@ -41,7 +36,6 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
   String _search = '';
   String _statusText = 'Klik item untuk edit harga';
   String _statusType = 'idle';
-  String _landingApi = '/api/buy-prices';
   String _addMaterial = 'Tembaga';
 
   List<Map<String, dynamic>> _rows = [];
@@ -84,9 +78,8 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
           .map((e) => Map<String, dynamic>.from(e as Map)).toList();
       setState(() {
         _rows = rows;
-        _landingApi = (cached['landing_page_api'] ?? '/api/buy-prices').toString();
         _loading = false;
-        _setStatus('ok', 'Data harga beli terhubung ke landing page.');
+        _setStatus('ok', 'Data harga beli dimuat.');
       });
     }
     try {
@@ -98,9 +91,8 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
       await CacheService.set(CacheService.kBuyPrices, data);
       setState(() {
         _rows = rows;
-        _landingApi = (data['landing_page_api'] ?? '/api/buy-prices').toString();
         _loading = false;
-        _setStatus('ok', 'Data harga beli terhubung ke landing page.');
+        _setStatus('ok', 'Data harga beli dimuat.');
       });
     } catch (e) {
       if (!mounted) return;
@@ -118,17 +110,8 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
     });
   }
 
-  void _showSnack(String msg, {bool isError = false}) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(msg),
-        behavior: SnackBarBehavior.floating,
-        backgroundColor: isError ? const Color(0xFFC62828) : _kPrimary,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-      ),
-    );
-  }
+  void _showSnack(String msg, {bool isError = false}) =>
+      uSnack(context, msg, isError: isError);
 
   List<String> get _materialTabs {
     final set = <String>{'all', ..._baseMaterials};
@@ -220,168 +203,99 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
     TextEditingController(text: (row['note'] ?? '').toString());
     bool isActive = row['is_active'] == true;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return Container(
-              decoration: const BoxDecoration(
-                color: _kSurface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                16 + MediaQuery.of(context).viewInsets.bottom,
-              ),
-              child: SafeArea(
-                top: false,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 42,
-                        height: 5,
-                        margin: const EdgeInsets.only(bottom: 16),
-                        decoration: BoxDecoration(
-                          color: _kTextLight.withOpacity(0.35),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                      ),
-                    ),
-                    const Text(
-                      'Edit Barang',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: _kTextDark,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${row['material']} • / ${row['unit'] ?? 'kg'}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: _kTextMid,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const _SectionHeader(title: 'Detail Barang'),
-                    const SizedBox(height: 10),
-                    _StyledTextField(
-                      controller: gradeController,
-                      hint: 'Nama barang / grade',
-                      icon: Icons.inventory_2_outlined,
-                    ),
-                    const SizedBox(height: 12),
-                    _StyledTextField(
-                      controller: priceController,
-                      hint: 'Harga beli',
-                      icon: Icons.payments_rounded,
-                      keyboardType: TextInputType.number,
-                    ),
-                    const SizedBox(height: 12),
-                    _StyledTextField(
-                      controller: noteController,
-                      hint: 'Catatan opsional',
-                      icon: Icons.note_alt_outlined,
-                    ),
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(14),
-                        border:
-                        Border.all(color: _kPrimary.withOpacity(0.15)),
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.visibility_rounded,
-                              color: _kPrimary, size: 20),
-                          const SizedBox(width: 10),
-                          const Expanded(
-                            child: Text(
-                              'Tampilkan di landing page',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w700,
-                                color: _kTextDark,
-                              ),
-                            ),
-                          ),
-                          Switch(
-                            value: isActive,
-                            onChanged: (v) =>
-                                setModalState(() => isActive = v),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _OutlineButton(
-                            label: 'Hapus',
-                            icon: Icons.delete_outline_rounded,
-                            onPressed: () async {
-                              Navigator.pop(context);
-                              await _deleteRow(row);
-                            },
-                            danger: true,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _OutlineButton(
-                            label: 'Share WA',
-                            icon: Icons.share_rounded,
-                            onPressed: () async {
-                              final draftRow = {
-                                ...row,
-                                'price': double.tryParse(
-                                    priceController.text.trim()) ??
-                                    0,
-                                'note': noteController.text.trim(),
-                                'is_active': isActive,
-                              };
-                              await _shareWhatsAppSingle(draftRow);
-                            },
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    _GradientButton(
-                      label: 'Simpan Perubahan',
-                      onPressed: () async {
-                        Navigator.pop(context);
-                        await _updateRow(
-                          row,
-                          grade: gradeController.text.trim(),
-                          price: double.tryParse(
-                              priceController.text.trim()) ??
-                              0,
-                          note: noteController.text.trim(),
-                          isActive: isActive,
-                        );
-                      },
-                    ),
-                  ],
+    if (!mounted) return;
+    await uShowSheet<void>(
+      context,
+      (context) => StatefulBuilder(
+        builder: (context, setModalState) => USheet(
+          title: 'Edit Barang',
+          subtitle: '${row['material']} • per ${row['unit'] ?? 'kg'}',
+          icon: Icons.sell_rounded,
+          iconColor: _materialColor('${row['material']}'),
+          footer: Column(mainAxisSize: MainAxisSize.min, children: [
+            Row(children: [
+              Expanded(
+                child: USecondaryButton(
+                  label: 'Hapus',
+                  icon: Icons.delete_rounded,
+                  color: UColors.danger,
+                  height: 46,
+                  onPressed: () async {
+                    Navigator.pop(context);
+                    await _deleteRow(row);
+                  },
                 ),
               ),
-            );
-          },
-        );
-      },
+              const SizedBox(width: USpace.sm + 2),
+              Expanded(
+                child: USecondaryButton(
+                  label: 'Bagikan',
+                  icon: Icons.share_rounded,
+                  height: 46,
+                  onPressed: () async {
+                    final draftRow = {
+                      ...row,
+                      'price': double.tryParse(
+                          priceController.text.trim()) ??
+                          0,
+                      'note': noteController.text.trim(),
+                      'is_active': isActive,
+                    };
+                    await _shareWhatsAppSingle(draftRow);
+                  },
+                ),
+              ),
+            ]),
+            const SizedBox(height: USpace.sm + 2),
+            UPrimaryButton(
+              label: 'Simpan Perubahan',
+              icon: Icons.check_rounded,
+              onPressed: () async {
+                Navigator.pop(context);
+                await _updateRow(
+                  row,
+                  grade: gradeController.text.trim(),
+                  price: double.tryParse(
+                      priceController.text.trim()) ??
+                      0,
+                  note: noteController.text.trim(),
+                  isActive: isActive,
+                );
+              },
+            ),
+          ]),
+          child: Column(children: [
+            UField(
+              controller: gradeController,
+              label: 'Nama Barang / Grade',
+              prefixIcon: Icons.inventory_2_rounded,
+            ),
+            const SizedBox(height: USpace.md),
+            UField(
+              controller: priceController,
+              label: 'Harga Beli',
+              prefixIcon: Icons.payments_rounded,
+              prefixText: 'Rp ',
+              keyboard: TextInputType.number,
+            ),
+            const SizedBox(height: USpace.md),
+            UField(
+              controller: noteController,
+              label: 'Catatan',
+              hint: 'Opsional',
+              prefixIcon: Icons.sticky_note_2_rounded,
+            ),
+            const SizedBox(height: USpace.md),
+            USwitchRow(
+              label: 'Aktif',
+              caption: 'Tampil di daftar harga',
+              icon: Icons.visibility_rounded,
+              value: isActive,
+              onChanged: (v) => setModalState(() => isActive = v),
+            ),
+          ]),
+        ),
+      ),
     );
   }
 
@@ -415,8 +329,7 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
       if (index >= 0) {
         setState(() => _rows[index] = updated);
       }
-      _setStatus(
-          'ok', 'Harga berhasil diperbarui dan otomatis live ke landing page.');
+      _setStatus('ok', 'Harga berhasil diperbarui.');
       _showSnack('Perubahan berhasil disimpan');
       await _sharePrompt(updated);
     } catch (e) {
@@ -440,41 +353,26 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
   }
 
   Future<void> _sharePrompt(Map<String, dynamic> row) async {
-    final share = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        title: const Text('Bagikan ke WhatsApp'),
-        content: const Text(
-          'Harga sudah tersimpan. Bagikan update harga ini ke WhatsApp sekarang?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Nanti'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _kPrimary,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            child:
-            const Text('Bagikan', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+    final share = await uConfirm(
+      context,
+      icon: Icons.share_rounded,
+      color: UColors.success,
+      title: 'Bagikan ke WhatsApp',
+      message: 'Harga sudah tersimpan. Bagikan update harga ini ke WhatsApp sekarang?',
+      confirmLabel: 'Bagikan',
+      cancelLabel: 'Nanti',
     );
-    if (share == true) {
+    if (share) {
       await _shareWhatsAppSingle(row);
     }
   }
 
+  // Share sbg GAMBAR (bukan link/teks wa.me yg tidak bisa bawa gambar) --
+  // buka sheet preview yg nampilin papan harga, lalu Share.shareXFiles
+  // munculin share-sheet Android/iOS dgn WhatsApp sbg salah satu pilihan
+  // (user tinggal pilih WA, gambar+caption otomatis nempel di chat).
   Future<void> _shareWhatsAppSingle(Map<String, dynamic> row) async {
-    final text = _buildWhatsAppTextSingle(row);
-    await _launchWhatsAppText(text);
+    await _openShareSheet([row], caption: _buildWhatsAppTextSingle(row));
   }
 
   Future<void> _shareWhatsAppAll() async {
@@ -486,32 +384,20 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
       return;
     }
 
-    final text = _buildWhatsAppTextAll(activeRows);
-    await _launchWhatsAppText(text);
+    await _openShareSheet(activeRows, caption: _buildWhatsAppTextAll(activeRows));
   }
 
-  Future<void> _launchWhatsAppText(String text) async {
-    final encoded = Uri.encodeComponent(text);
-    final waScheme = Uri.parse('whatsapp://send?text=$encoded');
-    final waWeb    = Uri.parse('https://wa.me/?text=$encoded');
-
-    // 1️⃣ Coba WhatsApp native (intent langsung)
-    if (await canLaunchUrl(waScheme)) {
-      await launchUrl(waScheme, mode: LaunchMode.externalApplication);
-      return;
-    }
-
-    // 2️⃣ Coba via wa.me (browser → buka WA)
-    if (await canLaunchUrl(waWeb)) {
-      await launchUrl(waWeb, mode: LaunchMode.externalApplication);
-      return;
-    }
-
-    // 3️⃣ Fallback: share sheet sistem — works di semua HP
-    //    User bisa pilih WA, Telegram, SMS, email, dll.
-    await Share.share(
-      text,
-      subject: 'Harga Beli Scrap UMGAP',
+  Future<void> _openShareSheet(List<Map<String, dynamic>> rows,
+      {required String caption}) async {
+    await uShowSheet(
+      context,
+      (_) => _PriceShareSheet(
+        rows: rows,
+        caption: caption,
+        dateLabel: _waHeaderDate(),
+        formatPrice: _formatPrice,
+        materialColor: _materialColor,
+      ),
     );
   }
 
@@ -558,7 +444,7 @@ class _AdminBuyPricesPageState extends State<AdminBuyPricesPage>
 *${row['material']}*
 • ${row['grade']} — $price/$unit${note.isEmpty ? '' : ' ($note)'}
 
-Tidak menerima barang yang bertentangan dengan HUKUM! arvlogam.my.id''';
+Tidak menerima barang yang bertentangan dengan HUKUM!''';
   }
 
   String _buildWhatsAppTextAll(List<Map<String, dynamic>> rows) {
@@ -593,7 +479,7 @@ Tidak menerima barang yang bertentangan dengan HUKUM! arvlogam.my.id''';
       buffer.writeln();
     }
 
-    buffer.writeln('*(TIDAK MENERIMA BARANG YANG BERTENTANGAN DENGAN HUKUM!)* arvlogam.my.id');
+    buffer.writeln('*(TIDAK MENERIMA BARANG YANG BERTENTANGAN DENGAN HUKUM!)*');
 
     return buffer.toString().trim();
   }
@@ -615,9 +501,19 @@ Tidak menerima barang yang bertentangan dengan HUKUM! arvlogam.my.id''';
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kSurface,
-      appBar: _buildAppBar(),
+    return UAppScaffold(
+      title: 'Harga Beli Scrap',
+      actions: [
+        UHeaderIconBtn(icon: Icons.share_rounded,
+            tooltip: 'Bagikan semua sebagai gambar', onTap: _shareWhatsAppAll),
+        UHeaderIconBtn(icon: Icons.refresh_rounded,
+            tooltip: 'Muat ulang', onTap: _load),
+      ],
+      headerChild: UTabSwitch(
+        controller: _tabController,
+        labels: const ['Daftar Harga', 'Tambah Baru'],
+        icons: const [Icons.list_alt_rounded, Icons.add_circle_rounded],
+      ),
       body: TabBarView(
         controller: _tabController,
         children: [_buildListTab(), _buildAddTab()],
@@ -625,264 +521,83 @@ Tidak menerima barang yang bertentangan dengan HUKUM! arvlogam.my.id''';
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return PreferredSize(
-      preferredSize: const Size.fromHeight(220),
-      child: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [_kPrimaryDark, _kPrimary, _kPrimaryMid],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                child: Row(
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                          color: Colors.white, size: 20),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    const Expanded(
-                      child: Text(
-                        'Harga Beli Scrap',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w700,
-                          fontSize: 18,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.share_rounded, color: Colors.white),
-                      tooltip: 'Share semua',
-                      onPressed: _shareWhatsAppAll,
-                    ),
-                    IconButton(
-                      icon:
-                      const Icon(Icons.refresh_rounded, color: Colors.white),
-                      onPressed: _load,
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.12),
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: Colors.white.withOpacity(0.16)),
-                  ),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          _TopStat(label: 'Total Barang', value: '${_rows.length}'),
-                          _TopDivider(),
-                          _TopStat(label: 'Aktif', value: '$_activeCount'),
-                          _TopDivider(),
-                          const Expanded(
-                            child: _TopInfoLabel(label: 'Live ke landing page'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 14),
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(18),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withOpacity(0.08),
-                              blurRadius: 14,
-                              offset: const Offset(0, 4),
-                            ),
-                          ],
-                        ),
-                        child: TabBar(
-                          controller: _tabController,
-                          dividerColor: Colors.transparent,
-                          indicator: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [_kPrimaryDark, _kPrimaryMid],
-                              begin: Alignment.centerLeft,
-                              end: Alignment.centerRight,
-                            ),
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          indicatorSize: TabBarIndicatorSize.tab,
-                          overlayColor: MaterialStateProperty.all(Colors.transparent),
-                          splashBorderRadius: BorderRadius.circular(14),
-                          labelColor: Colors.white,
-                          unselectedLabelColor: _kPrimaryDark,
-                          labelStyle: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                          ),
-                          tabs: const [
-                            Tab(height: 52, text: 'Daftar Harga'),
-                            Tab(height: 52, text: 'Tambah Baru'),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildListTab() {
     if (_loading) {
-      return const Center(
-        child: CircularProgressIndicator(color: _kPrimary),
-      );
+      return const USkeletonList(hero: true, heroHeight: 150, count: 4);
     }
 
     final groups = _groupedRows;
-    final tabs = _materialTabs;
 
     return RefreshIndicator(
-      color: _kPrimary,
+      color: UColors.primary,
       onRefresh: _load,
       child: ListView(
-        physics: const BouncingScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        physics: const AlwaysScrollableScrollPhysics(
+            parent: BouncingScrollPhysics()),
+        padding: const EdgeInsets.fromLTRB(
+            USpace.base, USpace.base, USpace.base, USpace.x2l),
         children: [
+          UGlassHero(
+            accent: UColors.roleAdmin,
+            child: Column(children: [
+              const Row(children: [
+                UIconTile(Icons.price_change_rounded,
+                    color: Colors.white, size: 48, onGlass: true),
+                SizedBox(width: USpace.md + 2),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Harga LIVE', style: UText.pageTitle),
+                    SizedBox(height: 2),
+                    Text('Harga aktif otomatis tampil di Website', style: UText.heroLabel),
+                  ]),
+                ),
+              ]),
+              const SizedBox(height: USpace.base),
+              UStatRow(children: [
+                UMiniStat(value: '${_rows.length}', label: 'Total Barang', onGlass: true),
+                UMiniStat(value: '$_activeCount', label: 'Aktif', onGlass: true,
+                    color: UColors.onGlassGreen),
+                UMiniStat(value: '${_rows.length - _activeCount}', label: 'Disembunyikan',
+                    onGlass: true, color: UColors.onGlassAmber),
+              ]),
+            ]),
+          ),
+          const SizedBox(height: USpace.md),
           _StatusBar(type: _statusType, text: _statusText),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              gradient:
-              const LinearGradient(colors: [_kPrimaryDark, _kPrimaryMid]),
-              borderRadius: BorderRadius.circular(20),
-              boxShadow: [
-                BoxShadow(
-                  color: _kPrimary.withOpacity(0.28),
-                  blurRadius: 20,
-                  offset: const Offset(0, 8),
-                )
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF2E6CC2),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(Icons.price_change_rounded,
-                      color: Colors.white, size: 28),
-                ),
-                const SizedBox(width: 14),
-                const Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Harga aktif otomatis tampil di Website',
-                        style: TextStyle(color: Colors.white70, fontSize: 12),
-                      ),
-                      SizedBox(height: 2),
-                      Text(
-                        'Harga LIVE',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          const SizedBox(height: 20),
-          const _SectionHeader(title: 'Cari & Filter'),
-          const SizedBox(height: 10),
-          _StyledTextField(
+          const SizedBox(height: USpace.md),
+          USearchField(
             controller: _searchController,
-            hint: 'Cari nama barang atau material...',
-            icon: Icons.search_rounded,
+            hint: 'Cari nama barang atau material…',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: USpace.md),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (var index = 0; index < tabs.length; index++) ...[
-                  if (index > 0) const SizedBox(width: 8),
-                  Builder(
-                    builder: (context) {
-                      final item = tabs[index];
-                      final selected = item == _selectedMaterial;
-                      return GestureDetector(
-                        onTap: () => setState(() => _selectedMaterial = item),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 180),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 10,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected ? _materialColor(item) : Colors.white,
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: _materialColor(item).withOpacity(selected ? 1 : 0.2),
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: _materialColor(item).withOpacity(selected ? 0.25 : 0.08),
-                                blurRadius: 10,
-                              ),
-                            ],
-                          ),
-                          child: Center(
-                            child: Text(
-                              item == 'all' ? 'Semua' : item,
-                              style: TextStyle(
-                                color: selected ? Colors.white : _materialColor(item),
-                                fontWeight: FontWeight.w800,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                ],
+            clipBehavior: Clip.none,
+            child: Row(children: [
+              for (final (i, item) in _materialTabs.indexed) ...[
+                if (i > 0) const SizedBox(width: USpace.sm),
+                UChoiceChip(
+                  label: item == 'all' ? 'Semua' : item,
+                  selected: item == _selectedMaterial,
+                  color: _materialColor(item),
+                  onTap: () => setState(() => _selectedMaterial = item),
+                ),
               ],
-            ),
+            ]),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: USpace.base),
           if (groups.isEmpty)
-            const _EmptyState(message: 'Tidak ada barang ditemukan')
-          else
-            ...groups.entries.map(
-                  (entry) => _MaterialGroup(
-                material: entry.key,
-                rows: entry.value,
-                color: _materialColor(entry.key),
-                formatPrice: _formatPrice,
-                onTap: _openEdit,
-              ),
+            const UEmptyState(
+              icon: Icons.inventory_2_rounded,
+              title: 'Tidak ada barang ditemukan',
+            ),
+          for (final entry in groups.entries)
+            _MaterialGroup(
+              material: entry.key,
+              rows: entry.value,
+              color: _materialColor(entry.key),
+              formatPrice: _formatPrice,
+              onTap: _openEdit,
             ),
         ],
       ),
@@ -892,123 +607,86 @@ Tidak menerima barang yang bertentangan dengan HUKUM! arvlogam.my.id''';
   Widget _buildAddTab() {
     return ListView(
       physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(
+          USpace.base, USpace.base, USpace.base, USpace.x2l),
       children: [
         _StatusBar(type: _statusType, text: _statusText),
-        const SizedBox(height: 14),
-        Container(
-          padding: const EdgeInsets.all(18),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(18),
-            boxShadow: [
-              BoxShadow(
-                color: _kPrimary.withOpacity(0.08),
-                blurRadius: 18,
-                offset: const Offset(0, 6),
-              )
-            ],
-          ),
+        const SizedBox(height: USpace.md),
+        USectionCard(
+          title: 'Tambah Barang Baru',
+          icon: Icons.add_circle_rounded,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const _SectionHeader(title: 'Tambah Barang Baru'),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String>(
+              UDropdownField<String>(
+                label: 'Kategori Material',
+                icon: Icons.category_rounded,
                 value: _addMaterial,
-                items: const [
-                  DropdownMenuItem(
-                      value: 'Tembaga', child: Text('Tembaga')),
-                  DropdownMenuItem(
-                      value: 'Kuningan', child: Text('Kuningan')),
-                  DropdownMenuItem(
-                      value: 'Aluminium', child: Text('Aluminium')),
-                  DropdownMenuItem(
-                      value: 'Stainless', child: Text('Stainless')),
-                  DropdownMenuItem(
-                      value: 'Timah & Aki', child: Text('Timah & Aki')),
-                  DropdownMenuItem(value: 'Lainnya', child: Text('Lainnya...')),
+                items: [
+                  for (final m in _baseMaterials) (m, m),
+                  ('Lainnya', 'Lainnya...'),
                 ],
-                decoration:
-                _inputDecoration('Kategori material', Icons.category_rounded),
                 onChanged: (value) =>
                     setState(() => _addMaterial = value ?? 'Tembaga'),
               ),
               if (_addMaterial == 'Lainnya') ...[
-                const SizedBox(height: 12),
-                _StyledTextField(
+                const SizedBox(height: USpace.md),
+                UField(
                   controller: _addCustomMaterialController,
-                  hint: 'Nama kategori baru',
-                  icon: Icons.create_new_folder_outlined,
+                  label: 'Nama Kategori Baru',
+                  prefixIcon: Icons.create_new_folder_rounded,
                 ),
               ],
-              const SizedBox(height: 12),
-              _StyledTextField(
+              const SizedBox(height: USpace.md),
+              UField(
                 controller: _addGradeController,
-                hint: 'Nama barang / grade',
-                icon: Icons.inventory_2_outlined,
+                label: 'Nama Barang / Grade',
+                prefixIcon: Icons.inventory_2_rounded,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: USpace.md),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: _StyledTextField(
+                    flex: 3,
+                    child: UField(
                       controller: _addPriceController,
-                      hint: 'Harga beli',
-                      icon: Icons.payments_rounded,
-                      keyboardType: TextInputType.number,
+                      label: 'Harga Beli',
+                      prefixIcon: Icons.payments_rounded,
+                      prefixText: 'Rp ',
+                      keyboard: TextInputType.number,
                     ),
                   ),
-                  const SizedBox(width: 10),
+                  const SizedBox(width: USpace.sm + 2),
                   Expanded(
-                    child: _StyledTextField(
+                    flex: 2,
+                    child: UField(
                       controller: _addUnitController,
-                      hint: 'Satuan',
-                      icon: Icons.straighten_rounded,
+                      label: 'Satuan',
+                      prefixIcon: Icons.straighten_rounded,
                     ),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
-              _StyledTextField(
+              const SizedBox(height: USpace.md),
+              UField(
                 controller: _addNoteController,
-                hint: 'Catatan opsional',
-                icon: Icons.note_alt_outlined,
+                label: 'Catatan',
+                hint: 'Opsional',
+                prefixIcon: Icons.sticky_note_2_rounded,
               ),
-              const SizedBox(height: 12),
-              Container(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF7FAFF),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: _kPrimary.withOpacity(0.12)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.visibility_rounded,
-                        color: _kPrimary, size: 20),
-                    const SizedBox(width: 10),
-                    const Expanded(
-                      child: Text(
-                        'Tampilkan barang baru di landing page',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          color: _kTextDark,
-                        ),
-                      ),
-                    ),
-                    Switch(
-                      value: _addIsActive,
-                      onChanged: (value) =>
-                          setState(() => _addIsActive = value),
-                    ),
-                  ],
-                ),
+              const SizedBox(height: USpace.md),
+              USwitchRow(
+                label: 'Aktif',
+                caption: 'Tampil di daftar harga',
+                icon: Icons.visibility_rounded,
+                value: _addIsActive,
+                onChanged: (value) => setState(() => _addIsActive = value),
               ),
-              const SizedBox(height: 18),
-              _GradientButton(
-                label: _saving ? 'Menyimpan...' : 'Tambah Barang',
+              const SizedBox(height: USpace.lg),
+              UPrimaryButton(
+                label: 'Tambah Barang',
+                icon: Icons.add_rounded,
                 onPressed: _saving ? null : _saveAdd,
                 loading: _saving,
               ),
@@ -1019,34 +697,10 @@ Tidak menerima barang yang bertentangan dengan HUKUM! arvlogam.my.id''';
     );
   }
 
-  InputDecoration _inputDecoration(String hint, IconData icon) {
-    return InputDecoration(
-      hintText: hint,
-      hintStyle: const TextStyle(color: _kTextLight, fontSize: 13),
-      prefixIcon: Icon(icon, color: _kPrimary, size: 18),
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding:
-      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: _kPrimary.withOpacity(0.15)),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: _kPrimary.withOpacity(0.15)),
-      ),
-      focusedBorder: const OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(12)),
-        borderSide: BorderSide(color: _kPrimaryMid, width: 1.5),
-      ),
-    );
-  }
-
   Color _materialColor(String material) {
     switch (material) {
       case 'Tembaga':
-        return const Color(0xFFB87333);
+        return UColors.bronze;
       case 'Kuningan':
         return const Color(0xFFB8860B);
       case 'Aluminium':
@@ -1056,69 +710,12 @@ Tidak menerima barang yang bertentangan dengan HUKUM! arvlogam.my.id''';
       case 'Timah & Aki':
         return const Color(0xFF6366F1);
       default:
-        return _kPrimary;
+        return UColors.primary;
     }
   }
 }
 
-class _TopStat extends StatelessWidget {
-  final String label;
-  final String value;
-  const _TopStat({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-
-class _TopInfoLabel extends StatelessWidget {
-  final String label;
-  const _TopInfoLabel({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      label,
-      textAlign: TextAlign.center,
-      style: const TextStyle(
-        color: Colors.white70,
-        fontSize: 11,
-        fontWeight: FontWeight.w700,
-      ),
-    );
-  }
-}
-
-class _TopDivider extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) =>
-      Container(width: 1, height: 34, color: Colors.white24);
-}
-
+// Baris status kecil: hasil muat/simpan terakhir.
 class _StatusBar extends StatelessWidget {
   final String type;
   final String text;
@@ -1126,55 +723,21 @@ class _StatusBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Color color;
-    Color bg;
-    switch (type) {
-      case 'ok':
-        color = const Color(0xFF2E7D32);
-        bg = color.withOpacity(0.10);
-        break;
-      case 'err':
-        color = const Color(0xFFC62828);
-        bg = color.withOpacity(0.10);
-        break;
-      case 'ld':
-        color = _kPrimaryDark;
-        bg = color.withOpacity(0.10);
-        break;
-      default:
-        color = _kTextMid;
-        bg = Colors.white;
-    }
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: color.withOpacity(0.18)),
+    final (color, icon) = switch (type) {
+      'ok'  => (UColors.success, Icons.check_circle_rounded),
+      'err' => (UColors.danger, Icons.error_rounded),
+      'ld'  => (UColors.primary, Icons.sync_rounded),
+      _     => (UColors.textSoft, Icons.info_rounded),
+    };
+    return Row(children: [
+      const SizedBox(width: USpace.xs),
+      Icon(icon, size: 15, color: color),
+      const SizedBox(width: USpace.sm),
+      Expanded(
+        child: Text(text, style: UText.caption.copyWith(
+            color: color, fontWeight: FontWeight.w700)),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            decoration:
-            BoxDecoration(shape: BoxShape.circle, color: color),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    ]);
   }
 }
 
@@ -1194,382 +757,281 @@ class _MaterialGroup extends StatelessWidget {
   });
 
   @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: USpace.md),
+    child: USectionCard(
+      title: material,
+      icon: Icons.category_rounded,
+      iconColor: color,
+      trailing: UBadge('${rows.length} barang', color: color),
+      child: Column(children: [
+        for (final (i, row) in rows.indexed) ...[
+          if (i > 0) const Divider(height: USpace.lg, color: UColors.divider),
+          _row(row),
+        ],
+      ]),
+    ),
+  );
+
+  Widget _row(Map<String, dynamic> row) {
+    final price  = (row['price'] as num?)?.toDouble() ?? 0;
+    final note   = (row['note'] ?? '').toString();
+    final active = row['is_active'] == true;
+
+    return UPressable(
+      onTap: () => onTap(row),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              (row['grade'] ?? '-').toString(),
+              style: UText.h5.copyWith(
+                color: active ? UColors.textDark : UColors.textSoft,
+                decoration: active ? null : TextDecoration.lineThrough,
+              ),
+            ),
+            if (note.isNotEmpty) ...[
+              const SizedBox(height: 2),
+              Text(note, maxLines: 2, overflow: TextOverflow.ellipsis,
+                  style: UText.caption),
+            ],
+          ]),
+        ),
+        const SizedBox(width: USpace.md),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: UAmount(
+                '${formatPrice(price)}${price > 0 ? '/${row['unit'] ?? 'kg'}' : ''}',
+                size: 15,
+                color: price > 0 ? UColors.primary : UColors.textSoft,
+              ),
+            ),
+            const SizedBox(height: USpace.xs),
+            UBadge(active ? 'Aktif' : 'Disembunyikan',
+                color: active ? UColors.success : UColors.danger),
+          ]),
+        ),
+        const SizedBox(width: USpace.xs),
+        const Icon(Icons.chevron_right_rounded, size: 20, color: UColors.textLight),
+      ]),
+    );
+  }
+}
+
+// ── Sheet preview + share sbg GAMBAR (RepaintBoundary → PNG → share
+// sheet sistem, WhatsApp otomatis jadi salah satu pilihan & gambar
+// bener2 nempel -- beda dgn link wa.me lama yg cuma bisa bawa teks). ──
+class _PriceShareSheet extends StatefulWidget {
+  final List<Map<String, dynamic>> rows;
+  final String caption;
+  final String dateLabel;
+  final String Function(double) formatPrice;
+  final Color Function(String) materialColor;
+
+  const _PriceShareSheet({
+    required this.rows,
+    required this.caption,
+    required this.dateLabel,
+    required this.formatPrice,
+    required this.materialColor,
+  });
+
+  @override
+  State<_PriceShareSheet> createState() => _PriceShareSheetState();
+}
+
+class _PriceShareSheetState extends State<_PriceShareSheet> {
+  final _boardKey = GlobalKey();
+  bool _sharing = false;
+
+  Future<void> _share() async {
+    setState(() => _sharing = true);
+    try {
+      await Future.delayed(const Duration(milliseconds: 100));
+      final boundary = _boardKey.currentContext?.findRenderObject()
+      as RenderRepaintBoundary?;
+      if (boundary == null) return;
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/umgap_harga_beli.png');
+      await file.writeAsBytes(byteData.buffer.asUint8List());
+      await Share.shareXFiles(
+        [XFile(file.path, mimeType: 'image/png')],
+        subject: 'Harga Beli Scrap UMGAP',
+        text: widget.caption,
+      );
+      if (mounted) Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        uSnack(context, 'Gagal share: $e', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _sharing = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    return USheet(
+      title: 'Preview Gambar',
+      icon: Icons.image_rounded,
+      footer: UPrimaryButton(
+        label: 'Bagikan Gambar ke WhatsApp',
+        icon: Icons.share_rounded,
+        loading: _sharing,
+        onPressed: _sharing ? null : _share,
+      ),
+      child: Center(
+        child: RepaintBoundary(
+          key: _boardKey,
+          child: _PriceBoardCard(
+            rows: widget.rows,
+            dateLabel: widget.dateLabel,
+            formatPrice: widget.formatPrice,
+            materialColor: widget.materialColor,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PriceBoardCard extends StatelessWidget {
+  final List<Map<String, dynamic>> rows;
+  final String dateLabel;
+  final String Function(double) formatPrice;
+  final Color Function(String) materialColor;
+
+  const _PriceBoardCard({
+    required this.rows,
+    required this.dateLabel,
+    required this.formatPrice,
+    required this.materialColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final grouped = <String, List<Map<String, dynamic>>>{};
+    for (final r in rows) {
+      final mat = (r['material'] ?? 'Lainnya').toString();
+      grouped.putIfAbsent(mat, () => []).add(r);
+    }
+
     return Container(
-      margin: const EdgeInsets.only(bottom: 14),
+      width: 340,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: color.withOpacity(0.10),
-            blurRadius: 16,
-            offset: const Offset(0, 4),
-          )
-        ],
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: UColors.primary.withValues(alpha: 0.1)),
       ),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
-            child: Row(
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [UColors.primaryDark, UColors.primary, UColors.primaryMid],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration:
-                  BoxDecoration(shape: BoxShape.circle, color: color),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    material,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                      color: _kTextDark,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 10, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: color.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(999),
-                  ),
-                  child: Text(
-                    '${rows.length} barang',
+                const Text('💰 UPDATE HARGA BELI SCRAP',
                     style: TextStyle(
-                      color: color,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                        letterSpacing: 0.3)),
+                const SizedBox(height: 4),
+                Text(dateLabel,
+                    style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
               ],
             ),
           ),
-          const Divider(height: 1),
-          ...rows.map((row) {
-            final price = (row['price'] as num?)?.toDouble() ?? 0;
-            final note = (row['note'] ?? '').toString();
-            final active = row['is_active'] == true;
-
-            return InkWell(
-              borderRadius: BorderRadius.circular(18),
-              onTap: () => onTap(row),
-              child: Container(
-                margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFD),
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(
-                    color: active ? color.withOpacity(0.10) : const Color(0xFFFFE1E1),
-                  ),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(
-                          child: Column(
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: grouped.entries.map((entry) {
+                final color = materialColor(entry.key);
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(children: [
+                        Container(
+                            width: 8,
+                            height: 8,
+                            decoration: BoxDecoration(
+                                shape: BoxShape.circle, color: color)),
+                        const SizedBox(width: 6),
+                        Text(entry.key,
+                            style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 13,
+                                color: color)),
+                      ]),
+                      const SizedBox(height: 6),
+                      ...entry.value.map((r) {
+                        final price = (r['price'] as num?)?.toDouble() ?? 0;
+                        final unit =
+                        ((r['unit'] ?? 'kg').toString()).trim().isEmpty
+                            ? 'kg'
+                            : r['unit'].toString();
+                        final note = (r['note'] ?? '').toString().trim();
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text(
-                                (row['grade'] ?? '-').toString(),
-                                style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w800,
-                                  color: active ? _kTextDark : _kTextMid,
-                                  decoration: active ? null : TextDecoration.lineThrough,
-                                ),
-                              ),
-                              if (note.isNotEmpty) ...[
-                                const SizedBox(height: 6),
-                                Text(
-                                  note,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                              Expanded(
+                                  child: Text(
+                                      '${r['grade'] ?? '-'}${note.isEmpty ? '' : ' ($note)'}',
+                                      style: const TextStyle(
+                                          fontSize: 12, color: UColors.textDark))),
+                              Text('${formatPrice(price)}/$unit',
                                   style: const TextStyle(
-                                    fontSize: 12,
-                                    color: _kTextMid,
-                                    height: 1.3,
-                                  ),
-                                ),
-                              ],
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w800,
+                                      color: UColors.textDark)),
                             ],
                           ),
-                        ),
-                        const SizedBox(width: 12),
-                        Flexible(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                formatPrice(price),
-                                textAlign: TextAlign.right,
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w900,
-                                  color: price > 0 ? _kPrimary : _kTextMid,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                                decoration: BoxDecoration(
-                                  color: active ? color.withOpacity(0.10) : const Color(0xFFFFF0F0),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  '${row['unit'] ?? 'kg'} • ${active ? 'Live' : 'Hidden'}',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    color: active ? color : const Color(0xFFC62828),
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: const [
-                        Icon(Icons.edit_rounded, size: 14, color: _kTextLight),
-                        SizedBox(width: 6),
-                        Text(
-                          'Tap untuk edit',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: _kTextLight,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            );
-          }),
-          const SizedBox(height: 12),
-        ],
-      ),
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  final String message;
-  const _EmptyState({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.inventory_2_outlined,
-            size: 56,
-            color: _kPrimary.withOpacity(0.2),
+                        );
+                      }),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
           ),
-          const SizedBox(height: 12),
-          Text(message, style: const TextStyle(color: _kTextMid)),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  const _SectionHeader({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 10,
-          height: 10,
-          decoration: const BoxDecoration(
-            color: _kPrimary,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w700,
-            color: _kPrimaryDark,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StyledTextField extends StatelessWidget {
-  final TextEditingController controller;
-  final String hint;
-  final IconData icon;
-  final TextInputType keyboardType;
-
-  const _StyledTextField({
-    required this.controller,
-    required this.hint,
-    required this.icon,
-    this.keyboardType = TextInputType.text,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      keyboardType: keyboardType,
-      style: const TextStyle(fontSize: 14, color: _kTextDark),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: const TextStyle(color: _kTextLight, fontSize: 13),
-        prefixIcon: Icon(icon, color: _kPrimary, size: 18),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding:
-        const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: _kPrimary.withOpacity(0.15)),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: _kPrimary.withOpacity(0.15)),
-        ),
-        focusedBorder: const OutlineInputBorder(
-          borderRadius: BorderRadius.all(Radius.circular(12)),
-          borderSide: BorderSide(color: _kPrimaryMid, width: 1.5),
-        ),
-      ),
-    );
-  }
-}
-
-class _OutlineButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final VoidCallback? onPressed;
-  final bool danger;
-
-  const _OutlineButton({
-    required this.label,
-    required this.icon,
-    this.onPressed,
-    this.danger = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final color = danger ? const Color(0xFFC62828) : _kPrimary;
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        height: 46,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: color.withOpacity(0.28), width: 1.5),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color, size: 18),
-            const SizedBox(width: 8),
-            Text(
-              label,
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: const BoxDecoration(
+              color: Color(0xFFF4F7FF),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(20)),
+            ),
+            child: const Text(
+              'Tidak menerima barang yang bertentangan dengan hukum!',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                color: color,
-                fontWeight: FontWeight.w700,
-                fontSize: 14,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _GradientButton extends StatelessWidget {
-  final String label;
-  final VoidCallback? onPressed;
-  final bool loading;
-
-  const _GradientButton({
-    required this.label,
-    this.onPressed,
-    this.loading = false,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: onPressed,
-      child: Container(
-        height: 52,
-        decoration: BoxDecoration(
-          gradient: onPressed == null
-              ? const LinearGradient(
-            colors: [Color(0xFFB0BEC5), Color(0xFFCFD8DC)],
-          )
-              : const LinearGradient(
-            colors: [_kPrimaryDark, _kPrimaryMid],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          borderRadius: BorderRadius.circular(14),
-          boxShadow: onPressed == null
-              ? []
-              : [
-            BoxShadow(
-              color: _kPrimary.withOpacity(0.35),
-              blurRadius: 20,
-              offset: const Offset(0, 8),
-            )
-          ],
-        ),
-        child: Center(
-          child: loading
-              ? const SizedBox(
-            width: 22,
-            height: 22,
-            child: CircularProgressIndicator(
-              color: Colors.white,
-              strokeWidth: 2.5,
-            ),
-          )
-              : Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w700,
-              fontSize: 15,
-              letterSpacing: 0.3,
+                  fontSize: 10,
+                  color: UColors.textMid,
+                  fontWeight: FontWeight.w600),
             ),
           ),
-        ),
+        ],
       ),
     );
   }

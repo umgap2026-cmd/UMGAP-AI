@@ -3,14 +3,7 @@ import 'package:flutter/services.dart';
 import 'api_service.dart';
 import 'u_kit.dart';
 import 'cache_service.dart';
-
-// ── Responsive font size ──────────────────────────────────────
-double _rfs(BuildContext context, double base) {
-  final w = MediaQuery.of(context).size.width;
-  if (w < 360) return base * 0.88;
-  if (w > 430) return base * 1.08;
-  return base;
-}
+import 'finance_widgets.dart';
 
 // ── Format compact: 1.2 M, 500 Jt, 150 Rb, 5.000 ────────────
 String _compact(num v) {
@@ -18,14 +11,6 @@ String _compact(num v) {
   if (v >= 1000000000) return 'Rp ${(v / 1000000000).toStringAsFixed(1)} M';
   if (v >= 1000000)    return 'Rp ${(v / 1000000).toStringAsFixed(1)} Jt';
   if (v >= 1000)       return 'Rp ${(v / 1000).toStringAsFixed(0)} Rb';
-  return 'Rp ${v.toStringAsFixed(0)}';
-}
-
-// ── Format HPP tetap full tapi compact ───────────────────────
-String _compactHpp(num v) {
-  if (v <= 0) return 'Rp -';
-  if (v >= 1000000) return 'Rp ${(v / 1000000).toStringAsFixed(1)} Jt';
-  if (v >= 1000)    return 'Rp ${(v / 1000).toStringAsFixed(0)} Rb';
   return 'Rp ${v.toStringAsFixed(0)}';
 }
 
@@ -37,6 +22,7 @@ class FinanceStockPage extends StatefulWidget {
 
 class _FinanceStockPageState extends State<FinanceStockPage> {
   bool          _loading = true;
+  bool _failed = false;
   List<dynamic> _materials = [];
   int           _totalValue = 0;
   final _searchCtrl = TextEditingController();
@@ -76,10 +62,10 @@ class _FinanceStockPageState extends State<FinanceStockPage> {
       await CacheService.set(CacheService.kMaterials, res);
       final mats  = List<dynamic>.from(res['materials'] ?? []);
       final total = (res['total_value'] as num?)?.toInt() ?? 0;
-      setState(() { _materials = mats; _totalValue = total; _loading = false; });
+      setState(() { _materials = mats; _totalValue = total; _loading = false; _failed = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() { _loading = false; _failed = true; });
       if (_materials.isEmpty) uSnack(context, e.toString(), isError: true);
     }
   }
@@ -90,126 +76,71 @@ class _FinanceStockPageState extends State<FinanceStockPage> {
     final qtyCtrl   = TextEditingController();
     final priceCtrl = TextEditingController();
 
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) {
-          bool saving = false;
-          final bottom = MediaQuery.of(ctx).viewInsets.bottom;
-          return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            padding: EdgeInsets.only(
-                bottom: bottom + 24, left: 20, right: 20, top: 6),
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  margin: const EdgeInsets.only(top: 10, bottom: 18),
-                  width: 36, height: 4,
-                  decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2)),
-                ),
-                Row(children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                        color: const Color(0xFF00838F).withOpacity(0.10),
-                        borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.add_box_rounded,
-                        color: Color(0xFF00838F), size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Tambah Barang Baru',
-                        style: TextStyle(fontSize: _rfs(ctx, 16),
-                            fontWeight: FontWeight.w800)),
-                    Text('Langsung masuk ke daftar stok gudang',
-                        style: TextStyle(fontSize: _rfs(ctx, 11),
-                            color: const Color(0xFF90A4AE))),
-                  ])),
-                ]),
-                const SizedBox(height: 20),
-                _StockField(controller: nameCtrl,
-                    label: 'Nama Barang *', hint: 'Contoh: BC, TM',
-                    icon: Icons.label_rounded, autofocus: true),
-                const SizedBox(height: 12),
-                _StockField(controller: unitCtrl,
-                    label: 'Satuan', hint: 'kg / liter / pcs',
-                    icon: Icons.straighten_rounded),
-                const SizedBox(height: 16),
-                Row(children: [
-                  Expanded(child: Divider(color: Colors.grey.shade200)),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    child: Text('Stok Awal (opsional)',
-                        style: TextStyle(fontSize: _rfs(ctx, 11),
-                            color: Colors.grey.shade500,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                  Expanded(child: Divider(color: Colors.grey.shade200)),
-                ]),
-                const SizedBox(height: 12),
-                Row(children: [
-                  Expanded(child: _StockField(controller: qtyCtrl,
-                      label: 'Jumlah Awal', hint: '0',
-                      icon: Icons.inventory_2_rounded,
-                      keyboard: const TextInputType.numberWithOptions(decimal: true))),
-                  const SizedBox(width: 10),
-                  Expanded(child: _StockField(controller: priceCtrl,
-                      label: 'Harga Beli', hint: '0',
-                      icon: Icons.price_check_rounded,
-                      keyboard: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
-                ]),
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity, height: 50,
-                  child: ElevatedButton(
-                    onPressed: saving ? null : () async {
-                      final name  = nameCtrl.text.trim();
-                      final unit  = unitCtrl.text.trim().isEmpty ? 'kg' : unitCtrl.text.trim();
-                      final qty   = double.tryParse(qtyCtrl.text.trim()) ?? 0;
-                      final price = int.tryParse(priceCtrl.text.trim()) ?? 0;
-                      if (name.isEmpty) { uSnack(context, 'Nama barang wajib diisi', isError: true); return; }
-                      if (qty > 0 && price <= 0) { uSnack(context, 'Harga beli wajib diisi jika ada stok awal', isError: true); return; }
-                      setS(() => saving = true);
-                      try {
-                        await ApiService.financeAddMaterial(name: name, unit: unit, initQty: qty, initPrice: price);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        if (mounted) { uSnack(context, '✓ Barang "$name" berhasil ditambahkan'); await _load(); }
-                      } catch (e) {
-                        if (mounted) uSnack(context, e.toString(), isError: true);
-                        setS(() => saving = false);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF00838F),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        elevation: 0),
-                    child: saving
-                        ? const SizedBox(width: 20, height: 20,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                        : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.save_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: 8),
-                      Text('Simpan Barang', style: TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800,
-                          fontSize: _rfs(ctx, 15))),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-          );
+    var saving = false;
+
+    await uShowSheet(context, (ctx) => StatefulBuilder(builder: (ctx, setS) => USheet(
+      title: 'Tambah Barang Baru',
+      subtitle: 'Langsung masuk ke daftar stok gudang',
+      icon: Icons.add_box_rounded,
+      iconColor: UColors.teal,
+      footer: UPrimaryButton(
+        label: 'Simpan Barang',
+        icon: Icons.save_rounded,
+        loading: saving,
+        onPressed: saving ? null : () async {
+          final name  = nameCtrl.text.trim();
+          final unit  = unitCtrl.text.trim().isEmpty ? 'kg' : unitCtrl.text.trim();
+          final qty   = double.tryParse(qtyCtrl.text.trim()) ?? 0;
+          final price = int.tryParse(priceCtrl.text.trim()) ?? 0;
+          if (name.isEmpty) { uSnack(context, 'Nama barang wajib diisi', isError: true); return; }
+          if (qty > 0 && price <= 0) { uSnack(context, 'Harga beli wajib diisi jika ada stok awal', isError: true); return; }
+          setS(() => saving = true);
+          try {
+            await ApiService.financeAddMaterial(name: name, unit: unit, initQty: qty, initPrice: price);
+            if (ctx.mounted) Navigator.pop(ctx);
+            if (mounted) { uSnack(context, 'Barang "$name" berhasil ditambahkan'); await _load(); }
+          } catch (e) {
+            if (mounted) uSnack(context, e.toString(), isError: true);
+            setS(() => saving = false);
+          }
         },
       ),
-    );
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        UField(
+          controller: nameCtrl,
+          label: 'Nama Barang *',
+          hint: 'Contoh: BC, TM',
+          prefixIcon: Icons.label_rounded,
+          autofocus: true,
+        ),
+        const SizedBox(height: USpace.md),
+        UField(
+          controller: unitCtrl,
+          label: 'Satuan',
+          hint: 'kg / liter / pcs',
+          prefixIcon: Icons.straighten_rounded,
+        ),
+        const SizedBox(height: USpace.lg),
+        const UFieldLabel('Stok awal (opsional)'),
+        Row(children: [
+          Expanded(child: UField(
+            controller: qtyCtrl,
+            label: 'Jumlah Awal',
+            hint: '0',
+            keyboard: const TextInputType.numberWithOptions(decimal: true),
+          )),
+          const SizedBox(width: USpace.md),
+          Expanded(child: UField(
+            controller: priceCtrl,
+            label: 'Harga Beli',
+            hint: '0',
+            prefixText: 'Rp ',
+            keyboard: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          )),
+        ]),
+      ]),
+    )));
   }
 
   Future<void> _showAddStock(Map<String, dynamic> material) async {
@@ -218,107 +149,53 @@ class _FinanceStockPageState extends State<FinanceStockPage> {
     final matName   = '${material['name']}';
     final matUnit   = '${material['unit'] ?? 'kg'}';
     final matId     = (material['id'] as num).toInt();
+    var saving = false;
 
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) {
-          bool saving = false;
-          final bottom = MediaQuery.of(ctx).viewInsets.bottom;
-          return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            padding: EdgeInsets.only(
-                bottom: bottom + 24, left: 20, right: 20, top: 6),
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  margin: const EdgeInsets.only(top: 10, bottom: 18),
-                  width: 36, height: 4,
-                  decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2)),
-                ),
-                Row(children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                        color: const Color(0xFF00838F).withOpacity(0.10),
-                        borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.add_shopping_cart_rounded,
-                        color: Color(0xFF00838F), size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Tambah Stok $matName',
-                        overflow: TextOverflow.ellipsis, maxLines: 1,
-                        style: TextStyle(fontSize: _rfs(ctx, 16),
-                            fontWeight: FontWeight.w800)),
-                    Text('Untuk barang yang stoknya kurang/habis',
-                        style: TextStyle(fontSize: _rfs(ctx, 11),
-                            color: const Color(0xFF90A4AE))),
-                  ])),
-                ]),
-                const SizedBox(height: 20),
-                Row(children: [
-                  Expanded(child: _StockField(controller: qtyCtrl,
-                      label: 'Jumlah ($matUnit) *', hint: '0',
-                      icon: Icons.inventory_2_rounded, autofocus: true,
-                      keyboard: const TextInputType.numberWithOptions(decimal: true))),
-                  const SizedBox(width: 10),
-                  Expanded(child: _StockField(controller: priceCtrl,
-                      label: 'Harga/$matUnit *', hint: '0',
-                      icon: Icons.price_check_rounded,
-                      keyboard: TextInputType.number,
-                      inputFormatters: [FilteringTextInputFormatter.digitsOnly])),
-                ]),
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity, height: 50,
-                  child: ElevatedButton(
-                    onPressed: saving ? null : () async {
-                      final qty   = double.tryParse(qtyCtrl.text.trim()) ?? 0;
-                      final price = int.tryParse(priceCtrl.text.trim()) ?? 0;
-                      if (qty <= 0) { uSnack(context, 'Jumlah stok harus lebih dari 0', isError: true); return; }
-                      if (price <= 0) { uSnack(context, 'Harga wajib diisi', isError: true); return; }
-                      setS(() => saving = true);
-                      try {
-                        await ApiService.financeAddMaterialStock(
-                            materialId: matId, qty: qty, price: price);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        if (mounted) { uSnack(context, '✓ Stok "$matName" berhasil ditambah'); await _load(); }
-                      } catch (e) {
-                        if (mounted) uSnack(context, e.toString(), isError: true);
-                        setS(() => saving = false);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF00838F),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        elevation: 0),
-                    child: saving
-                        ? const SizedBox(width: 20, height: 20,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                        : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.save_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: 8),
-                      Text('Tambah Stok', style: TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800,
-                          fontSize: _rfs(ctx, 15))),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-          );
+    await uShowSheet(context, (ctx) => StatefulBuilder(builder: (ctx, setS) => USheet(
+      title: 'Tambah Stok $matName',
+      subtitle: 'Untuk barang yang stoknya kurang/habis',
+      icon: Icons.add_shopping_cart_rounded,
+      iconColor: UColors.teal,
+      footer: UPrimaryButton(
+        label: 'Tambah Stok',
+        icon: Icons.save_rounded,
+        loading: saving,
+        onPressed: saving ? null : () async {
+          final qty   = double.tryParse(qtyCtrl.text.trim()) ?? 0;
+          final price = int.tryParse(priceCtrl.text.trim()) ?? 0;
+          if (qty <= 0) { uSnack(context, 'Jumlah stok harus lebih dari 0', isError: true); return; }
+          if (price <= 0) { uSnack(context, 'Harga wajib diisi', isError: true); return; }
+          setS(() => saving = true);
+          try {
+            await ApiService.financeAddMaterialStock(
+                materialId: matId, qty: qty, price: price);
+            if (ctx.mounted) Navigator.pop(ctx);
+            if (mounted) { uSnack(context, 'Stok "$matName" berhasil ditambah'); await _load(); }
+          } catch (e) {
+            if (mounted) uSnack(context, e.toString(), isError: true);
+            setS(() => saving = false);
+          }
         },
       ),
-    );
+      child: Row(children: [
+        Expanded(child: UField(
+          controller: qtyCtrl,
+          label: 'Jumlah ($matUnit) *',
+          hint: '0',
+          autofocus: true,
+          keyboard: const TextInputType.numberWithOptions(decimal: true),
+        )),
+        const SizedBox(width: USpace.md),
+        Expanded(child: UField(
+          controller: priceCtrl,
+          label: 'Harga/$matUnit *',
+          hint: '0',
+          prefixText: 'Rp ',
+          keyboard: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        )),
+      ]),
+    )));
   }
 
   Future<void> _showOpname(Map<String, dynamic> material) async {
@@ -330,347 +207,192 @@ class _FinanceStockPageState extends State<FinanceStockPage> {
     final matId     = (material['id'] as num).toInt();
     double toD(dynamic v) => v == null ? 0.0 : double.tryParse('$v') ?? 0.0;
     final bookQty   = toD(material['qty_kg']);
+    var saving = false;
 
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setS) {
-          bool saving = false;
-          final bottom = MediaQuery.of(ctx).viewInsets.bottom;
-          return Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-            ),
-            padding: EdgeInsets.only(
-                bottom: bottom + 24, left: 20, right: 20, top: 6),
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  margin: const EdgeInsets.only(top: 10, bottom: 18),
-                  width: 36, height: 4,
-                  decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2)),
-                ),
-                Row(children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                        color: const Color(0xFF00838F).withOpacity(0.10),
-                        borderRadius: BorderRadius.circular(12)),
-                    child: const Icon(Icons.balance_rounded,
-                        color: Color(0xFF00838F), size: 22),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Opname $matName',
-                        overflow: TextOverflow.ellipsis, maxLines: 1,
-                        style: TextStyle(fontSize: _rfs(ctx, 16),
-                            fontWeight: FontWeight.w800)),
-                    Text('Stok buku saat ini: ${bookQty.toStringAsFixed(1)} $matUnit',
-                        style: TextStyle(fontSize: _rfs(ctx, 11),
-                            color: const Color(0xFF90A4AE))),
-                  ])),
-                ]),
-                const SizedBox(height: 20),
-                _StockField(controller: qtyCtrl,
-                    label: 'Stok Fisik ($matUnit) *', hint: '0',
-                    icon: Icons.scale_rounded, autofocus: true,
-                    keyboard: const TextInputType.numberWithOptions(decimal: true)),
-                const SizedBox(height: 12),
-                _StockField(controller: priceCtrl,
-                    label: 'Harga/$matUnit (opsional, kalau stok lebih & HPP belum ada)', hint: '0',
-                    icon: Icons.price_check_rounded,
-                    keyboard: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly]),
-                const SizedBox(height: 12),
-                _StockField(controller: noteCtrl,
-                    label: 'Catatan (opsional)', hint: 'Contoh: opname mingguan',
-                    icon: Icons.note_alt_outlined),
-                const SizedBox(height: 22),
-                SizedBox(
-                  width: double.infinity, height: 50,
-                  child: ElevatedButton(
-                    onPressed: saving ? null : () async {
-                      final qty = double.tryParse(qtyCtrl.text.trim());
-                      if (qty == null) { uSnack(context, 'Stok fisik wajib diisi', isError: true); return; }
-                      final price = int.tryParse(priceCtrl.text.trim());
-                      setS(() => saving = true);
-                      try {
-                        final result = await ApiService.financeOpname(
-                            materialId: matId, actualQty: qty,
-                            note: noteCtrl.text.trim(), price: price);
-                        if (ctx.mounted) Navigator.pop(ctx);
-                        if (mounted) {
-                          final type = '${result['type']}';
-                          final diff = (result['diff'] as num?)?.toDouble() ?? 0;
-                          final msg = type == 'sesuai'
-                              ? 'Stok sudah sesuai, tidak ada penyesuaian.'
-                              : type == 'koreksi_tambah'
-                                  ? 'Opname: kelebihan ${diff.toStringAsFixed(1)} — stok dikoreksi tambah.'
-                                  : 'Opname: susut ${diff.abs().toStringAsFixed(1)} tercatat.';
-                          uSnack(context, '$msg ✓');
-                          await _load();
-                        }
-                      } catch (e) {
-                        if (mounted) uSnack(context, e.toString(), isError: true);
-                        setS(() => saving = false);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF00838F),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                        elevation: 0),
-                    child: saving
-                        ? const SizedBox(width: 20, height: 20,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                        : Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-                      const Icon(Icons.save_rounded, color: Colors.white, size: 18),
-                      const SizedBox(width: 8),
-                      Text('Catat Opname', style: TextStyle(
-                          color: Colors.white, fontWeight: FontWeight.w800,
-                          fontSize: _rfs(ctx, 15))),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-          );
+    await uShowSheet(context, (ctx) => StatefulBuilder(builder: (ctx, setS) => USheet(
+      title: 'Opname $matName',
+      subtitle: 'Stok buku saat ini: ${bookQty.toStringAsFixed(1)} $matUnit',
+      icon: Icons.balance_rounded,
+      iconColor: UColors.teal,
+      footer: UPrimaryButton(
+        label: 'Catat Opname',
+        icon: Icons.save_rounded,
+        loading: saving,
+        onPressed: saving ? null : () async {
+          final qty = double.tryParse(qtyCtrl.text.trim());
+          if (qty == null) { uSnack(context, 'Stok fisik wajib diisi', isError: true); return; }
+          final price = int.tryParse(priceCtrl.text.trim());
+          setS(() => saving = true);
+          try {
+            final result = await ApiService.financeOpname(
+                materialId: matId, actualQty: qty,
+                note: noteCtrl.text.trim(), price: price);
+            if (ctx.mounted) Navigator.pop(ctx);
+            if (mounted) {
+              final type = '${result['type']}';
+              final diff = (result['diff'] as num?)?.toDouble() ?? 0;
+              final msg = type == 'sesuai'
+                  ? 'Stok sudah sesuai, tidak ada penyesuaian.'
+                  : type == 'koreksi_tambah'
+                      ? 'Opname: kelebihan ${diff.toStringAsFixed(1)}, stok dikoreksi tambah.'
+                      : 'Opname: susut ${diff.abs().toStringAsFixed(1)} tercatat.';
+              uSnack(context, msg);
+              await _load();
+            }
+          } catch (e) {
+            if (mounted) uSnack(context, e.toString(), isError: true);
+            setS(() => saving = false);
+          }
         },
       ),
-    );
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        UField(
+          controller: qtyCtrl,
+          label: 'Stok Fisik ($matUnit) *',
+          hint: '0',
+          prefixIcon: Icons.scale_rounded,
+          autofocus: true,
+          keyboard: const TextInputType.numberWithOptions(decimal: true),
+        ),
+        const SizedBox(height: USpace.md),
+        UField(
+          controller: priceCtrl,
+          label: 'Harga/$matUnit (opsional)',
+          hint: '0',
+          prefixText: 'Rp ',
+          keyboard: TextInputType.number,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+        ),
+        const SizedBox(height: USpace.xs + 2),
+        const Text('Isi harga hanya kalau stok fisik lebih banyak dan HPP belum ada.',
+            style: UText.caption),
+        const SizedBox(height: USpace.md),
+        UField(
+          controller: noteCtrl,
+          label: 'Catatan (opsional)',
+          hint: 'Contoh: opname mingguan',
+          prefixIcon: Icons.sticky_note_2_rounded,
+        ),
+      ]),
+    )));
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _showAddMaterial,
-        backgroundColor: const Color(0xFF00838F),
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: Text('Barang Baru', style: TextStyle(
-            color: Colors.white, fontWeight: FontWeight.w700,
-            fontSize: _rfs(context, 13))),
-      ),
-      body: Column(children: [
-        UHeader(child: Padding(
-          padding: const EdgeInsets.fromLTRB(USpace.sm, USpace.sm, USpace.base, USpace.xl),
-          child: Row(children: [
-            UBackButton(), const SizedBox(width: USpace.md),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Stok Gudang', style: TextStyle(
-                  color: Colors.white, fontSize: _rfs(context, 18), fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text('Total nilai: ${_compact(_totalValue)}', style: TextStyle(
-                  color: Colors.white70, fontSize: _rfs(context, 12), fontWeight: FontWeight.w600)),
-            ])),
-            UHeaderIconBtn(icon: Icons.refresh_rounded, onTap: _load),
-          ]),
-        )),
-        if (!_loading && _materials.isNotEmpty)
-          Padding(
-            padding: EdgeInsets.fromLTRB(USpace.base, USpace.base, USpace.base, 0),
-            child: TextField(
-              controller: _searchCtrl,
-              onChanged: (v) => setState(() => _query = v),
-              style: TextStyle(fontSize: _rfs(context, 14), color: UColors.textDark),
-              decoration: InputDecoration(
-                hintText: 'Cari nama barang…',
-                hintStyle: TextStyle(color: UColors.textLight, fontSize: _rfs(context, 13)),
-                prefixIcon: const Icon(Icons.search_rounded, color: UColors.primary, size: 20),
-                suffixIcon: _query.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close_rounded, color: UColors.textLight, size: 18),
-                        onPressed: () { _searchCtrl.clear(); setState(() => _query = ''); },
-                      )
-                    : null,
-                filled: true, fillColor: UColors.inputBg,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+    final list = _filteredMaterials;
+    final kosong = _materials.where(
+        (m) => (double.tryParse('${(m as Map)['qty_kg'] ?? 0}') ?? 0) <= 0).length;
+
+    return UAppScaffold(
+      title: 'Stok Gudang',
+      subtitle: 'Jumlah, HPP, dan nilai barang',
+      actions: [
+        UHeaderIconBtn(icon: Icons.refresh_rounded, tooltip: 'Muat ulang', onTap: _load),
+      ],
+      headerChild: USearchField(
+        controller: _searchCtrl,
+        hint: 'Cari nama barang…',
+        onChanged: (v) => setState(() => _query = v),
+        suffix: _query.isEmpty
+            ? null
+            : IconButton(
+                tooltip: 'Hapus pencarian',
+                icon: const Icon(Icons.close_rounded, color: UColors.textSoft, size: 18),
+                onPressed: () { _searchCtrl.clear(); setState(() => _query = ''); },
               ),
-            ),
-          ),
-        if (_loading)
-          const Expanded(child: Center(child: CircularProgressIndicator(color: UColors.primary)))
-        else if (_materials.isEmpty)
-          Expanded(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.inventory_2_outlined, size: _rfs(context, 52), color: UColors.textLight),
-            SizedBox(height: _rfs(context, 10)),
-            Text('Belum ada barang di gudang', style: TextStyle(
-                fontSize: _rfs(context, 14), color: UColors.textLight, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            Text('Tap "＋ Barang Baru" untuk menambahkan', style: TextStyle(
-                fontSize: _rfs(context, 12), color: UColors.textLight)),
-          ])))
-        else if (_filteredMaterials.isEmpty)
-          Expanded(child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.search_off_rounded, size: _rfs(context, 52), color: UColors.textLight),
-            SizedBox(height: _rfs(context, 10)),
-            Text('Barang tidak ditemukan', style: TextStyle(
-                fontSize: _rfs(context, 14), color: UColors.textLight, fontWeight: FontWeight.w600)),
-          ])))
-        else
-          Expanded(child: RefreshIndicator(
-            color: UColors.primary, onRefresh: _load,
-            child: ListView.builder(
-              physics: const BouncingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                  USpace.base, USpace.base, USpace.base, _rfs(context, 100)),
-              itemCount: _filteredMaterials.length,
-              itemBuilder: (ctx, i) {
-                final m     = _filteredMaterials[i] as Map<String, dynamic>;
-                double toD(dynamic v) => v == null ? 0.0 : double.tryParse('$v') ?? 0.0;
-                int toI(dynamic v)    => v == null ? 0 : (double.tryParse('$v') ?? 0).toInt();
-                final qty   = toD(m['qty_kg']);
-                final avg   = toI(m['avg_cost_per_kg']);
-                final value = toI(m['total_value']);
-                final color = qty > 0 ? const Color(0xFF00838F) : UColors.textLight;
-
-                return Container(
-                  margin: const EdgeInsets.only(bottom: USpace.sm),
-                  decoration: BoxDecoration(
-                      color: UColors.card,
-                      borderRadius: BorderRadius.circular(URadius.lg),
-                      boxShadow: UShadow.card),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(URadius.lg),
-                    child: InkWell(
-                      onTap: () => _showAddStock(m),
-                      child: IntrinsicHeight(
-                      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                        // Accent bar kiri
-                        Container(width: 5, color: color),
-
-                        // Info kiri — Expanded supaya tidak overflow
-                        Expanded(
-                          child: Padding(
-                            padding: EdgeInsets.all(_rfs(ctx, 12)),
-                            child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text('${m['name']}',
-                                      overflow: TextOverflow.ellipsis,
-                                      maxLines: 1,
-                                      style: TextStyle(
-                                          fontSize: _rfs(ctx, 14),
-                                          fontWeight: FontWeight.w700,
-                                          color: UColors.textDark)),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '${qty.toStringAsFixed(1)} ${m['unit'] ?? 'kg'}'
-                                        '  •  HPP: ${_compactHpp(avg)}/kg',
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 1,
-                                    style: TextStyle(
-                                        fontSize: _rfs(ctx, 11),
-                                        color: UColors.textMid),
-                                  ),
-                                ]),
-                          ),
-                        ),
-
-                        // Nilai kanan — lebar tetap agar tidak overflow
-                        Container(
-                          constraints: BoxConstraints(
-                              minWidth: _rfs(ctx, 90),
-                              maxWidth: _rfs(ctx, 130)),
-                          padding: EdgeInsets.all(_rfs(ctx, 12)),
-                          child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Text(_compact(value),
-                                    overflow: TextOverflow.ellipsis,
-                                    maxLines: 1,
-                                    textAlign: TextAlign.end,
-                                    style: TextStyle(
-                                        fontSize: _rfs(ctx, 13),
-                                        color: color,
-                                        fontWeight: FontWeight.w800)),
-                                Text('Nilai stok',
-                                    style: TextStyle(
-                                        fontSize: _rfs(ctx, 10),
-                                        color: UColors.textLight)),
-                              ]),
-                        ),
-
-                        // Tombol Opname (stok fisik vs buku)
-                        GestureDetector(
-                          onTap: () => _showOpname(m),
-                          child: Container(
-                            alignment: Alignment.center,
-                            padding: EdgeInsets.symmetric(horizontal: _rfs(ctx, 6)),
-                            child: Icon(Icons.balance_rounded,
-                                color: const Color(0xFF00838F).withOpacity(0.6),
-                                size: _rfs(ctx, 20)),
-                          ),
-                        ),
-                        // Tombol tambah stok
-                        Container(
-                          alignment: Alignment.center,
-                          padding: EdgeInsets.symmetric(horizontal: _rfs(ctx, 8)),
-                          child: Icon(Icons.add_circle_rounded,
-                              color: const Color(0xFF00838F).withOpacity(0.8),
-                              size: _rfs(ctx, 22)),
-                        ),
-                      ]),
+      ),
+      fab: FloatingActionButton.extended(
+        onPressed: _showAddMaterial,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Barang Baru'),
+      ),
+      onRefresh: _load,
+      body: _loading
+          ? const USkeletonList(hero: true, heroHeight: 120, count: 5)
+          : ListView.builder(
+              physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(
+                  USpace.base, USpace.base, USpace.base, 100),
+              itemCount: 1 + (list.isEmpty ? 1 : list.length),
+              itemBuilder: (_, i) {
+                if (i == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: USpace.md),
+                    child: UGlassHero(
+                      accent: UColors.aqua,
+                      child: UHeroAmount(
+                        label: 'Total Nilai Stok',
+                        value: _compact(_totalValue),
+                        caption: '${_materials.length} barang'
+                            '${kosong > 0 ? ', $kosong stok kosong' : ''}',
+                        trailing: const UIconTile(Icons.inventory_2_rounded,
+                            color: UColors.onGlassBlue, onGlass: true, size: 48),
+                      ),
                     ),
-                    ),
-                  ),
-                );
+                  );
+                }
+                if (_failed && _materials.isEmpty) return UErrorState(onRetry: _load);
+                if (list.isEmpty) {
+                  return _materials.isEmpty
+                      ? const UEmptyState(
+                          icon: Icons.inventory_2_rounded,
+                          title: 'Belum ada barang di gudang',
+                          subtitle: 'Ketuk "Barang Baru" untuk menambahkan',
+                        )
+                      : const UEmptyState(
+                          icon: Icons.search_off_rounded,
+                          title: 'Barang tidak ditemukan',
+                          subtitle: 'Coba kata kunci lain.',
+                        );
+                }
+                return _materialCard(list[i - 1] as Map<String, dynamic>);
               },
             ),
-          )),
-      ]),
     );
   }
-}
 
-class _StockField extends StatelessWidget {
-  final TextEditingController controller;
-  final String label, hint;
-  final IconData icon;
-  final TextInputType? keyboard;
-  final List<TextInputFormatter>? inputFormatters;
-  final bool autofocus;
-  const _StockField({
-    required this.controller, required this.label,
-    required this.hint, required this.icon,
-    this.keyboard, this.inputFormatters, this.autofocus = false,
-  });
-  @override
-  Widget build(BuildContext context) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: TextStyle(fontSize: _rfs(context, 12),
-            fontWeight: FontWeight.w700, color: const Color(0xFF4A5568))),
-        const SizedBox(height: 6),
-        TextField(
-          controller: controller, autofocus: autofocus,
-          keyboardType: keyboard, inputFormatters: inputFormatters,
-          style: TextStyle(fontSize: _rfs(context, 13)),
-          decoration: InputDecoration(
-            hintText: hint,
-            hintStyle: TextStyle(color: const Color(0xFF90A4AE),
-                fontSize: _rfs(context, 12)),
-            prefixIcon: Icon(icon, color: const Color(0xFF00838F),
-                size: _rfs(context, 18)),
-            filled: true, fillColor: const Color(0xFFF4F7FF),
-            contentPadding: EdgeInsets.symmetric(
-                horizontal: 14, vertical: _rfs(context, 12)),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: const Color(0xFF00838F).withOpacity(0.15))),
-            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide(color: const Color(0xFF00838F).withOpacity(0.15))),
-            focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12),
-                borderSide: const BorderSide(color: Color(0xFF00838F), width: 1.5)),
+  Widget _materialCard(Map<String, dynamic> m) {
+    final qty   = double.tryParse('${m['qty_kg'] ?? 0}') ?? 0.0;
+    final avg   = financeInt(m['avg_cost_per_kg']);
+    final value = financeInt(m['total_value']);
+    final unit  = '${m['unit'] ?? 'kg'}';
+    final color = qty > 0 ? UColors.teal : UColors.textSoft;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+      child: UCard(
+        padding: const EdgeInsets.all(USpace.md + 2),
+        onTap: () => _showAddStock(m),
+        child: Column(children: [
+          UListItem(
+            card: false,
+            padding: EdgeInsets.zero,
+            icon: Icons.inventory_2_rounded,
+            iconColor: color,
+            title: '${m['name']}',
+            titleMaxLines: 2,
+            subtitle: '${qty.toStringAsFixed(1)} $unit • HPP ${uRupiah(avg)}/$unit',
+            amount: _compact(value),
+            amountColor: color,
+            amountNote: 'Nilai stok',
           ),
-        ),
-      ]);
+          const SizedBox(height: USpace.md),
+          Row(children: [
+            if (qty <= 0)
+              const UBadge('Stok kosong', color: UColors.danger,
+                  icon: Icons.error_rounded),
+            const Spacer(),
+            UTonalButton(
+              label: 'Opname', icon: Icons.balance_rounded,
+              color: UColors.textMid, onTap: () => _showOpname(m)),
+            const SizedBox(width: USpace.sm),
+            UTonalButton(
+              label: 'Tambah', icon: Icons.add_rounded,
+              color: UColors.teal, onTap: () => _showAddStock(m)),
+          ]),
+        ]),
+      ),
+    );
+  }
 }

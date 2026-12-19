@@ -13,6 +13,7 @@ import 'package:print_bluetooth_thermal/print_bluetooth_thermal.dart';
 import 'package:esc_pos_utils_plus/esc_pos_utils_plus.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'api_service.dart';
+import 'u_kit.dart';
 import 'invoice_page.dart';
 
 // ════════════════════════════════════════════
@@ -53,13 +54,6 @@ const _pdfSuccess = PdfColor(0.180, 0.490, 0.196);
 const _pdfDanger  = PdfColor(0.776, 0.157, 0.157);
 const _pdfOrange  = PdfColor(0.900, 0.400, 0.000);
 const _pdfOrangeBg = PdfColor(1.000, 0.969, 0.929);
-
-// ── Flutter Colors ────────────────────────────
-const _kPrimary     = Color(0xFF1565C0);
-const _kPrimaryDark = Color(0xFF0D47A1);
-const _kPrimaryMid  = Color(0xFF1E88E5);
-const _kSurface     = Color(0xFFF4F7FF);
-const _kTextDark    = Color(0xFF0D1B3E);
 
 // ════════════════════════════════════════════
 //  InvoicePrintPage
@@ -321,15 +315,15 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                         pw.SizedBox(height: 3),
                         if (_companyAddr.isNotEmpty)
                           pw.Text(_companyAddr,
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                   color: _pdfWhite60, fontSize: 9)),
                         if (_companyPhone.isNotEmpty)
                           pw.Text('Telp: $_companyPhone',
-                              style: pw.TextStyle(
+                              style: const pw.TextStyle(
                                   color: _pdfWhite60, fontSize: 9)),
                         pw.SizedBox(height: 4),
                         pw.Text(_poweredBy,
-                            style: pw.TextStyle(
+                            style: const pw.TextStyle(
                                 color: _pdfWhite24, fontSize: 8)),
                       ],
                     ),
@@ -439,7 +433,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                           if (widget.customerPhone.isNotEmpty) ...[
                             pw.SizedBox(height: 4),
                             pw.Text(widget.customerPhone,
-                                style: pw.TextStyle(
+                                style: const pw.TextStyle(
                                     fontSize: 10, color: _pdfTextMid)),
                           ],
                         ]),
@@ -457,7 +451,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                       color: _pdfTextLt, letterSpacing: 1)),
               pw.SizedBox(height: 8),
               pw.Table(
-                border: pw.TableBorder(
+                border: const pw.TableBorder(
                   bottom: pw.BorderSide(color: _pdfBorder),
                   horizontalInside: pw.BorderSide(
                       color: _pdfBorder, width: 0.5),
@@ -471,7 +465,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                 },
                 children: [
                   pw.TableRow(
-                    decoration: pw.BoxDecoration(color: _pdfBlue),
+                    decoration: const pw.BoxDecoration(color: _pdfBlue),
                     children: [
                       _th('#'),
                       _th(widget.isBeli ? 'Nama Barang' : 'Nama Barang'),
@@ -503,7 +497,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                                       color: _pdfBlueDk)),
                               if ((item.note ?? '').isNotEmpty)
                                 pw.Text(item.note!,
-                                    style: pw.TextStyle(fontSize: 7.5,
+                                    style: const pw.TextStyle(fontSize: 7.5,
                                         color: _pdfTextLt)),
                             ],
                           ),
@@ -546,7 +540,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                             pw.SizedBox(height: 6),
                             if (widget.notes.isNotEmpty)
                               pw.Text(widget.notes,
-                                  style: pw.TextStyle(
+                                  style: const pw.TextStyle(
                                       fontSize: 10,
                                       color: _pdfTextMid)),
                             if (widget.dpExcess > 0)
@@ -554,11 +548,10 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                                 padding: pw.EdgeInsets.only(
                                     top: widget.notes.isNotEmpty ? 6 : 0),
                                 child: pw.Text(
-                                  'Sisa DP ${_rp(widget.dpExcess)} — berstatus ' +
-                                  (_dpExcessAsCash
+                                  'Sisa DP ${_rp(widget.dpExcess)} — berstatus ${_dpExcessAsCash
                                       ? 'Kembalian (sudah dikembalikan tunai).'
-                                      : 'Sisa Saldo (dipotong otomatis di nota berikutnya).'),
-                                  style: pw.TextStyle(
+                                      : 'Sisa Saldo (dipotong otomatis di nota berikutnya).'}',
+                                  style: const pw.TextStyle(
                                       fontSize: 10, color: _pdfTextMid),
                                 ),
                               ),
@@ -625,10 +618,10 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text('UMGAP — Sistem Manajemen UMKM',
-                      style: pw.TextStyle(
+                      style: const pw.TextStyle(
                           fontSize: 8, color: _pdfTextLt)),
                   pw.Text('Dicetak: $_dateStr',
-                      style: pw.TextStyle(
+                      style: const pw.TextStyle(
                           fontSize: 8, color: _pdfTextLt)),
                 ],
               ),
@@ -641,13 +634,13 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
               pw.SizedBox(height: 3),
               pw.Center(
                 child: pw.Text(_disclaimer,
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                         fontSize: 8, color: _pdfTextLt)),
               ),
               pw.SizedBox(height: 2),
               pw.Center(
                 child: pw.Text(_poweredBy,
-                    style: pw.TextStyle(
+                    style: const pw.TextStyle(
                         fontSize: 8, color: _pdfTextLt)),
               ),
             ],
@@ -687,7 +680,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
         pw.SizedBox(
             width: 75,
             child: pw.Text('$label  ',
-                style: pw.TextStyle(fontSize: 9, color: _pdfTextLt))),
+                style: const pw.TextStyle(fontSize: 9, color: _pdfTextLt))),
         pw.Text(value,
             style: pw.TextStyle(fontSize: 9, color: _pdfTextMid,
                 fontWeight: pw.FontWeight.bold)),
@@ -699,7 +692,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
         mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
         children: [
           pw.Text(label,
-              style: pw.TextStyle(fontSize: 10, color: _pdfTextMid)),
+              style: const pw.TextStyle(fontSize: 10, color: _pdfTextMid)),
           pw.Text(value,
               style: pw.TextStyle(fontSize: 10, color: _pdfBlueDk,
                   fontWeight: pw.FontWeight.bold)),
@@ -714,7 +707,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
             children: [
               pw.Text(label,
-                  style: pw.TextStyle(fontSize: 10, color: _pdfTextMid)),
+                  style: const pw.TextStyle(fontSize: 10, color: _pdfTextMid)),
               pw.Text(value,
                   style: pw.TextStyle(fontSize: 10, color: vc,
                       fontWeight: pw.FontWeight.bold)),
@@ -727,9 +720,9 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
   Future<Uint8List> _buildThermalPdf() async {
     final doc = pw.Document();
     final pageW = _paperWidth == 58
-        ? PdfPageFormat(58 * PdfPageFormat.mm, double.infinity,
+        ? const PdfPageFormat(58 * PdfPageFormat.mm, double.infinity,
         marginAll: 3 * PdfPageFormat.mm)
-        : PdfPageFormat(80 * PdfPageFormat.mm, double.infinity,
+        : const PdfPageFormat(80 * PdfPageFormat.mm, double.infinity,
         marginAll: 3 * PdfPageFormat.mm);
 
     pw.MemoryImage? logoImg;
@@ -759,11 +752,11 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
           )),
           if (_companyAddr.isNotEmpty)
             pw.Center(child: pw.Text(_companyAddr,
-                style: pw.TextStyle(fontSize: 9),
+                style: const pw.TextStyle(fontSize: 9),
                 textAlign: pw.TextAlign.center)),
           if (_companyPhone.isNotEmpty)
             pw.Center(child: pw.Text('Telp: $_companyPhone',
-                style: pw.TextStyle(fontSize: 9),
+                style: const pw.TextStyle(fontSize: 9),
                 textAlign: pw.TextAlign.center)),
           pw.Divider(),
           pw.Center(child: pw.Text('NOTA TRANSAKSI',
@@ -771,7 +764,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                   fontWeight: pw.FontWeight.bold),
               textAlign: pw.TextAlign.center)),
           pw.Center(child: pw.Text(_dateStr,
-              style: pw.TextStyle(fontSize: 9),
+              style: const pw.TextStyle(fontSize: 9),
               textAlign: pw.TextAlign.center)),
           pw.Divider(),
           if (widget.customerName.isNotEmpty)
@@ -779,9 +772,9 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                 style: pw.TextStyle(fontSize: 10.5, fontWeight: pw.FontWeight.bold)),
           if (widget.customerPhone.isNotEmpty)
             pw.Text('HP      : ${widget.customerPhone}',
-                style: pw.TextStyle(fontSize: 9)),
+                style: const pw.TextStyle(fontSize: 9)),
           pw.Text('No. Nota: ${widget.invoiceNo}',
-              style: pw.TextStyle(fontSize: 9)),
+              style: const pw.TextStyle(fontSize: 9)),
           pw.Divider(),
           ...widget.items.map((item) => pw.Padding(
             padding: const pw.EdgeInsets.symmetric(vertical: 3),
@@ -790,19 +783,19 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
                 children: [
                   pw.Text(item.productName +
                       (item.isReturn ? ' ($_reverseLabel)' : ''),
-                      style: pw.TextStyle(fontSize: 10)),
+                      style: const pw.TextStyle(fontSize: 10)),
                   if ((item.note ?? '').isNotEmpty)
                     pw.Text(item.note!,
-                        style: pw.TextStyle(fontSize: 8, color: _pdfTextLt)),
+                        style: const pw.TextStyle(fontSize: 8, color: _pdfTextLt)),
                   pw.Row(
                       mainAxisAlignment:
                       pw.MainAxisAlignment.spaceBetween,
                       children: [
                         pw.Text(
                             '${_fmtQ(item.qty)} kg x ${_rp(item.price)}',
-                            style: pw.TextStyle(fontSize: 9.5)),
+                            style: const pw.TextStyle(fontSize: 9.5)),
                         pw.Text((item.isReturn ? '- ' : '') + _rp(item.subtotal),
-                            style: pw.TextStyle(fontSize: 9.5)),
+                            style: const pw.TextStyle(fontSize: 9.5)),
                       ]),
                 ]),
           )),
@@ -811,27 +804,27 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text('Subtotal',
-                    style: pw.TextStyle(fontSize: 9.5)),
+                    style: const pw.TextStyle(fontSize: 9.5)),
                 pw.Text(_rp(widget.subtotal),
-                    style: pw.TextStyle(fontSize: 9.5)),
+                    style: const pw.TextStyle(fontSize: 9.5)),
               ]),
           if (widget.reverseSubtotal > 0)
             pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text('Barang $_reverseLabel',
-                      style: pw.TextStyle(fontSize: 9.5)),
+                      style: const pw.TextStyle(fontSize: 9.5)),
                   pw.Text('- ${_rp(widget.reverseSubtotal)}',
-                      style: pw.TextStyle(fontSize: 9.5)),
+                      style: const pw.TextStyle(fontSize: 9.5)),
                 ]),
           if (widget.discount > 0)
             pw.Row(
                 mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
                 children: [
                   pw.Text('Diskon',
-                      style: pw.TextStyle(fontSize: 9.5)),
+                      style: const pw.TextStyle(fontSize: 9.5)),
                   pw.Text('- ${_rp(widget.discount)}',
-                      style: pw.TextStyle(fontSize: 9.5)),
+                      style: const pw.TextStyle(fontSize: 9.5)),
                 ]),
           pw.Divider(thickness: 1.5),
           pw.Row(
@@ -859,21 +852,20 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
                 pw.Text('Bayar',
-                    style: pw.TextStyle(fontSize: 9.5)),
+                    style: const pw.TextStyle(fontSize: 9.5)),
                 pw.Text(widget.paymentMethod,
-                    style: pw.TextStyle(fontSize: 9.5)),
+                    style: const pw.TextStyle(fontSize: 9.5)),
               ]),
           if (widget.notes.isNotEmpty || widget.dpExcess > 0) ...[
             pw.Divider(),
             if (widget.notes.isNotEmpty)
               pw.Center(child: pw.Text(widget.notes,
-                  style: pw.TextStyle(fontSize: 9),
+                  style: const pw.TextStyle(fontSize: 9),
                   textAlign: pw.TextAlign.center)),
             if (widget.dpExcess > 0)
               pw.Center(child: pw.Text(
-                  'Sisa DP ${_rp(widget.dpExcess)}: ' +
-                  (_dpExcessAsCash ? 'Kembalian' : 'Sisa Saldo'),
-                  style: pw.TextStyle(fontSize: 9),
+                  'Sisa DP ${_rp(widget.dpExcess)}: ${_dpExcessAsCash ? 'Kembalian' : 'Sisa Saldo'}',
+                  style: const pw.TextStyle(fontSize: 9),
                   textAlign: pw.TextAlign.center)),
           ],
           pw.SizedBox(height: 6),
@@ -892,11 +884,11 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
               textAlign: pw.TextAlign.center)),
           pw.SizedBox(height: 4),
           pw.Center(child: pw.Text(_disclaimer,
-              style: pw.TextStyle(fontSize: 7),
+              style: const pw.TextStyle(fontSize: 7),
               textAlign: pw.TextAlign.center)),
           pw.SizedBox(height: 2),
           pw.Center(child: pw.Text(_poweredBy,
-              style: pw.TextStyle(fontSize: 7),
+              style: const pw.TextStyle(fontSize: 7),
               textAlign: pw.TextAlign.center)),
           pw.SizedBox(height: 4),
         ],
@@ -1084,8 +1076,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
       }
       if (widget.dpExcess > 0) {
         for (final l in wrap(
-            'Sisa DP ${_rp(widget.dpExcess)}: ' +
-            (_dpExcessAsCash ? 'Kembalian' : 'Sisa Saldo'))) {
+            'Sisa DP ${_rp(widget.dpExcess)}: ${_dpExcessAsCash ? 'Kembalian' : 'Sisa Saldo'}')) {
           bytes += generator.text(l,
               styles: const PosStyles(align: PosAlign.center));
         }
@@ -1126,14 +1117,8 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
 
   // ── Print via Bluetooth ───────────────────
   Future<void> _showBtSheet() async {
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _BtSheet(
-        onPrint: (mac, name) => _printViaBt(mac, name),
-      ),
-    );
+    await uShowSheet(context,
+        (_) => _BtSheet(onPrint: (mac, name) => _printViaBt(mac, name)));
   }
 
   Future<void> _printViaBt(String mac, String deviceName) async {
@@ -1159,12 +1144,12 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
 
       if (!mounted) return;
       setState(() { _connectedBt = deviceName; _btPrinting = false; });
-      _snack('Berhasil cetak ke $deviceName ✓');
+      _snack('Berhasil cetak ke $deviceName');
     } catch (e) {
       if (!mounted) return;
       await PrintBluetoothThermal.disconnect;
       setState(() => _btPrinting = false);
-      _snack('Gagal cetak: $e', isError: true);
+      _snack('Gagal cetak: ${uErrorText(e)}', isError: true);
     }
   }
 
@@ -1175,13 +1160,9 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
   //  disamakan penamaannya di sini.
   String get _reverseLabel => widget.isBeli ? 'Jual' : 'Beli';
 
-  // ── Warna tema: Beli = teal, Jual = biru ─────
-  Color get _themeColor => widget.isBeli
-      ? const Color(0xFF00796B) : const Color(0xFF1565C0);
-  Color get _themeDark  => widget.isBeli
-      ? const Color(0xFF00695C) : const Color(0xFF0D47A1);
-  Color get _themeLight => widget.isBeli
-      ? const Color(0xFF00897B) : const Color(0xFF1E88E5);
+  // ── Warna penanda mode: Beli = teal, Jual = biru (hanya untuk layar,
+  //  bukan untuk hasil cetak) ──
+  Color get _accent => widget.isBeli ? UColors.teal : UColors.primary;
 
   Future<void> _shareProfessionalPdf() async {
     try {
@@ -1190,33 +1171,26 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
           bytes: bytes,
           filename: 'Invoice_${widget.invoiceNo}.pdf');
     } catch (e) {
-      if (mounted) _snack('Gagal buat PDF: $e', isError: true);
+      if (mounted) _snack('Gagal membuat PDF: ${uErrorText(e)}', isError: true);
     }
   }
 
   Future<void> _previewProfessionalPdf() async {
-    await Navigator.push(context, MaterialPageRoute(
-      builder: (_) => Scaffold(
-        appBar: AppBar(
-          title: Text(widget.invoiceNo),
-          backgroundColor: _kPrimary,
-          foregroundColor: Colors.white,
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.share_rounded),
-              onPressed: _shareProfessionalPdf,
-            ),
-          ],
-        ),
-        body: PdfPreview(
-          build: (_) => _buildProfessionalPdf(),
-          allowPrinting: false,
-          allowSharing: false,
-          canChangePageFormat: false,
-          canChangeOrientation: false,
-        ),
+    await Navigator.push(context, uRoute(UAppScaffold(
+      title: 'Pratinjau PDF',
+      subtitle: widget.invoiceNo,
+      actions: [
+        UHeaderIconBtn(icon: Icons.share_rounded, tooltip: 'Bagikan PDF',
+            onTap: _shareProfessionalPdf),
+      ],
+      body: PdfPreview(
+        build: (_) => _buildProfessionalPdf(),
+        allowPrinting: false,
+        allowSharing: false,
+        canChangePageFormat: false,
+        canChangeOrientation: false,
       ),
-    ));
+    )));
   }
 
   Future<void> _shareThermalPdf() async {
@@ -1226,7 +1200,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
           bytes: bytes,
           filename: 'Thermal_${widget.invoiceNo}.pdf');
     } catch (e) {
-      if (mounted) _snack('Gagal buat PDF: $e', isError: true);
+      if (mounted) _snack('Gagal membuat PDF: ${uErrorText(e)}', isError: true);
     }
   }
 
@@ -1250,22 +1224,14 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
         text: 'Nota ${widget.invoiceNo}',
       );
     } catch (e) {
-      if (mounted) _snack('Gagal share gambar: $e', isError: true);
+      if (mounted) _snack('Gagal membagikan gambar: ${uErrorText(e)}', isError: true);
     } finally {
       if (mounted) setState(() => _sharingImage = false);
     }
   }
 
   void _snack(String msg, {bool isError = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(msg),
-      behavior: SnackBarBehavior.floating,
-      backgroundColor: isError ? const Color(0xFFC62828) : _kPrimary,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12)),
-      margin: const EdgeInsets.all(16),
-    ));
+    if (mounted) uSnack(context, msg, isError: isError);
   }
 
   // ══════════════════════════════════════════
@@ -1276,10 +1242,6 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
     final pxW   = _paperWidth == 58 ? 216.0 : 290.0;
     final fSz   = _paperWidth == 58 ? 7.5 : 8.5;
 
-    String lr(String l, String r) {
-      final sp = charW - l.length - r.length;
-      return sp > 0 ? l + ' ' * sp + r : '$l $r';
-    }
     String dash(String ch) => ch * charW;
     List<String> wrap(String t) {
       if (t.length <= charW) return [t];
@@ -1302,10 +1264,10 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
 
     // Buat daftar baris untuk monospace preview
     final lines = <_ThermalLine>[
-      _ThermalLine('', size: 1),
+      const _ThermalLine('', size: 1),
       _ThermalLine(name.toUpperCase(),
           bold: true, size: 2, isCenter: true),
-      _ThermalLine('', size: 1),
+      const _ThermalLine('', size: 1),
       if (_companyAddr.isNotEmpty)
         ...wrap(_companyAddr).map((l) =>
             _ThermalLine(l, isCenter: true)),
@@ -1352,7 +1314,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
         _ThermalLine.row('Diskon', '- ${_rp(widget.discount)}'),
       _ThermalLine(dash('=')),
       // TOTAL baris sendiri
-      _ThermalLine('TOTAL', bold: true, size: 2, isCenter: false),
+      const _ThermalLine('TOTAL', bold: true, size: 2, isCenter: false),
       _ThermalLine(_rp(widget.grandTotal), bold: true, size: 2, isRight: true),
       if (widget.dpExcess > 0)
         _ThermalLine.row(
@@ -1366,8 +1328,7 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
           ...wrap(widget.notes).map((l) =>
               _ThermalLine(l, isCenter: true)),
         if (widget.dpExcess > 0)
-          ...wrap('Sisa DP ${_rp(widget.dpExcess)}: ' +
-                  (_dpExcessAsCash ? 'Kembalian' : 'Sisa Saldo'))
+          ...wrap('Sisa DP ${_rp(widget.dpExcess)}: ${_dpExcessAsCash ? 'Kembalian' : 'Sisa Saldo'}')
               .map((l) => _ThermalLine(l, isCenter: true)),
       ],
       _ThermalLine(dash('=')),
@@ -1376,14 +1337,14 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
         bold: true, isCenter: true,
       ),
       _ThermalLine(dash('=')),
-      _ThermalLine('', size: 1),
-      _ThermalLine('-- Terima Kasih --', bold: true, isCenter: true),
-      _ThermalLine('', size: 1),
+      const _ThermalLine('', size: 1),
+      const _ThermalLine('-- Terima Kasih --', bold: true, isCenter: true),
+      const _ThermalLine('', size: 1),
       ...wrap(_disclaimer).map((l) =>
           _ThermalLine(l, isCenter: true, small: true)),
-      _ThermalLine('', size: 1),
-      _ThermalLine(_poweredBy, isCenter: true, small: true),
-      _ThermalLine('', size: 1),
+      const _ThermalLine('', size: 1),
+      const _ThermalLine(_poweredBy, isCenter: true, small: true),
+      const _ThermalLine('', size: 1),
     ];
 
     return LayoutBuilder(builder: (ctx, constraints) {
@@ -1482,252 +1443,142 @@ class _InvoicePrintPageState extends State<InvoicePrintPage>
 
   // ── Build ──────────────────────────────────
   @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _kSurface,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(130),
-        child: Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: [_themeDark, _themeColor, _themeLight],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-            ),
-          ),
-          child: SafeArea(child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(children: [
-                IconButton(
-                  icon: const Icon(Icons.arrow_back_ios_new_rounded,
-                      color: Colors.white, size: 20),
-                  onPressed: () => Navigator.pop(context),
-                ),
-                Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      widget.invoiceNo.isNotEmpty
-                          ? widget.invoiceNo : 'Cetak Nota',
-                      style: const TextStyle(color: Colors.white,
-                          fontWeight: FontWeight.w700, fontSize: 14),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Row(children: [
-                      Text(
-                        widget.isBeli ? '🛒 NOTA BELI' :
-                        (widget.isPaid ? '✓ LUNAS' : '⏳ BELUM LUNAS'),
-                        style: TextStyle(
-                          color: widget.isBeli
-                              ? Colors.white70
-                              : (widget.isPaid
-                              ? Colors.greenAccent
-                              : Colors.orangeAccent),
-                          fontSize: 11, fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: const Text('✓ Tersimpan',
-                            style: TextStyle(color: Colors.white,
-                                fontSize: 9, fontWeight: FontWeight.w700)),
-                      ),
-                    ]),
-                  ],
-                )),
-                if (_connectedBt != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.15),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(children: [
-                      const Icon(Icons.bluetooth_connected_rounded,
-                          color: Colors.white, size: 12),
-                      const SizedBox(width: 4),
-                      Text(_connectedBt!, style: const TextStyle(
-                          color: Colors.white, fontSize: 10)),
-                    ]),
-                  ),
-              ]),
-            ),
-            TabBar(
-              controller: _tab,
-              indicatorColor: Colors.white,
-              indicatorWeight: 3,
-              labelColor: Colors.white,
-              unselectedLabelColor: Colors.white60,
-              labelStyle: const TextStyle(
-                  fontWeight: FontWeight.w700, fontSize: 13),
-              tabs: [
-                const Tab(icon: Icon(Icons.print_rounded, size: 18),
-                    text: 'Thermal'),
-                Tab(
-                  icon: const Icon(Icons.picture_as_pdf_rounded, size: 18),
-                  text: widget.isBeli ? 'Nota PDF' : 'Invoice PDF',
-                ),
-              ],
-            ),
-          ])),
+  Widget build(BuildContext context) => UAppScaffold(
+    title: 'Cetak Nota',
+    subtitle: widget.invoiceNo,
+    headerChild: UTabSwitch(
+      controller: _tab,
+      labels: ['Thermal', widget.isBeli ? 'Nota PDF' : 'Invoice PDF'],
+      icons: const [Icons.receipt_rounded, Icons.picture_as_pdf_rounded],
+    ),
+    body: TabBarView(
+      controller: _tab,
+      children: [_buildThermalTab(), _buildPdfTab()],
+    ),
+  );
+
+  Widget _buildThermalTab() => Column(children: [
+    Expanded(child: SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.symmetric(vertical: USpace.base),
+      child: Column(children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: USpace.base),
+          child: _buildSettingsCard(),
         ),
+        const SizedBox(height: USpace.base),
+        // Lebar area ini ikut menentukan ukuran gambar yang dibagikan,
+        // jadi jarak kiri-kanannya sengaja tetap 20.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          child: RepaintBoundary(
+            key: _thermalKey,
+            child: Container(color: Colors.white, child: _buildThermalPreview()),
+          ),
+        ),
+      ]),
+    )),
+    UBottomBar(child: Column(mainAxisSize: MainAxisSize.min, children: [
+      UPrimaryButton(
+        label: 'Cetak Bluetooth',
+        icon: Icons.bluetooth_rounded,
+        color: _accent,
+        loading: _btPrinting,
+        onPressed: _btPrinting ? null : _showBtSheet,
       ),
+      const SizedBox(height: USpace.sm + 2),
+      Row(children: [
+        Expanded(child: USecondaryButton(
+          label: 'PDF Thermal', height: 44,
+          icon: Icons.picture_as_pdf_rounded,
+          color: _accent,
+          onPressed: _shareThermalPdf,
+        )),
+        const SizedBox(width: USpace.sm + 2),
+        Expanded(child: USecondaryButton(
+          label: 'Bagikan Gambar', height: 44,
+          icon: Icons.image_rounded,
+          color: _accent,
+          loading: _sharingImage,
+          onPressed: _sharingImage ? null : _shareThermalImage,
+        )),
+      ]),
+    ])),
+  ]);
 
-      body: TabBarView(
-        controller: _tab,
-        children: [
-          // ─── TAB 1: THERMAL ──────────────────
-          Column(children: [
-            Container(
-              color: Colors.white,
-              padding: const EdgeInsets.symmetric(
-                  horizontal: 16, vertical: 10),
-              child: Row(children: [
-                const Icon(Icons.straighten_rounded,
-                    color: _kPrimary, size: 18),
-                const SizedBox(width: 8),
-                const Text('Ukuran Kertas',
-                    style: TextStyle(fontWeight: FontWeight.w700,
-                        color: _kTextDark, fontSize: 14)),
-                const Spacer(),
-                _PaperBtn(
-                    label: '58 mm',
-                    selected: _paperWidth == 58,
-                    onTap: () =>
-                        setState(() => _paperWidth = 58)),
-                const SizedBox(width: 8),
-                _PaperBtn(
-                    label: '80 mm',
-                    selected: _paperWidth == 80,
-                    onTap: () =>
-                        setState(() => _paperWidth = 80)),
-              ]),
-            ),
-            if (widget.dpExcess > 0)
-              Container(
-                color: Colors.white,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: Row(children: [
-                  const Icon(Icons.account_balance_wallet_rounded,
-                      color: _kPrimary, size: 18),
-                  const SizedBox(width: 8),
-                  const Text('Sisa DP',
-                      style: TextStyle(fontWeight: FontWeight.w700,
-                          color: _kTextDark, fontSize: 14)),
-                  const Spacer(),
-                  GestureDetector(
-                    onTap: _dpExcessSaving ? null : () => _setDpExcessMode(false),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: !_dpExcessAsCash ? const Color(0xFFB45309) : const Color(0xFFF0F4FF),
-                        borderRadius: const BorderRadius.horizontal(left: Radius.circular(8)),
-                        border: Border.all(
-                            color: !_dpExcessAsCash ? const Color(0xFFB45309) : const Color(0x33B45309)),
-                      ),
-                      child: Text('Sisa Saldo', style: TextStyle(
-                          color: !_dpExcessAsCash ? Colors.white : const Color(0xFFB45309),
-                          fontWeight: FontWeight.w700, fontSize: 12.5)),
-                    ),
-                  ),
-                  GestureDetector(
-                    onTap: _dpExcessSaving ? null : () => _setDpExcessMode(true),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: _dpExcessAsCash ? const Color(0xFF15803D) : const Color(0xFFF0F4FF),
-                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(8)),
-                        border: Border.all(
-                            color: _dpExcessAsCash ? const Color(0xFF15803D) : const Color(0x3315803D)),
-                      ),
-                      child: Text('Kembalian', style: TextStyle(
-                          color: _dpExcessAsCash ? Colors.white : const Color(0xFF15803D),
-                          fontWeight: FontWeight.w700, fontSize: 12.5)),
-                    ),
-                  ),
-                ]),
-              ),
-            Expanded(child: Container(
-              color: const Color(0xFFDDDDDD),
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.all(20),
-                child: RepaintBoundary(
-                  key: _thermalKey,
-                  child: Container(color: Colors.white, child: _buildThermalPreview()),
-                ),
-              ),
-            )),
-            _ActionBar(children: [
-              Expanded(flex: 3, child: _ActionBtn(
-                icon: _btPrinting ? null : Icons.bluetooth_rounded,
-                label: _btPrinting ? 'Mencetak...' : 'Cetak\nBluetooth',
-                color: _kPrimary,
-                loading: _btPrinting,
-                onTap: _btPrinting ? null : _showBtSheet,
-              )),
-              const SizedBox(width: 10),
-              Expanded(flex: 2, child: _ActionBtn(
-                icon: Icons.picture_as_pdf_rounded,
-                label: 'PDF\nThermal',
-                color: const Color(0xFF00838F),
-                onTap: _shareThermalPdf,
-              )),
-              const SizedBox(width: 10),
-              Expanded(flex: 2, child: _ActionBtn(
-                icon: _sharingImage ? null : Icons.image_rounded,
-                label: _sharingImage ? 'Memproses...' : 'Share\nGambar',
-                color: const Color(0xFF6D28D9),
-                loading: _sharingImage,
-                onTap: _sharingImage ? null : _shareThermalImage,
-              )),
-            ]),
-          ]),
-
-          // ─── TAB 2: PDF PROFESIONAL ──────────
-          Column(children: [
-            Expanded(child: Container(
-              color: const Color(0xFFCCCCCC),
-              child: PdfPreview(
-                build: (_) => _buildProfessionalPdf(),
-                allowPrinting: false,
-                allowSharing: false,
-                canChangePageFormat: false,
-                canChangeOrientation: false,
-                initialPageFormat: PdfPageFormat.a4,
-              ),
-            )),
-            _ActionBar(children: [
-              Expanded(child: _ActionBtn(
-                icon: Icons.share_rounded,
-                label: 'Share\nPDF',
-                color: const Color(0xFFE65100),
-                onTap: _shareProfessionalPdf,
-              )),
-              const SizedBox(width: 10),
-              Expanded(child: _ActionBtn(
-                icon: Icons.visibility_rounded,
-                label: 'Preview\nFullscreen',
-                color: _kPrimary,
-                onTap: _previewProfessionalPdf,
-              )),
-            ]),
-          ]),
-        ],
+  // Status nota, ukuran kertas, dan pilihan sisa DP
+  Widget _buildSettingsCard() => UCard(
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Wrap(spacing: USpace.sm, runSpacing: USpace.sm, children: [
+        UBadge(widget.isBeli ? 'Nota Beli' : 'Nota Jual', color: _accent,
+            icon: widget.isBeli
+                ? Icons.shopping_basket_rounded : Icons.sell_rounded),
+        if (!widget.isBeli)
+          UBadge(widget.isPaid ? 'Lunas' : 'Belum Lunas',
+              color: widget.isPaid ? UColors.success : UColors.warning,
+              icon: widget.isPaid
+                  ? Icons.check_circle_rounded : Icons.schedule_rounded),
+        const UBadge('Tersimpan', color: UColors.info,
+            icon: Icons.cloud_done_rounded),
+        if (_connectedBt != null)
+          UBadge(_connectedBt!, color: UColors.purple,
+              icon: Icons.bluetooth_connected_rounded),
+      ]),
+      const SizedBox(height: USpace.md),
+      const UFieldLabel('Ukuran Kertas'),
+      USegmented(
+        labels: const ['58 mm', '80 mm'],
+        index: _paperWidth == 58 ? 0 : 1,
+        color: _accent,
+        onChanged: (i) => setState(() => _paperWidth = i == 0 ? 58 : 80),
       ),
-    );
-  }
+      if (widget.dpExcess > 0) ...[
+        const SizedBox(height: USpace.md),
+        UFieldLabel('Sisa DP ${_rp(widget.dpExcess)}'),
+        AnimatedOpacity(
+          duration: const Duration(milliseconds: 150),
+          opacity: _dpExcessSaving ? 0.5 : 1,
+          child: USegmented(
+            labels: const ['Sisa Saldo', 'Kembalian'],
+            icons: const [Icons.savings_rounded, Icons.payments_rounded],
+            index: _dpExcessAsCash ? 1 : 0,
+            color: _dpExcessAsCash ? UColors.success : UColors.warning,
+            onChanged: (i) => _setDpExcessMode(i == 1),
+          ),
+        ),
+        const SizedBox(height: USpace.xs + 2),
+        Text(_dpExcessAsCash
+            ? 'Sisa DP dikembalikan tunai.'
+            : 'Sisa DP disimpan sebagai saldo.', style: UText.caption),
+      ],
+    ]),
+  );
+
+  Widget _buildPdfTab() => Column(children: [
+    Expanded(child: PdfPreview(
+      build: (_) => _buildProfessionalPdf(),
+      allowPrinting: false,
+      allowSharing: false,
+      canChangePageFormat: false,
+      canChangeOrientation: false,
+      initialPageFormat: PdfPageFormat.a4,
+    )),
+    UBottomBar(child: Row(children: [
+      Expanded(child: USecondaryButton(
+        label: 'Layar Penuh',
+        icon: Icons.fullscreen_rounded,
+        color: _accent,
+        onPressed: _previewProfessionalPdf,
+      )),
+      const SizedBox(width: USpace.sm + 2),
+      Expanded(child: UPrimaryButton(
+        label: 'Bagikan PDF',
+        icon: Icons.share_rounded,
+        color: _accent,
+        onPressed: _shareProfessionalPdf,
+      )),
+    ])),
+  ]);
 }
 
 // ════════════════════════════════════════════
@@ -1755,11 +1606,9 @@ class _ThermalLine {
   // kanan SELALU nempel di tepi kanan box preview, tidak ada "space
   // kosong" kalau lebar font Courier di layar tidak pas 1:1 dgn asumsi
   // charW (yg dihitung utk lebar kertas fisik, bukan lebar box preview).
-  const _ThermalLine.row(this.left, this.right, {
-    this.bold  = false,
-    this.small = false,
-    this.size  = 1,
-  }) : text = '', isCenter = false, isRight = false;
+  const _ThermalLine.row(this.left, this.right)
+      : text = '', bold = false, small = false, size = 1,
+        isCenter = false, isRight = false;
 }
 
 class _BtSheet extends StatefulWidget {
@@ -1812,8 +1661,8 @@ class _BtSheetState extends State<_BtSheet> {
         if (!mounted) return;
         setState(() {
           _loading  = false;
-          _errorMsg = 'Izin Bluetooth ditolak.\n'
-              'Buka Pengaturan → Izin Aplikasi → aktifkan Bluetooth.';
+          _errorMsg = 'Izin Bluetooth ditolak. Buka Pengaturan, Izin '
+              'Aplikasi, lalu aktifkan Bluetooth.';
         });
         return;
       }
@@ -1823,8 +1672,8 @@ class _BtSheetState extends State<_BtSheet> {
         if (!mounted) return;
         setState(() {
           _loading  = false;
-          _errorMsg = 'Bluetooth tidak aktif.\n'
-              'Aktifkan Bluetooth di HP terlebih dahulu.';
+          _errorMsg = 'Bluetooth tidak aktif. Aktifkan Bluetooth di HP '
+              'terlebih dahulu.';
         });
         return;
       }
@@ -1834,347 +1683,76 @@ class _BtSheetState extends State<_BtSheet> {
       setState(() { _devices = paired; _loading = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() { _loading = false; _errorMsg = 'Error: $e'; });
+      setState(() { _loading = false; _errorMsg = uErrorText(e); });
     }
   }
 
   @override
-  Widget build(BuildContext context) {
-    final screenH = MediaQuery.of(context).size.height;
+  Widget build(BuildContext context) => USheet(
+    title: 'Pilih Printer Bluetooth',
+    subtitle: 'Pastikan printer sudah dipasangkan di Pengaturan HP',
+    icon: Icons.bluetooth_rounded,
+    trailing: UIconAction(Icons.refresh_rounded, tooltip: 'Cari ulang',
+        onTap: _loading ? null : _requestPermissionsAndScan),
+    footer: UPrimaryButton(
+      label: _selected == null ? 'Pilih printer dulu' : 'Cetak Sekarang',
+      icon: Icons.print_rounded,
+      loading: _printing,
+      onPressed: (_selected == null || _printing) ? null : () async {
+        setState(() => _printing = true);
+        final dev = _devices.firstWhere((d) => d.macAdress == _selected);
+        Navigator.pop(context);
+        await widget.onPrint(dev.macAdress, dev.name);
+      },
+    ),
+    child: _loading
+        ? const USkeletonList(count: 3, inline: true, padding: EdgeInsets.zero)
+        : _errorMsg != null
+            ? UEmptyState(
+                compact: true,
+                icon: Icons.bluetooth_disabled_rounded,
+                color: UColors.danger,
+                title: 'Printer belum bisa dicari',
+                subtitle: _errorMsg!,
+                action: UTonalButton(label: 'Coba Lagi',
+                    icon: Icons.refresh_rounded,
+                    onTap: _requestPermissionsAndScan),
+              )
+            : _devices.isEmpty
+                ? const UEmptyState(
+                    compact: true,
+                    icon: Icons.print_disabled_rounded,
+                    title: 'Tidak ada printer ditemukan',
+                    subtitle: 'Pasangkan printer lebih dulu di Pengaturan '
+                        'Bluetooth HP Anda.',
+                  )
+                : Column(mainAxisSize: MainAxisSize.min, children: [
+                    for (var i = 0; i < _devices.length; i++) ...[
+                      if (i > 0) const SizedBox(height: USpace.sm),
+                      _deviceRow(_devices[i]),
+                    ],
+                  ]),
+  );
 
-    return Container(
-      // Maksimal 75% layar supaya tidak overflow di HP manapun
-      constraints: BoxConstraints(maxHeight: screenH * 0.75),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(24),
-            topRight: Radius.circular(24)),
-      ),
-      // Column: header (fixed) + list (scrollable flex) + button (fixed)
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // ── Drag handle ──────────────────────────
-          Center(child: Container(
-            margin: const EdgeInsets.only(top: 12, bottom: 4),
-            width: 40, height: 4,
-            decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2)),
-          )),
-
-          // ── Header: title + refresh ───────────────
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 12, 4),
-            child: Row(children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: _kPrimary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(Icons.bluetooth_rounded,
-                    color: _kPrimary, size: 22),
-              ),
-              const SizedBox(width: 12),
-              const Expanded(child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Pilih Printer Bluetooth',
-                        style: TextStyle(fontSize: 16,
-                            fontWeight: FontWeight.w800)),
-                    Text('Pastikan printer sudah di-pair di Pengaturan HP',
-                        style: TextStyle(fontSize: 11,
-                            color: Color(0xFF90A4AE))),
-                  ])),
-              IconButton(
-                onPressed: _loading ? null : _requestPermissionsAndScan,
-                icon: _loading
-                    ? const SizedBox(width: 18, height: 18,
-                    child: CircularProgressIndicator(
-                        strokeWidth: 2, color: _kPrimary))
-                    : const Icon(Icons.refresh_rounded, color: _kPrimary),
-              ),
-            ]),
-          ),
-
-          const Divider(height: 1),
-
-          // ── Daftar device — SCROLLABLE ────────────
-          Flexible(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_loading)
-                    const Padding(padding: EdgeInsets.all(20), child: Center(
-                      child: Column(children: [
-                        CircularProgressIndicator(color: _kPrimary),
-                        SizedBox(height: 10),
-                        Text('Meminta izin & mencari printer...',
-                            style: TextStyle(color: Color(0xFF90A4AE))),
-                      ]),
-                    ))
-                  else if (_errorMsg != null)
-                    Padding(padding: const EdgeInsets.all(8), child: Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFFF5F5),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: const Color(0xFFC62828).withOpacity(0.3)),
-                      ),
-                      child: Column(children: [
-                        const Icon(Icons.error_outline_rounded,
-                            color: Color(0xFFC62828), size: 32),
-                        const SizedBox(height: 8),
-                        Text(_errorMsg!, textAlign: TextAlign.center,
-                            style: const TextStyle(
-                                color: Color(0xFFC62828), fontSize: 12,
-                                height: 1.5)),
-                        const SizedBox(height: 12),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: _kPrimary,
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10)),
-                          ),
-                          onPressed: _requestPermissionsAndScan,
-                          icon: const Icon(Icons.refresh_rounded, size: 16),
-                          label: const Text('Coba Lagi'),
-                        ),
-                      ]),
-                    ))
-                  else if (_devices.isEmpty)
-                      const Padding(
-                          padding: EdgeInsets.all(20),
-                          child: Center(child: Column(children: [
-                            Icon(Icons.bluetooth_disabled_rounded,
-                                color: Color(0xFF90A4AE), size: 36),
-                            SizedBox(height: 8),
-                            Text('Tidak ada printer ditemukan',
-                                style: TextStyle(fontWeight: FontWeight.w600)),
-                            SizedBox(height: 4),
-                            Text(
-                                'Pair printer terlebih dahulu di\n'
-                                    'Pengaturan → Bluetooth HP Anda',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                    color: Color(0xFF90A4AE), fontSize: 12)),
-                          ])))
-                    else
-                      ..._devices.map((d) {
-                        final isSelected = _selected == d.macAdress;
-                        return GestureDetector(
-                          onTap: () =>
-                              setState(() => _selected = d.macAdress),
-                          child: Container(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 14, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: isSelected
-                                  ? _kPrimary.withOpacity(0.08)
-                                  : const Color(0xFFF4F7FF),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: isSelected
-                                    ? _kPrimary : Colors.transparent,
-                                width: 1.5,
-                              ),
-                            ),
-                            child: Row(children: [
-                              Icon(Icons.print_rounded,
-                                  color: isSelected
-                                      ? _kPrimary : const Color(0xFF90A4AE),
-                                  size: 22),
-                              const SizedBox(width: 12),
-                              Expanded(child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(d.name, style: TextStyle(
-                                        fontSize: 14,
-                                        fontWeight: FontWeight.w700,
-                                        color: isSelected
-                                            ? _kPrimary : _kTextDark)),
-                                    Text(d.macAdress,
-                                        style: const TextStyle(
-                                            fontSize: 10,
-                                            color: Color(0xFF90A4AE))),
-                                  ])),
-                              if (isSelected)
-                                const Icon(Icons.check_circle_rounded,
-                                    color: _kPrimary, size: 20),
-                            ]),
-                          ),
-                        );
-                      }),
-                ],
-              ),
-            ),
-          ),
-
-          // ── Tombol Cetak — SELALU TERLIHAT ────────
-          Container(
-            padding: EdgeInsets.fromLTRB(
-                20, 10, 20,
-                MediaQuery.of(context).padding.bottom + 16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border(top: BorderSide(
-                  color: Colors.grey.shade100)),
-              boxShadow: [BoxShadow(
-                color: Colors.black.withOpacity(0.05),
-                blurRadius: 8, offset: const Offset(0, -3),
-              )],
-            ),
-            child: GestureDetector(
-              onTap: (_selected == null || _printing) ? null : () async {
-                setState(() => _printing = true);
-                final dev = _devices.firstWhere(
-                        (d) => d.macAdress == _selected);
-                Navigator.pop(context);
-                await widget.onPrint(dev.macAdress, dev.name);
-              },
-              child: Container(
-                height: 52,
-                decoration: BoxDecoration(
-                  gradient: (_selected == null || _printing)
-                      ? const LinearGradient(
-                      colors: [Color(0xFFB0BEC5), Color(0xFFCFD8DC)])
-                      : const LinearGradient(
-                      colors: [Color(0xFF0D47A1), Color(0xFF1E88E5)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight),
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: (_selected == null || _printing) ? [] : [
-                    BoxShadow(
-                        color: _kPrimary.withOpacity(0.3),
-                        blurRadius: 14,
-                        offset: const Offset(0, 5)),
-                  ],
-                ),
-                child: Center(child: _printing
-                    ? const SizedBox(width: 22, height: 22,
-                    child: CircularProgressIndicator(
-                        color: Colors.white, strokeWidth: 2.5))
-                    : Row(
-                    mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.print_rounded,
-                      color: Colors.white, size: 20),
-                  const SizedBox(width: 8),
-                  Text(
-                    _selected == null
-                        ? 'Pilih printer dulu'
-                        : 'Cetak Sekarang',
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15),
-                  ),
-                ])),
-              ),
-            ),
-          ),
-        ],
+  Widget _deviceRow(BluetoothInfo d) {
+    final sel = _selected == d.macAdress;
+    return UCard(
+      padding: EdgeInsets.zero,
+      color: sel ? UColors.infoLight : null,
+      borderColor: sel ? UColors.primary : null,
+      child: UListItem(
+        card: false,
+        padding: const EdgeInsets.all(USpace.md),
+        icon: Icons.print_rounded,
+        iconColor: sel ? UColors.primary : UColors.textSoft,
+        title: d.name,
+        subtitle: d.macAdress,
+        trailing: sel
+            ? const Icon(Icons.check_circle_rounded,
+                color: UColors.primary, size: 22)
+            : null,
+        onTap: () => setState(() => _selected = d.macAdress),
       ),
     );
   }
-}
-
-// ── Helper Widgets ──────────────────────────
-
-class _ActionBar extends StatelessWidget {
-  final List<Widget> children;
-  const _ActionBar({required this.children});
-
-  @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-    decoration: BoxDecoration(color: Colors.white,
-        boxShadow: [BoxShadow(
-            color: Colors.black.withOpacity(0.07),
-            blurRadius: 10,
-            offset: const Offset(0, -3))]),
-    child: Row(children: children),
-  );
-}
-
-class _PaperBtn extends StatelessWidget {
-  final String        label;
-  final bool          selected;
-  final VoidCallback  onTap;
-  const _PaperBtn({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: AnimatedContainer(
-      duration: const Duration(milliseconds: 160),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: selected ? _kPrimary : const Color(0xFFF0F4FF),
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-            color: selected ? _kPrimary : _kPrimary.withOpacity(0.2)),
-      ),
-      child: Text(label, style: TextStyle(
-          color: selected ? Colors.white : _kPrimary,
-          fontWeight: FontWeight.w700, fontSize: 13)),
-    ),
-  );
-}
-
-class _ActionBtn extends StatelessWidget {
-  final IconData?    icon;
-  final String       label;
-  final Color        color;
-  final VoidCallback? onTap;
-  final bool         loading;
-  const _ActionBtn({
-    this.icon,
-    required this.label,
-    required this.color,
-    this.onTap,
-    this.loading = false,
-  });
-
-  @override
-  Widget build(BuildContext context) => GestureDetector(
-    onTap: onTap,
-    child: Container(
-      height: 70,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-            colors: [color.withOpacity(0.85), color],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight),
-        borderRadius: BorderRadius.circular(14),
-        boxShadow: [BoxShadow(
-            color: color.withOpacity(0.25),
-            blurRadius: 10,
-            offset: const Offset(0, 4))],
-      ),
-      child: Center(child: loading
-          ? const SizedBox(width: 22, height: 22,
-          child: CircularProgressIndicator(
-              color: Colors.white, strokeWidth: 2.5))
-          : Column(mainAxisSize: MainAxisSize.min, children: [
-        if (icon != null) Icon(icon, color: Colors.white, size: 22),
-        if (icon != null) const SizedBox(height: 4),
-        Text(label, textAlign: TextAlign.center,
-            style: const TextStyle(
-                color: Colors.white, fontSize: 10,
-                fontWeight: FontWeight.w700, height: 1.3)),
-      ])),
-    ),
-  );
 }

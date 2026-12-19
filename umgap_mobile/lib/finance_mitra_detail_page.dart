@@ -12,6 +12,7 @@ class FinanceMitraDetailPage extends StatefulWidget {
 
 class _FinanceMitraDetailPageState extends State<FinanceMitraDetailPage> {
   bool _loading = true;
+  bool _failed = false;
   Map<String, dynamic> _party = {};
 
   @override
@@ -22,10 +23,10 @@ class _FinanceMitraDetailPageState extends State<FinanceMitraDetailPage> {
     try {
       final res = await ApiService.financeGetPartyDetail(widget.partyId);
       if (!mounted) return;
-      setState(() { _party = res; _loading = false; });
+      setState(() { _party = res; _loading = false; _failed = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _loading = false);
+      setState(() { _loading = false; _failed = true; });
       uSnack(context, e.toString(), isError: true);
     }
   }
@@ -57,96 +58,68 @@ class _FinanceMitraDetailPageState extends State<FinanceMitraDetailPage> {
     final nameCtrl  = TextEditingController(text: '${_party['name'] ?? ''}');
     final phoneCtrl = TextEditingController(text: '${_party['phone'] ?? ''}');
     final noteCtrl  = TextEditingController(text: '${_party['note'] ?? ''}');
+    var saving = false;
 
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => StatefulBuilder(builder: (ctx, setS) {
-        bool saving = false;
-        return Container(
-          decoration: const BoxDecoration(color: Colors.white,
-              borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-          padding: EdgeInsets.only(
-              bottom: MediaQuery.of(ctx).viewInsets.bottom + 24, left: 20, right: 20, top: 20),
-          child: SingleChildScrollView(
-            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Center(child: Container(width: 40, height: 4,
-                  margin: const EdgeInsets.only(bottom: 16),
-                  decoration: BoxDecoration(color: Colors.grey.shade300, borderRadius: BorderRadius.circular(2)))),
-              const Text('Edit Mitra', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 16),
-              TextField(controller: nameCtrl, textCapitalization: TextCapitalization.words,
-                  decoration: InputDecoration(labelText: 'Nama *',
-                      prefixIcon: const Icon(Icons.person_rounded),
-                      filled: true, fillColor: UColors.inputBg,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-              const SizedBox(height: 12),
-              TextField(controller: phoneCtrl, keyboardType: TextInputType.phone,
-                  decoration: InputDecoration(labelText: 'No. HP',
-                      prefixIcon: const Icon(Icons.phone_rounded),
-                      filled: true, fillColor: UColors.inputBg,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-              const SizedBox(height: 12),
-              TextField(controller: noteCtrl,
-                  decoration: InputDecoration(labelText: 'Catatan',
-                      prefixIcon: const Icon(Icons.note_alt_outlined),
-                      filled: true, fillColor: UColors.inputBg,
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)))),
-              const SizedBox(height: 20),
-              SizedBox(width: double.infinity, height: 48,
-                child: ElevatedButton(
-                  onPressed: saving ? null : () async {
-                    final name = nameCtrl.text.trim();
-                    if (name.isEmpty) { uSnack(context, 'Nama wajib diisi', isError: true); return; }
-                    setS(() => saving = true);
-                    try {
-                      await ApiService.financeEditParty(
-                          partyId: widget.partyId, name: name,
-                          phone: phoneCtrl.text.trim(), note: noteCtrl.text.trim());
-                      if (ctx.mounted) Navigator.pop(ctx);
-                      if (mounted) { uSnack(context, 'Mitra berhasil diperbarui ✓'); _load(); }
-                    } catch (e) {
-                      if (mounted) uSnack(context, e.toString(), isError: true);
-                      setS(() => saving = false);
-                    }
-                  },
-                  style: ElevatedButton.styleFrom(backgroundColor: UColors.primary,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
-                  child: saving
-                      ? const SizedBox(width: 20, height: 20,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5))
-                      : const Text('Simpan', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                ),
-              ),
-            ]),
-          ),
-        );
-      }),
-    );
+    await uShowSheet(context, (ctx) => StatefulBuilder(builder: (ctx, setS) => USheet(
+      title: 'Edit Mitra',
+      icon: Icons.edit_rounded,
+      footer: UPrimaryButton(
+        label: 'Simpan',
+        icon: Icons.save_rounded,
+        loading: saving,
+        onPressed: saving ? null : () async {
+          final name = nameCtrl.text.trim();
+          if (name.isEmpty) { uSnack(context, 'Nama wajib diisi', isError: true); return; }
+          setS(() => saving = true);
+          try {
+            await ApiService.financeEditParty(
+                partyId: widget.partyId, name: name,
+                phone: phoneCtrl.text.trim(), note: noteCtrl.text.trim());
+            if (ctx.mounted) Navigator.pop(ctx);
+            if (mounted) { uSnack(context, 'Mitra berhasil diperbarui'); _load(); }
+          } catch (e) {
+            if (mounted) uSnack(context, e.toString(), isError: true);
+            setS(() => saving = false);
+          }
+        },
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        UField(
+          controller: nameCtrl,
+          label: 'Nama *',
+          prefixIcon: Icons.person_rounded,
+          textCapitalization: TextCapitalization.words,
+        ),
+        const SizedBox(height: USpace.md),
+        UField(
+          controller: phoneCtrl,
+          label: 'No. HP (opsional)',
+          prefixIcon: Icons.phone_rounded,
+          keyboard: TextInputType.phone,
+        ),
+        const SizedBox(height: USpace.md),
+        UField(
+          controller: noteCtrl,
+          label: 'Catatan (opsional)',
+          prefixIcon: Icons.sticky_note_2_rounded,
+        ),
+      ]),
+    )));
   }
 
   Future<void> _confirmDelete() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.xl)),
-        title: const Text('Hapus mitra ini?'),
-        content: Text('${_party['name']}'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: UColors.danger),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Hapus', style: TextStyle(color: Colors.white)),
-          ),
-        ],
-      ),
+    final ok = await uConfirm(
+      context,
+      title: 'Hapus mitra ini?',
+      message: '${_party['name']}',
+      confirmLabel: 'Hapus',
+      icon: Icons.delete_rounded,
+      color: UColors.danger,
     );
-    if (ok != true) return;
+    if (!ok) return;
     try {
       await ApiService.financeDeleteParty(widget.partyId);
-      if (mounted) { uSnack(context, 'Mitra berhasil dihapus ✓'); Navigator.pop(context); }
+      if (mounted) { uSnack(context, 'Mitra berhasil dihapus'); Navigator.pop(context); }
     } catch (e) {
       if (mounted) uSnack(context, e.toString(), isError: true);
     }
@@ -160,117 +133,103 @@ class _FinanceMitraDetailPageState extends State<FinanceMitraDetailPage> {
     final net     = (_party['saldo_net'] as num?)?.toDouble() ?? (piutang - hutang).toDouble();
     final phone   = '${_party['phone'] ?? ''}'.trim();
 
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      body: Column(children: [
-        UHeader(child: Padding(
-          padding: const EdgeInsets.fromLTRB(USpace.sm, USpace.sm, USpace.base, USpace.xl),
-          child: Row(children: [
-            UBackButton(), const SizedBox(width: USpace.md),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('${_party['name'] ?? ''}', style: const TextStyle(
-                  color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 2),
-              Text(phone.isEmpty ? 'Belum ada no. HP' : phone,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600)),
-            ])),
-            UHeaderIconBtn(icon: Icons.edit_rounded, onTap: _showEdit),
-            UHeaderIconBtn(icon: Icons.delete_outline_rounded, onTap: _confirmDelete),
-          ]),
-        )),
-        if (_loading) const Expanded(child: Center(child: CircularProgressIndicator(color: UColors.primary)))
-        else Expanded(child: RefreshIndicator(
-          color: UColors.primary, onRefresh: _load,
-          child: ListView(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(USpace.base, USpace.base, USpace.base, 40),
-            children: [
-              Container(
-                padding: const EdgeInsets.all(USpace.lg),
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(colors: net >= 0
-                      ? [UColors.success, const Color(0xFF22C55E)]
-                      : [UColors.danger, const Color(0xFFEF4444)]),
-                  borderRadius: BorderRadius.circular(URadius.lg),
-                  boxShadow: UShadow.card,
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('SALDO BERSIH', style: TextStyle(
-                      color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.5)),
-                  const SizedBox(height: 6),
-                  Text(uRupiah(net.abs().toInt()), style: const TextStyle(
-                      color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 6),
-                  Text(
-                    net > 0 ? 'Mereka perlu menyelesaikan ke kami'
-                        : net < 0 ? 'Kami perlu menyelesaikan ke mereka' : 'Saldo sudah nol',
-                    style: const TextStyle(color: Colors.white70, fontSize: 11.5),
-                  ),
-                  const SizedBox(height: 2),
-                  Text('Piutang ${uRupiah(piutang)} • Hutang ${uRupiah(hutang)}',
-                      style: const TextStyle(color: Colors.white70, fontSize: 11.5)),
-                ]),
-              ),
-              const SizedBox(height: USpace.md),
-              SizedBox(width: double.infinity, height: 46,
-                child: ElevatedButton.icon(
-                  onPressed: debts.isEmpty ? null : _sendReminder,
-                  icon: const Icon(Icons.share_rounded, color: Colors.white, size: 18),
-                  label: const Text('Kirim Pengingat', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800)),
-                  style: ElevatedButton.styleFrom(backgroundColor: Colors.orange,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(URadius.md))),
-                ),
-              ),
-              const SizedBox(height: USpace.lg),
-              USectionHeader(title: 'Rincian Terbuka'),
-              const SizedBox(height: USpace.sm),
-              if (debts.isEmpty)
-                UEmptyState(icon: Icons.check_circle_outline_rounded,
-                    title: 'Tidak ada hutang/piutang terbuka', subtitle: '')
-              else
-                ...debts.map((d) {
-                  final m = d as Map<String, dynamic>;
-                  final isHutang = m['type'] == 'HUTANG';
-                  final color = isHutang ? UColors.danger : UColors.success;
-                  final txnId = (m['transaction_id'] as num?)?.toInt();
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: USpace.sm),
-                    padding: const EdgeInsets.all(USpace.base),
-                    decoration: BoxDecoration(color: UColors.card,
-                        borderRadius: BorderRadius.circular(URadius.lg), boxShadow: UShadow.card),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(children: [
-                        Expanded(child: Text('${m['label'] ?? (isHutang ? 'Hutang' : 'Piutang')}',
-                            style: UText.h5.copyWith(fontSize: 13))),
-                        Text(uRupiah(uInt(m['remaining'])), style: TextStyle(
-                            color: color, fontSize: 14, fontWeight: FontWeight.w900)),
-                      ]),
-                      if ('${m['created_at_wib'] ?? ''}'.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text('${m['created_at_wib']}${('${m['note'] ?? ''}'.isNotEmpty) ? ' • ${m['note']}' : ''}',
-                            style: UText.caption),
-                      ],
-                      if (txnId != null) ...[
-                        const SizedBox(height: 6),
-                        GestureDetector(
-                          onTap: () => Navigator.push(context, MaterialPageRoute(
-                              builder: (_) => NotaDetailPage(txnId: txnId))),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(color: UColors.primary.withOpacity(0.10),
-                                borderRadius: BorderRadius.circular(URadius.full)),
-                            child: const Text('🧾 Lihat Nota', style: TextStyle(
-                                fontSize: 10.5, fontWeight: FontWeight.w800, color: UColors.primary)),
-                          ),
-                        ),
-                      ],
+    return UAppScaffold(
+      title: '${_party['name'] ?? 'Detail Mitra'}',
+      subtitle: _loading ? null : (phone.isEmpty ? 'Belum ada no. HP' : phone),
+      actions: [
+        UHeaderIconBtn(icon: Icons.edit_rounded, tooltip: 'Edit', onTap: _showEdit),
+        UHeaderIconBtn(icon: Icons.delete_rounded, tooltip: 'Hapus', onTap: _confirmDelete),
+      ],
+      onRefresh: _load,
+      body: _loading
+          ? const USkeletonList(hero: true, heroHeight: 180, count: 4)
+          : ListView(
+              physics: const AlwaysScrollableScrollPhysics(
+                  parent: BouncingScrollPhysics()),
+              padding: const EdgeInsets.fromLTRB(
+                  USpace.base, USpace.base, USpace.base, USpace.x2l),
+              children: [
+                if (_failed && _party.isEmpty)
+                  UErrorState(onRetry: _load)
+                else ...[
+                UGlassHero(
+                  accent: net >= 0 ? UColors.green : UColors.danger,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    UHeroAmount(
+                      label: 'Saldo Bersih',
+                      value: uRupiah(net.abs().toInt()),
+                      caption: net > 0
+                          ? 'Mereka perlu menyelesaikan ke kami'
+                          : net < 0 ? 'Kami perlu menyelesaikan ke mereka' : 'Saldo sudah nol',
+                    ),
+                    const SizedBox(height: USpace.base),
+                    UStatRow(children: [
+                      UStatTile.glass(
+                        icon: Icons.arrow_downward_rounded,
+                        value: uRupiah(piutang),
+                        label: 'Piutang',
+                        color: UColors.onGlassGreen,
+                      ),
+                      UStatTile.glass(
+                        icon: Icons.arrow_upward_rounded,
+                        value: uRupiah(hutang),
+                        label: 'Hutang',
+                        color: UColors.onGlassRed,
+                      ),
                     ]),
-                  );
-                }),
-            ],
-          ),
-        )),
-      ]),
+                  ]),
+                ),
+                const SizedBox(height: USpace.md),
+                UPrimaryButton(
+                  label: 'Kirim Pengingat',
+                  icon: Icons.share_rounded,
+                  onPressed: debts.isEmpty ? null : _sendReminder,
+                ),
+                const SizedBox(height: USpace.lg),
+                const USectionHeader(title: 'Rincian Terbuka'),
+                const SizedBox(height: USpace.md),
+                if (debts.isEmpty)
+                  const UEmptyState(
+                    icon: Icons.task_alt_rounded,
+                    color: UColors.success,
+                    title: 'Tidak ada hutang/piutang terbuka',
+                  )
+                else
+                  for (final d in debts) _debtCard(d as Map<String, dynamic>),
+                ],
+              ],
+            ),
+    );
+  }
+
+  Widget _debtCard(Map<String, dynamic> m) {
+    final isHutang = m['type'] == 'HUTANG';
+    final txnId = (m['transaction_id'] as num?)?.toInt();
+    final date  = '${m['created_at_wib'] ?? ''}';
+    final note  = '${m['note'] ?? ''}';
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+      child: UListItem(
+        icon: Icons.account_balance_wallet_rounded,
+        iconColor: isHutang ? UColors.danger : UColors.success,
+        title: '${m['label'] ?? (isHutang ? 'Hutang' : 'Piutang')}',
+        titleMaxLines: 2,
+        subtitle: [
+          if (date.isNotEmpty) uDateTimeLabel(date),
+          if (note.isNotEmpty) note,
+        ].join(' • '),
+        amount: uRupiah(uInt(m['remaining'])),
+        amountColor: isHutang ? UColors.danger : UColors.success,
+        below: txnId == null
+            ? null
+            : UTonalButton(
+                label: 'Lihat Nota',
+                icon: Icons.receipt_long_rounded,
+                onTap: () => Navigator.push(
+                    context, uRoute(NotaDetailPage(txnId: txnId))),
+              ),
+      ),
     );
   }
 }

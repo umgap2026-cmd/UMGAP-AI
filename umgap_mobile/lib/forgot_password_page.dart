@@ -25,8 +25,6 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   final _newPwCtrl = TextEditingController();
   final _confirmPwCtrl = TextEditingController();
-  bool _obscureNew = true;
-  bool _obscureConfirm = true;
 
   bool _sending = false;
   bool _verifying = false;
@@ -179,99 +177,107 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(
-              USpace.lg, USpace.base, USpace.lg, USpace.x2l),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Row(children: [
-              GestureDetector(
-                onTap: () => Navigator.pop(context),
-                child: Container(
-                  width: 38, height: 38,
-                  decoration: BoxDecoration(
-                    color: UColors.card,
-                    borderRadius: BorderRadius.circular(URadius.sm),
-                    boxShadow: UShadow.sm(UColors.primary),
-                  ),
-                  child: const Icon(Icons.arrow_back_ios_new_rounded,
-                      color: UColors.textDark, size: 16),
-                ),
-              ),
-            ]),
-            const SizedBox(height: USpace.lg),
-            _buildStepDots(),
-            const SizedBox(height: USpace.lg),
-            if (_step == 1) _buildStep1(),
-            if (_step == 2) _buildStep2(),
-            if (_step == 3) _buildStep3(),
-          ]),
+    return UAppScaffold(
+      title: 'Lupa Password',
+      subtitle: 'Langkah $_step dari 3',
+      headerChild: _buildSteps(),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(
+            USpace.base, USpace.base, USpace.base, USpace.x2l),
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          child: UCard(
+            key: ValueKey(_step),
+            padding: const EdgeInsets.all(USpace.lg),
+            child: switch (_step) {
+              1 => _buildStep1(),
+              2 => _buildStep2(),
+              _ => _buildStep3(),
+            },
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildStepDots() {
-    Widget dot(bool active) => Expanded(
-      child: Container(
-        height: 5,
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(URadius.full),
-          gradient: active
-              ? const LinearGradient(colors: [UColors.primary, UColors.primaryMid])
-              : null,
-          color: active ? null : UColors.divider,
-        ),
-      ),
-    );
+  // ── Penanda langkah ────────────────────────────────
+  Widget _buildSteps() {
+    const labels = ['Metode', 'Kode OTP', 'Password'];
     return Row(children: [
-      dot(_step >= 1), dot(_step >= 2), dot(_step >= 3),
+      for (final (i, label) in labels.indexed) ...[
+        if (i > 0) const SizedBox(width: USpace.sm),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 220),
+              height: 5,
+              decoration: BoxDecoration(
+                color: _step > i ? UColors.cyan : Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(URadius.full),
+              ),
+            ),
+            const SizedBox(height: USpace.xs + 2),
+            Row(children: [
+              if (_step > i + 1) ...[
+                const Icon(Icons.check_circle_rounded, color: UColors.cyan, size: 13),
+                const SizedBox(width: USpace.xs),
+              ],
+              Flexible(
+                child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: _step == i + 1
+                        ? UText.heroLabel.copyWith(
+                            color: Colors.white, fontWeight: FontWeight.w800)
+                        : UText.heroLabel),
+              ),
+            ]),
+          ]),
+        ),
+      ],
     ]);
   }
 
+  Widget _heading(String title, String body) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(title, style: UText.h3),
+      const SizedBox(height: USpace.xs),
+      Text(body, style: UText.body),
+      const SizedBox(height: USpace.lg),
+    ],
+  );
+
   // ── STEP 1: pilih metode + identifier ──────────────
   Widget _buildStep1() {
+    final email = _method == _FpMethod.email;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Lupa Password', style: UText.h2),
-      const SizedBox(height: USpace.xs),
-      Text('Pilih cara verifikasi buat reset password akunmu.',
-          style: UText.body),
-      const SizedBox(height: USpace.xl),
+      _heading('Pilih cara verifikasi',
+          'Kami kirim kode 6 digit untuk reset password akunmu.'),
       Row(children: [
         Expanded(child: _methodChip(
           method: _FpMethod.wa,
           icon: Icons.chat_bubble_rounded,
           label: 'WhatsApp',
-          color: const Color(0xFF25D366),
+          color: UColors.success,
         )),
         const SizedBox(width: USpace.md),
         Expanded(child: _methodChip(
           method: _FpMethod.email,
-          icon: Icons.email_rounded,
+          icon: Icons.mail_rounded,
           label: 'Email',
-          color: const Color(0xFFEA4335),
+          color: UColors.primary,
         )),
       ]),
       const SizedBox(height: USpace.lg),
       UField(
         controller: _identifierCtrl,
-        label: _method == _FpMethod.email ? 'EMAIL' : 'NO. WHATSAPP',
-        hint: _method == _FpMethod.email
-            ? 'email@domain.com'
-            : '08xxxxxxxxxx',
-        keyboard: _method == _FpMethod.email
-            ? TextInputType.emailAddress
-            : TextInputType.phone,
-        prefixIcon: _method == _FpMethod.email
-            ? Icons.email_outlined
-            : Icons.phone_outlined,
+        label: email ? 'Email' : 'No. WhatsApp',
+        hint: email ? 'email@domain.com' : '08xxxxxxxxxx',
+        keyboard: email ? TextInputType.emailAddress : TextInputType.phone,
+        prefixIcon: email ? Icons.mail_rounded : Icons.phone_rounded,
         onSubmitted: (_) => _sending ? null : _sendOtp(),
       ),
-      const SizedBox(height: USpace.xl),
-      UButton(
+      const SizedBox(height: USpace.lg),
+      UPrimaryButton(
         label: 'Kirim Kode OTP',
         loading: _sending,
         onPressed: _sending ? null : _sendOtp,
@@ -287,29 +293,27 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
     required Color color,
   }) {
     final selected = _method == method;
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.selectionClick();
-        setState(() => _method = method);
-      },
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(vertical: USpace.lg),
-        decoration: BoxDecoration(
-          color: selected ? color.withOpacity(0.08) : UColors.card,
-          borderRadius: BorderRadius.circular(URadius.lg),
-          border: Border.all(
-              color: selected ? color : UColors.divider, width: 1.6),
-          boxShadow: selected ? UShadow.sm(color) : UShadow.card,
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: UPressable(
+        onTap: () => setState(() => _method = method),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(vertical: USpace.base),
+          decoration: BoxDecoration(
+            color: selected ? color.withValues(alpha: 0.08) : UColors.inputBg,
+            borderRadius: BorderRadius.circular(URadius.lg),
+            border: Border.all(
+                color: selected ? color : UColors.divider, width: 1.6),
+          ),
+          child: Column(children: [
+            UIconTile(icon, color: color),
+            const SizedBox(height: USpace.sm),
+            Text(label, style: UText.h5.copyWith(
+                color: selected ? color : UColors.textMid)),
+          ]),
         ),
-        child: Column(children: [
-          Icon(icon, color: color, size: 26),
-          const SizedBox(height: USpace.sm),
-          Text(label, style: TextStyle(
-            fontSize: 13, fontWeight: FontWeight.w800,
-            color: selected ? color : UColors.textMid,
-          )),
-        ]),
       ),
     );
   }
@@ -317,137 +321,95 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
   // ── STEP 2: OTP ─────────────────────────────────────
   Widget _buildStep2() {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text('Masukkan Kode OTP', style: UText.h2),
-      const SizedBox(height: USpace.xs),
-      Text(
+      _heading(
+        'Masukkan kode OTP',
         _maskedTarget.isEmpty
             ? 'Kode 6 digit sudah dikirim. Berlaku 10 menit.'
             : 'Kode 6 digit dikirim ke $_maskedTarget. Berlaku 10 menit.',
-        style: UText.body,
       ),
-      const SizedBox(height: USpace.xl),
-      Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: List.generate(6, (i) => _otpBox(i)),
-      ),
-      const SizedBox(height: USpace.xl),
-      UButton(
+      Row(children: [
+        for (var i = 0; i < 6; i++) ...[
+          if (i > 0) const SizedBox(width: USpace.sm),
+          Expanded(child: _otpBox(i)),
+        ],
+      ]),
+      const SizedBox(height: USpace.lg),
+      UPrimaryButton(
         label: 'Verifikasi',
         loading: _verifying,
         onPressed: (_otp.length == 6 && !_verifying) ? _verifyOtp : null,
-        icon: Icons.check_circle_outline_rounded,
+        icon: Icons.verified_rounded,
       ),
-      const SizedBox(height: USpace.lg),
-      Center(
-        child: _cooldown > 0
-            ? Text('Kirim ulang OTP dalam ${_cooldown}s',
-                style: UText.caption)
-            : TextButton(
-                onPressed: _sending ? null : _sendOtp,
-                child: Text('Kirim ulang OTP',
-                    style: UText.bodyS.copyWith(
-                        color: UColors.primary, fontWeight: FontWeight.w700)),
-              ),
-      ),
-      Center(
-        child: TextButton(
-          onPressed: _backToStep1,
-          child: Text('← Ganti metode verifikasi',
-              style: UText.caption.copyWith(color: UColors.textSoft)),
+      const SizedBox(height: USpace.sm),
+      if (_cooldown > 0)
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: USpace.md),
+          child: Text('Kirim ulang OTP dalam $_cooldown detik',
+              textAlign: TextAlign.center, style: UText.caption),
+        )
+      else
+        TextButton(
+          onPressed: _sending ? null : _sendOtp,
+          child: const Text('Kirim ulang OTP'),
         ),
+      TextButton.icon(
+        onPressed: _backToStep1,
+        style: TextButton.styleFrom(foregroundColor: UColors.textSoft),
+        icon: const Icon(Icons.arrow_back_rounded, size: 16),
+        label: const Text('Ganti metode verifikasi'),
       ),
     ]);
   }
 
   Widget _otpBox(int i) {
-    return SizedBox(
-      width: 44, height: 54,
-      child: TextField(
-        controller: _otpCtrls[i],
-        focusNode: _otpFocus[i],
-        textAlign: TextAlign.center,
-        keyboardType: TextInputType.number,
-        maxLength: 1,
-        style: const TextStyle(
-            fontSize: 20, fontWeight: FontWeight.w800, color: UColors.textDark),
-        decoration: InputDecoration(
-          counterText: '',
-          filled: true,
-          fillColor: UColors.inputBg,
-          contentPadding: EdgeInsets.zero,
-          border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(URadius.md),
-              borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-          enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(URadius.md),
-              borderSide: BorderSide(color: UColors.primary.withOpacity(0.15))),
-          focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(URadius.md),
-              borderSide: const BorderSide(color: UColors.primaryMid, width: 1.5)),
-        ),
-        onChanged: (v) {
-          if (v.isNotEmpty && i < 5) {
-            FocusScope.of(context).requestFocus(_otpFocus[i + 1]);
-          }
-          if (v.isEmpty && i > 0) {
-            FocusScope.of(context).requestFocus(_otpFocus[i - 1]);
-          }
-          setState(() {});
-          if (_otp.length == 6) _verifyOtp();
-        },
+    return TextField(
+      controller: _otpCtrls[i],
+      focusNode: _otpFocus[i],
+      textAlign: TextAlign.center,
+      keyboardType: TextInputType.number,
+      maxLength: 1,
+      buildCounter: (_, {required currentLength, required isFocused, maxLength}) => null,
+      style: UText.h2,
+      decoration: uInputDecoration().copyWith(
+        contentPadding: const EdgeInsets.symmetric(vertical: USpace.md),
       ),
+      onChanged: (v) {
+        if (v.isNotEmpty && i < 5) {
+          FocusScope.of(context).requestFocus(_otpFocus[i + 1]);
+        }
+        if (v.isEmpty && i > 0) {
+          FocusScope.of(context).requestFocus(_otpFocus[i - 1]);
+        }
+        setState(() {});
+        if (_otp.length == 6) _verifyOtp();
+      },
     );
   }
 
   // ── STEP 3: password baru ──────────────────────────
   Widget _buildStep3() {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Container(
-        width: 64, height: 64,
-        margin: const EdgeInsets.only(bottom: USpace.base),
-        decoration: BoxDecoration(
-          color: UColors.successLight,
-          shape: BoxShape.circle,
-          border: Border.all(color: UColors.success, width: 2),
-        ),
-        child: const Icon(Icons.check_rounded, color: UColors.success, size: 32),
+      const Align(
+        alignment: Alignment.centerLeft,
+        child: UIconTile(Icons.check_rounded,
+            color: UColors.success, size: 56, circle: true),
       ),
-      Text('Verifikasi Berhasil', style: UText.h2),
-      const SizedBox(height: USpace.xs),
-      Text('Sekarang buat password baru untuk akunmu.', style: UText.body),
-      const SizedBox(height: USpace.xl),
-      UField(
+      const SizedBox(height: USpace.base),
+      _heading('Verifikasi berhasil', 'Sekarang buat password baru untuk akunmu.'),
+      UPasswordField(
         controller: _newPwCtrl,
-        label: 'PASSWORD BARU',
+        label: 'Password Baru',
         hint: 'Minimal 6 karakter',
-        obscure: _obscureNew,
-        prefixIcon: Icons.lock_outline_rounded,
-        suffixWidget: GestureDetector(
-          onTap: () => setState(() => _obscureNew = !_obscureNew),
-          child: Icon(
-            _obscureNew ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-            color: UColors.textLight, size: 18,
-          ),
-        ),
       ),
-      const SizedBox(height: USpace.md),
-      UField(
+      const SizedBox(height: USpace.base),
+      UPasswordField(
         controller: _confirmPwCtrl,
-        label: 'KONFIRMASI PASSWORD',
+        label: 'Konfirmasi Password',
         hint: 'Ulangi password baru',
-        obscure: _obscureConfirm,
-        prefixIcon: Icons.lock_outline_rounded,
-        suffixWidget: GestureDetector(
-          onTap: () => setState(() => _obscureConfirm = !_obscureConfirm),
-          child: Icon(
-            _obscureConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-            color: UColors.textLight, size: 18,
-          ),
-        ),
         onSubmitted: (_) => _saving ? null : _savePassword(),
       ),
-      const SizedBox(height: USpace.xl),
-      UButton(
+      const SizedBox(height: USpace.lg),
+      UPrimaryButton(
         label: 'Simpan Password Baru',
         loading: _saving,
         onPressed: _saving ? null : _savePassword,

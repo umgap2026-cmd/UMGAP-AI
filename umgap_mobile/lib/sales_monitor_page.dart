@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'api_service.dart';
+import 'attendance_widgets.dart' show attendanceLabel, attendanceColor;
 import 'u_kit.dart';
 
+// ════════════════════════════════════════════
 //  SALES MONITOR PAGE
 // ════════════════════════════════════════════
 class SalesMonitorPage extends StatefulWidget {
@@ -12,6 +14,7 @@ class SalesMonitorPage extends StatefulWidget {
 
 class _SalesMonitorPageState extends State<SalesMonitorPage> with SingleTickerProviderStateMixin {
   bool loading = true;
+  bool _failed = false; // gagal memuat, beda dari "memang kosong"
   Map<String, dynamic> data = {};
   late TabController _tab;
   String? _filterName;
@@ -25,10 +28,10 @@ class _SalesMonitorPageState extends State<SalesMonitorPage> with SingleTickerPr
     try {
       final result = await ApiService.getSalesMonitor();
       if (!mounted) return;
-      setState(() { data = result; loading = false; });
+      setState(() { data = result; loading = false; _failed = false; });
     } catch (e) {
       if (!mounted) return;
-      setState(() => loading = false);
+      setState(() { loading = false; _failed = true; });
       uSnack(context, e.toString(), isError: true);
     }
   }
@@ -44,142 +47,105 @@ class _SalesMonitorPageState extends State<SalesMonitorPage> with SingleTickerPr
         ? allRows
         : allRows.where((r) => '${r['employee_name']}' == _filterName).toList();
 
-    return Scaffold(
-      backgroundColor: UColors.surface,
-      appBar: PreferredSize(
-        preferredSize: const Size.fromHeight(100),
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(colors: [UColors.primaryDark, UColors.primary, UColors.primaryMid], begin: Alignment.topLeft, end: Alignment.bottomRight),
-          ),
-          child: SafeArea(child: Column(children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Row(children: [
-                IconButton(icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20), onPressed: () => Navigator.pop(context)),
-                const Expanded(child: Text('Monitor Sales', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 18))),
-                IconButton(
-                  icon: Icon(_filterName != null ? Icons.filter_alt_rounded : Icons.filter_alt_outlined,
-                      color: Colors.white, size: 20),
-                  tooltip: 'Filter Karyawan',
-                  onPressed: () async {
-                    final names = allRows.map((r) => '${r['employee_name'] ?? ''}')
-                        .where((n) => n.isNotEmpty).toList();
-                    final picked = await uShowNamePicker(context,
-                        title: 'Filter Monitor Sales', names: names,
-                        allLabel: 'Semua Karyawan');
-                    if (picked != null) {
-                      setState(() => _filterName = picked.isEmpty ? null : picked);
-                    }
-                  },
-                ),
-              ]),
-            ),
-            TabBar(
-              controller: _tab,
-              indicatorColor: Colors.white, indicatorWeight: 3,
-              labelColor: Colors.white, unselectedLabelColor: Colors.white60,
-              labelStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-              tabs: const [Tab(text: 'Ringkasan'), Tab(text: 'Riwayat')],
-            ),
-          ])),
+    const pad = EdgeInsets.fromLTRB(
+        USpace.base, USpace.base, USpace.base, USpace.x2l);
+    const physics = AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics());
+
+    return UAppScaffold(
+      title: 'Monitor Sales',
+      actions: [
+        UHeaderIconBtn(
+          icon: Icons.filter_alt_rounded,
+          badge: _filterName != null ? '1' : null,
+          tooltip: 'Filter Karyawan',
+          onTap: () async {
+            final names = allRows.map((r) => '${r['employee_name'] ?? ''}')
+                .where((n) => n.isNotEmpty).toList();
+            final picked = await uShowNamePicker(context,
+                title: 'Filter Monitor Sales', names: names,
+                allLabel: 'Semua Karyawan');
+            if (picked != null) {
+              setState(() => _filterName = picked.isEmpty ? null : picked);
+            }
+          },
         ),
+      ],
+      headerChild: UTabSwitch(
+        controller: _tab,
+        labels: const ['Ringkasan', 'Riwayat'],
+        icons: const [Icons.insights_rounded, Icons.history_rounded],
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator(color: UColors.primary))
+          ? const USkeletonList()
           : Column(children: [
-        if (_filterName != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            child: Row(children: [
-              Expanded(child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(color: UColors.primary.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(20)),
-                child: Row(children: [
-                  const Icon(Icons.person_rounded, size: 14, color: UColors.primary),
-                  const SizedBox(width: 6),
-                  Expanded(child: Text(_filterName!, style: const TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w700, color: UColors.primary),
-                      overflow: TextOverflow.ellipsis)),
-                  GestureDetector(
-                    onTap: () => setState(() => _filterName = null),
-                    child: const Icon(Icons.close_rounded, size: 16, color: UColors.primary),
+              if (_filterName != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                      USpace.base, USpace.md, USpace.base, 0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: UTonalButton(
+                      label: _filterName!,
+                      icon: Icons.close_rounded,
+                      onTap: () => setState(() => _filterName = null),
+                    ),
                   ),
-                ]),
-              )),
-            ]),
-          ),
-        Expanded(child: TabBarView(controller: _tab, children: [
-        // Ringkasan
-        RefreshIndicator(color: UColors.primary, onRefresh: load,
-          child: summary.isEmpty
-              ? const UEmptyState(icon: Icons.bar_chart_rounded, title: 'Tidak ada data ringkasan')
-              : ListView.builder(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            itemCount: summary.length,
-            itemBuilder: (_, i) {
-              final item = Map<String, dynamic>.from(summary[i]);
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Colors.white, borderRadius: BorderRadius.circular(16),
-                  boxShadow: [BoxShadow(color: UColors.primary.withOpacity(0.07), blurRadius: 14, offset: const Offset(0, 4))],
                 ),
-                child: Row(children: [
-                  Container(width: 40, height: 40,
-                      decoration: BoxDecoration(color: UColors.primary.withOpacity(0.1), shape: BoxShape.circle),
-                      child: Center(child: Text('${item['employee_name']}'.isNotEmpty ? '${item['employee_name']}'[0].toUpperCase() : '?',
-                          style: const TextStyle(color: UColors.primary, fontWeight: FontWeight.w800, fontSize: 16)))),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text('${item['employee_name']}', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: UColors.textDark))),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                    decoration: BoxDecoration(gradient: const LinearGradient(colors: [UColors.primaryDark, UColors.primaryMid]), borderRadius: BorderRadius.circular(12)),
-                    child: Text('${item['total_qty']} pcs', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 13)),
-                  ),
-                ]),
-              );
-            },
-          ),
-        ),
-        // Riwayat
-        RefreshIndicator(color: UColors.primary, onRefresh: load,
-          child: rows.isEmpty
-              ? const UEmptyState(icon: Icons.receipt_long_rounded, title: 'Tidak ada riwayat')
-              : ListView.builder(
-            physics: const BouncingScrollPhysics(),
-            padding: const EdgeInsets.all(16),
-            itemCount: rows.length,
-            itemBuilder: (_, i) {
-              final item = Map<String, dynamic>.from(rows[i]);
-              return Container(
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14),
-                    boxShadow: [BoxShadow(color: UColors.primary.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, 4))]),
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(children: [
-                    Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('${item['employee_name']}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: UColors.textDark)),
-                      const SizedBox(height: 3),
-                      Text('${item['product_name']} × ${item['qty']}', style: const TextStyle(fontSize: 12, color: UColors.textMid)),
-                      if ('${item['note'] ?? ''}'.isNotEmpty)
-                        Text('${item['note']}', style: const TextStyle(fontSize: 11, color: UColors.textLight)),
-                    ])),
-                    UBadge('${item['status']}'),
+              Expanded(child: TabBarView(controller: _tab, children: [
+                // Ringkasan
+                RefreshIndicator(
+                  color: UColors.primary,
+                  onRefresh: load,
+                  child: ListView(physics: physics, padding: pad, children: [
+                    if (_failed && data.isEmpty)
+                      UErrorState(onRetry: load)
+                    else if (summary.isEmpty)
+                      const UEmptyState(icon: Icons.insights_rounded,
+                          title: 'Tidak ada data ringkasan'),
+                    for (final e in summary) _summaryRow(Map<String, dynamic>.from(e)),
                   ]),
                 ),
-              );
-            },
-          ),
-        ),
-      ])),
-      ]),
+                // Riwayat
+                RefreshIndicator(
+                  color: UColors.primary,
+                  onRefresh: load,
+                  child: ListView(physics: physics, padding: pad, children: [
+                    if (_failed && data.isEmpty)
+                      UErrorState(onRetry: load)
+                    else if (rows.isEmpty)
+                      const UEmptyState(icon: Icons.receipt_long_rounded,
+                          title: 'Tidak ada riwayat'),
+                    for (final e in rows) _historyRow(Map<String, dynamic>.from(e)),
+                  ]),
+                ),
+              ])),
+            ]),
+    );
+  }
+
+  Widget _summaryRow(Map<String, dynamic> item) => Padding(
+    padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+    child: UListItem(
+      leading: UAvatar(name: '${item['employee_name']}'),
+      title: '${item['employee_name']}',
+      amount: '${item['total_qty']} pcs',
+      amountColor: UColors.primary,
+      amountNote: 'terjual',
+    ),
+  );
+
+  Widget _historyRow(Map<String, dynamic> item) {
+    final note   = '${item['note'] ?? ''}';
+    final status = '${item['status']}';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: USpace.sm + 2),
+      child: UListItem(
+        leading: UAvatar(name: '${item['employee_name']}'),
+        title: '${item['employee_name']}',
+        subtitle: '${item['product_name']} × ${item['qty']}'
+            '${note.isEmpty ? '' : '\n$note'}',
+        trailing: UBadge(attendanceLabel(status), color: attendanceColor(status)),
+      ),
     );
   }
 }
-
-// ════════════════════════════════════════════

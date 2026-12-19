@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -29,45 +27,6 @@ import 'notification_service.dart';
 import 'profile_page.dart';
 import 'payslip_page.dart';
 import 'finance_kasir_page.dart';
-
-const _cGreen = Color(0xFF00C853);
-const _cOrange = Color(0xFFFF6D00);
-const _cPurple = Color(0xFF7C4DFF);
-const _cTeal = Color(0xFF00BCD4);
-const _cAmber = Color(0xFFFFAB00);
-const _cRed = Color(0xFFE53935);
-const _cBlue = Color(0xFF1565C0);
-
-// Shadow kartu putih (Akses Cepat & Menu Utama) -- persis spec:
-// "box-shadow: 0 8px 24px rgba(15, 42, 82, 0.06)". Lokal ke file ini
-// (bukan UShadow.card global) supaya tidak ikut mengubah halaman lain.
-final List<BoxShadow> _kCardShadow = [
-  BoxShadow(
-    color: const Color(0xFF0F2A52).withOpacity(0.06),
-    blurRadius: 24,
-    offset: const Offset(0, 8),
-  ),
-];
-
-// ── Token lokal RENCANA_UIUX_HOME.md -- radius & shadow kartu hero
-//    (glass) dipusatkan di sini spy ketiga role (admin/owner/karyawan)
-//    kebagian bahasa visual yg sama persis, tanpa angka literal
-//    tersebar di 3 tempat berbeda. Bukan di skala URadius yg ada krn
-//    nilainya memang khusus utk kartu hero, bukan kartu biasa. ──
-const double _kHeroRadius = 20;
-const double _kCardRadius = 16;
-final List<BoxShadow> _kGlassShadow = [
-  BoxShadow(
-    color: UColors.navy.withOpacity(0.24),
-    blurRadius: 28,
-    offset: const Offset(0, 12),
-  ),
-  BoxShadow(
-    color: Colors.black.withOpacity(0.06),
-    blurRadius: 10,
-    offset: const Offset(0, 3),
-  ),
-];
 
 class HomePage extends StatefulWidget {
   final String role;
@@ -109,8 +68,8 @@ class _HomePageState extends State<HomePage>
       ? [
     {
       'title': 'Kasir & Keuangan',
-      'icon': Icons.store_rounded,
-      'color': _cGreen
+      'icon': Icons.storefront_rounded,
+      'color': UColors.green
     },
     {
       'title': 'Absensi',
@@ -120,17 +79,17 @@ class _HomePageState extends State<HomePage>
     {
       'title': 'Payroll',
       'icon': Icons.payments_rounded,
-      'color': _cTeal
+      'color': UColors.aqua
     },
     {
       'title': 'Statistik',
-      'icon': Icons.bar_chart_rounded,
-      'color': _cPurple
+      'icon': Icons.insights_rounded,
+      'color': UColors.violet
     },
     {
       'title': 'Nota',
       'icon': Icons.receipt_long_rounded,
-      'color': _cOrange
+      'color': UColors.orange
     },
     {
       'title': 'Lainnya',
@@ -142,23 +101,23 @@ class _HomePageState extends State<HomePage>
       ? [
     {
       'title': 'Kasir',
-      'icon': Icons.store_rounded,
-      'color': _cGreen
+      'icon': Icons.storefront_rounded,
+      'color': UColors.green
     },
     {
       'title': 'Statistik',
       'icon': Icons.insights_rounded,
-      'color': _cPurple
+      'color': UColors.violet
     },
     {
       'title': 'Harga Beli',
       'icon': Icons.price_change_rounded,
-      'color': _cTeal
+      'color': UColors.aqua
     },
     {
       'title': 'AI Review',
       'icon': Icons.auto_awesome_rounded,
-      'color': _cAmber
+      'color': UColors.gold
     },
     {
       'title': 'Lainnya',
@@ -175,7 +134,7 @@ class _HomePageState extends State<HomePage>
     {
       'title': 'Slip Gaji',
       'icon': Icons.payments_rounded,
-      'color': _cGreen
+      'color': UColors.green
     },
   ];
 
@@ -184,12 +143,12 @@ class _HomePageState extends State<HomePage>
     {
       'title': 'Kelola User',
       'icon': Icons.people_alt_rounded,
-      'color': _cPurple
+      'color': UColors.violet
     },
     {
       'title': 'Pengumuman',
       'icon': Icons.campaign_rounded,
-      'color': _cGreen
+      'color': UColors.green
     },
     {
       'title': 'Absensi',
@@ -199,27 +158,27 @@ class _HomePageState extends State<HomePage>
     {
       'title': 'Persetujuan Absensi',
       'icon': Icons.fact_check_rounded,
-      'color': _cAmber
+      'color': UColors.gold
     },
     {
       'title': 'Kasir & Keuangan',
-      'icon': Icons.store_rounded,
-      'color': _cGreen
+      'icon': Icons.storefront_rounded,
+      'color': UColors.green
     },
     {
       'title': 'Payroll',
       'icon': Icons.payments_rounded,
-      'color': _cTeal
+      'color': UColors.aqua
     },
     {
       'title': 'Statistik',
       'icon': Icons.insights_rounded,
-      'color': _cPurple
+      'color': UColors.violet
     },
     {
       'title': 'Input Poin',
       'icon': Icons.star_rounded,
-      'color': _cAmber
+      'color': UColors.gold
     },
     {
       'title': 'Nota',
@@ -229,55 +188,55 @@ class _HomePageState extends State<HomePage>
     {
       'title': 'Harga Beli',
       'icon': Icons.price_change_rounded,
-      'color': _cOrange
+      'color': UColors.orange
     },
     {
       'title': 'HPP AI',
       'icon': Icons.auto_graph_rounded,
-      'color': _cPurple
+      'color': UColors.violet
     },
     {
       'title': 'Caption AI',
       'icon': Icons.auto_awesome_rounded,
-      'color': _cAmber
+      'color': UColors.gold
     },
     {
       'title': 'Kalender Konten',
       'icon': Icons.event_note_rounded,
-      'color': _cTeal
+      'color': UColors.aqua
     },
   ]
       : isOwner
       ? [
     {
       'title': 'Kasir & Keuangan',
-      'icon': Icons.store_rounded,
-      'color': _cGreen
+      'icon': Icons.storefront_rounded,
+      'color': UColors.green
     },
     {
       'title': 'Statistik',
       'icon': Icons.insights_rounded,
-      'color': _cPurple
+      'color': UColors.violet
     },
     {
       'title': 'Nota',
       'icon': Icons.receipt_long_rounded,
-      'color': _cOrange
+      'color': UColors.orange
     },
     {
       'title': 'Harga Beli',
       'icon': Icons.price_change_rounded,
-      'color': _cTeal
+      'color': UColors.aqua
     },
     {
       'title': 'HPP AI',
       'icon': Icons.auto_graph_rounded,
-      'color': _cPurple
+      'color': UColors.violet
     },
     {
       'title': 'AI Review',
       'icon': Icons.auto_awesome_rounded,
-      'color': _cAmber
+      'color': UColors.gold
     },
     {
       'title': 'Profil',
@@ -294,7 +253,7 @@ class _HomePageState extends State<HomePage>
     {
       'title': 'Slip Gaji',
       'icon': Icons.payments_rounded,
-      'color': _cGreen
+      'color': UColors.green
     },
     {
       'title': 'Profil',
@@ -456,11 +415,9 @@ class _HomePageState extends State<HomePage>
 
       final analysis = (result['analysis'] ?? result['review'] ?? '').toString();
 
-      showModalBottomSheet(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Colors.transparent,
-        builder: (_) => _AiReviewSheet(
+      uShowSheet(
+        context,
+        (_) => _AiReviewSheet(
           analysis: analysis.isEmpty
               ? 'AI belum memberikan hasil analisa.'
               : analysis,
@@ -538,48 +495,40 @@ class _HomePageState extends State<HomePage>
 
   void _logout() => showDialog(
     context: context,
-    builder: (ctx) => AlertDialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(URadius.lg),
-      ),
-      title: Text('Keluar', style: UText.h4),
-      content: Text('Yakin ingin keluar dari UMGAP?', style: UText.body),
+    builder: (ctx) => UDialog(
+      icon: Icons.logout_rounded,
+      iconColor: UColors.danger,
+      title: 'Keluar',
+      message: 'Yakin ingin keluar dari UMGAP?',
       actions: [
-        TextButton(
+        USecondaryButton(
+          label: 'Batal',
+          height: 46,
+          color: UColors.textMid,
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Batal'),
         ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: UColors.primary,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(URadius.sm),
-            ),
-          ),
+        UPrimaryButton(
+          label: 'Keluar',
+          height: 46,
+          color: UColors.danger,
           onPressed: () async {
             Navigator.pop(ctx);
             await ApiService.logout();
-            if (!context.mounted) return;
+            if (!mounted) return;
             Navigator.pushAndRemoveUntil(
               context,
               uRoute(const LoginPage()),
                   (_) => false,
             );
           },
-          child: const Text(
-            'Keluar',
-            style: TextStyle(color: Colors.white),
-          ),
         ),
       ],
     ),
   );
 
-  void _showAllMenus() => showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (_) => _AllMenusSheet(
+  void _showAllMenus() => uShowSheet(
+    context,
+    (_) => _AllMenusSheet(
       menus: _gridMenus,
       onTap: (t) {
         Navigator.pop(context);
@@ -615,8 +564,6 @@ class _HomePageState extends State<HomePage>
     }
     return _rp(n);
   }
-
-  String get _initials => uInitials(widget.name);
 
   String get _greeting {
     final h = _now.hour;
@@ -662,13 +609,6 @@ class _HomePageState extends State<HomePage>
 
   @override
   Widget build(BuildContext context) {
-    SystemChrome.setSystemUIOverlayStyle(
-      const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-      ),
-    );
-
     final summary = Map<String, dynamic>.from(_dashData['summary'] ?? {});
     final poin = _dashData['points_admin'] ?? 0;
     final alreadyAbsen = _todayAttendance != null;
@@ -686,10 +626,6 @@ class _HomePageState extends State<HomePage>
       }
     }();
 
-    // Wash gradient-nya sekarang jadi bagian dari header itu sendiri
-    // (lihat _buildHeader() -- header & Hero Overview digabung 1 blok
-    // gradient yg fade ke UColors.surface di ujung bawahnya), jadi
-    // Scaffold ini kembali polos spt biasa.
     return Scaffold(
       backgroundColor: UColors.surface,
       body: RefreshIndicator(
@@ -717,115 +653,65 @@ class _HomePageState extends State<HomePage>
             ),
             _entrance(
               0.15,
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: USpace.base),
+                    child: USectionHeader(title: 'Akses Cepat'),
+                  ),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    physics: const BouncingScrollPhysics(),
+                    clipBehavior: Clip.none,
+                    padding: const EdgeInsets.fromLTRB(
+                      USpace.base, USpace.md, USpace.base, USpace.xl,
+                    ),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < _shortcutMenus.length; i++) ...[
+                          if (i > 0) const SizedBox(width: USpace.sm + 2),
+                          UShortcutChip(
+                            title: _shortcutMenus[i]['title'] as String,
+                            icon: _shortcutMenus[i]['icon'] as IconData,
+                            color: _shortcutMenus[i]['color'] as Color,
+                            onTap: () => _go(_shortcutMenus[i]['title'] as String),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _entrance(
+              0.3,
               Padding(
                 padding: const EdgeInsets.fromLTRB(
-                  USpace.base,
-                  USpace.lg,
-                  0,
-                  0,
+                  USpace.base, 0, USpace.base, USpace.x2l,
                 ),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.only(
-                        right: USpace.base,
-                        bottom: USpace.md,
-                      ),
-                      child: Text(
-                        'Akses Cepat',
-                        style: UText.label.copyWith(
-                          color: UColors.textMid,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
+                    USectionHeader(
+                      title: 'Menu Utama',
+                      actionLabel: isAdmin || isOwner ? 'Lihat Semua' : null,
+                      onAction: _showAllMenus,
                     ),
-                    SizedBox(
-                      height: 46,
-                      child: ListView.builder(
-                        scrollDirection: Axis.horizontal,
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: _shortcutMenus.length,
-                        itemBuilder: (_, i) {
-                          final m = _shortcutMenus[i];
-                          return _AksesCepatChip(
+                    const SizedBox(height: USpace.md),
+                    UMenuGrid(
+                      children: [
+                        for (final m in isAdmin || isOwner
+                            ? _gridMenus.take(8)
+                            : _gridMenus)
+                          UMenuTile(
                             title: m['title'] as String,
                             icon: m['icon'] as IconData,
                             color: m['color'] as Color,
                             onTap: () => _go(m['title'] as String),
-                          );
-                        },
-                      ),
+                          ),
+                      ],
                     ),
                   ],
-                ),
-              ),
-            ),
-            _entrance(
-              0.3,
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  USpace.base,
-                  USpace.xl,
-                  USpace.base,
-                  USpace.md,
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Menu Utama', style: UText.h4),
-                    if (isAdmin || isOwner)
-                      GestureDetector(
-                        onTap: _showAllMenus,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: USpace.md,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: UColors.primary.withOpacity(0.08),
-                            borderRadius: BorderRadius.circular(URadius.full),
-                          ),
-                          child: Text(
-                            'Lihat Semua',
-                            style: UText.caption.copyWith(
-                              color: UColors.primary,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            _entrance(
-              0.3,
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  USpace.base,
-                  0,
-                  USpace.base,
-                  40,
-                ),
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 4,
-                    crossAxisSpacing: 10,
-                    mainAxisSpacing: 10,
-                    childAspectRatio: 0.85,
-                  ),
-                  itemCount: isAdmin || isOwner
-                      ? (_gridMenus.length > 8 ? 8 : _gridMenus.length)
-                      : _gridMenus.length,
-                  itemBuilder: (_, i) => _GridMenuCard(
-                    title: _gridMenus[i]['title'] as String,
-                    icon: _gridMenus[i]['icon'] as IconData,
-                    color: _gridMenus[i]['color'] as Color,
-                    onTap: () => _go(_gridMenus[i]['title'] as String),
-                  ),
                 ),
               ),
             ),
@@ -862,82 +748,48 @@ class _HomePageState extends State<HomePage>
     required bool alreadyAbsen,
     required String absenTime,
   }) {
-    return UHeader(
-      // Gradient header + Hero Overview digabung 1 blok (bukan 2 kartu
-      // terpisah) supaya fade navy → hampir-putihnya menyatu mulus,
-      // persis spec: linear-gradient(180deg, #0B2246 0%, #153E75 55%,
-      // #F4F7FB 100%).
-      gradient: const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        stops: [0.0, 0.55, 1.0],
-        colors: [Color(0xFF0B2246), Color(0xFF153E75), Color(0xFFF4F7FB)],
-      ),
-      bottomRadius: 28,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: uLightStatusBar,
       child: Stack(
         children: [
-          Positioned(
-            top: -30,
-            right: 20,
-            child: _Orb(130, Colors.white.withOpacity(0.05)),
+          // Gradient navy menutup SELURUH area hero, pudarnya baru mulai di
+          // bawah kartu, supaya teks putih di dalam kaca tidak pernah jatuh
+          // di atas latar terang.
+          const Positioned.fill(
+            bottom: 2,
+            child: DecoratedBox(
+              decoration: BoxDecoration(gradient: UGradients.dashboard),
+            ),
           ),
-          Positioned(
-            top: 160,
-            left: -30,
-            child: _Orb(110, Colors.white.withOpacity(0.04)),
+          const Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 72,
+            child: DecoratedBox(
+              decoration: BoxDecoration(gradient: UGradients.dashboardFade),
+            ),
           ),
-          Padding(
+          SafeArea(
+            bottom: false,
+            child: Padding(
             padding: const EdgeInsets.fromLTRB(
-              USpace.lg,
               USpace.base,
-              USpace.lg,
-              USpace.xl,
+              USpace.base,
+              USpace.base,
+              68,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    GestureDetector(
+                    UPressable(
                       onTap: () {
-                        HapticFeedback.lightImpact();
                         Navigator.push(context, uRoute(const ProfilePage()))
                             .then((_) => _loadAvatar());
                       },
-                      child: Container(
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: const LinearGradient(
-                            colors: [UColors.cyan, UColors.primaryMid],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          boxShadow: UShadow.md(UColors.cyan),
-                        ),
-                        child: ClipOval(
-                          child: _avatarBase64 != null &&
-                              _avatarBase64!.isNotEmpty
-                              ? Image.memory(
-                            base64Decode(_avatarBase64!),
-                            fit: BoxFit.cover,
-                            width: 44,
-                            height: 44,
-                            gaplessPlayback: true,
-                          )
-                              : Center(
-                            child: Text(
-                              _initials,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      child: UAvatar(name: widget.name, base64: _avatarBase64, size: 46),
                     ),
                     const SizedBox(width: USpace.md),
                     Expanded(
@@ -945,36 +797,27 @@ class _HomePageState extends State<HomePage>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            _greeting,
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.55),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
+                          Text(_greeting, style: UText.heroLabel),
                           const SizedBox(height: 2),
                           Text(
                             widget.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                            ),
+                            style: UText.pageTitle.copyWith(fontSize: 17),
                           ),
                         ],
                       ),
                     ),
                     UHeaderIconBtn(
-                      icon: Icons.notifications_outlined,
+                      icon: Icons.notifications_rounded,
+                      tooltip: 'Pengumuman',
                       badge: _notifCount > 0 ? '$_notifCount' : null,
                       onTap: _openNotif,
                     ),
                     const SizedBox(width: USpace.sm),
                     UHeaderIconBtn(
                       icon: Icons.logout_rounded,
+                      tooltip: 'Keluar',
                       onTap: _logout,
                     ),
                   ],
@@ -1001,8 +844,11 @@ class _HomePageState extends State<HomePage>
                             : isOwner
                             ? 'Pemilik'
                             : 'Karyawan',
-                        accentColor:
-                        isAdmin ? UColors.cyan : isOwner ? _cAmber : _cGreen,
+                        accentColor: isAdmin
+                            ? UColors.cyan
+                            : isOwner
+                            ? UColors.onGlassAmber
+                            : UColors.onGlassGreen,
                       ),
                     ],
                   ),
@@ -1038,11 +884,41 @@ class _HomePageState extends State<HomePage>
                           ),
               ],
             ),
+            ),
           ),
         ],
       ),
     );
   }
+}
+
+// Jam berjalan di hero -- sama untuk admin & karyawan.
+class _HeroClock extends StatelessWidget {
+  final String label;
+  final String time;
+
+  const _HeroClock({required this.label, required this.time});
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(label, style: UText.heroLabel),
+      const SizedBox(height: USpace.xs),
+      FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          time,
+          style: GoogleFonts.chakraPetch(
+            textStyle: UText.heroValue,
+            fontSize: 36,
+            fontWeight: FontWeight.w700,
+            letterSpacing: -0.5,
+          ),
+        ),
+      ),
+    ],
+  );
 }
 
 class _OwnerBusinessCard extends StatelessWidget {
@@ -1087,266 +963,163 @@ class _OwnerBusinessCard extends StatelessWidget {
     final health = stats['health_score'] ?? stats['company_score'] ?? 0;
     final quality = stats['quality_score'] ?? stats['attendance_quality'] ?? 0;
 
-    // Glass hero -- frost beneran (blob warna diburamkan BackdropFilter),
-    // satu bahasa visual dgn Admin/Karyawan, aksen amber utk owner.
-    return _GlassHero(
-      accent: _cAmber,
-      child: loading
-                ? const SizedBox(
-              height: 190,
-              child: Center(
-                child: CircularProgressIndicator(color: Colors.white),
+    Widget stat(IconData icon, dynamic value, String label, Color color) =>
+        Expanded(
+          child: UStatTile.glass(
+            icon: icon,
+            value: formatRp(value),
+            label: label,
+            color: color,
+            loading: loading,
+          ),
+        );
+
+    return UGlassHero(
+      accent: UColors.roleOwner,
+      onLight: false,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Owner Business Control', style: UText.heroLabel),
+                    const SizedBox(height: USpace.xs),
+                    Text(
+                      'Kesehatan Perusahaan',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: UText.h3.copyWith(color: Colors.white, fontSize: 19),
+                    ),
+                    const SizedBox(height: USpace.xs),
+                    Text(dateLabel, style: UText.heroCaption),
+                  ],
+                ),
               ),
-            )
-                : Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Owner Business Control',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.58),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.7,
-                            ),
-                          ),
-                          const SizedBox(height: 5),
-                          const Text(
-                            'Kesehatan Perusahaan',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -0.4,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            dateLabel,
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.45),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _cAmber.withOpacity(0.16),
-                        borderRadius: BorderRadius.circular(URadius.md),
-                        border: Border.all(
-                          color: _cAmber.withOpacity(0.26),
-                        ),
-                      ),
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.health_and_safety_rounded,
-                            color: _cAmber,
-                            size: 20,
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            _score(health),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: USpace.lg),
-                // Baris tombol bulat -- meniru pola referensi (saldo besar
-                // + deretan tombol bulat kecil di bawahnya), gantikan kartu
-                // metrik persegi yg lama. Murni info (tanpa onTap) krn tidak
-                // ada 1 halaman spesifik per-metrik utk owner.
-                Row(
-                  children: [
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.trending_up_rounded,
-                        value: formatRp(revenue),
-                        label: 'Omzet',
-                        color: _cGreen,
-                      ),
-                    ),
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.account_balance_wallet_rounded,
-                        value: formatRp(profit),
-                        label: 'Profit',
-                        color: _cAmber,
-                      ),
-                    ),
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.payments_rounded,
-                        value: formatRp(salary),
-                        label: 'Gaji',
-                        color: _cRed,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: USpace.base),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.inventory_2_rounded,
-                        value: formatRp(stock),
-                        label: 'Stok',
-                        color: _cTeal,
-                      ),
-                    ),
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.outbound_rounded,
-                        value: formatRp(debt),
-                        label: 'Hutang',
-                        color: _cOrange,
-                      ),
-                    ),
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.call_received_rounded,
-                        value: formatRp(receivable),
-                        label: 'Piutang',
-                        color: _cBlue,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: USpace.base),
-                Container(
-                  padding: const EdgeInsets.all(USpace.md),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.07),
-                    borderRadius: BorderRadius.circular(URadius.md),
-                    border: Border.all(
-                      color: Colors.white.withOpacity(0.12),
-                    ),
-                  ),
-                  child: Row(
+              const SizedBox(width: USpace.sm),
+              SizedBox(
+                width: 76,
+                child: UGlassCard(
+                  tint: UColors.gold,
+                  padding: const EdgeInsets.symmetric(vertical: USpace.sm),
+                  child: Column(
                     children: [
-                      Container(
-                        width: 38,
-                        height: 38,
-                        decoration: BoxDecoration(
-                          color: _cPurple.withOpacity(0.18),
-                          borderRadius:
-                          BorderRadius.circular(URadius.sm),
-                        ),
-                        child: const Icon(
-                          Icons.verified_rounded,
-                          color: _cPurple,
-                          size: 20,
-                        ),
+                      const Icon(
+                        Icons.health_and_safety_rounded,
+                        color: UColors.onGlassAmber,
+                        size: 20,
                       ),
-                      const SizedBox(width: USpace.md),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'Kualitas Operasional',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 3),
-                            Text(
-                              'Skor absensi & kualitas kerja: ${_score(quality)}',
-                              style: TextStyle(
-                                color: Colors.white.withOpacity(0.48),
-                                fontSize: 11,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: onRefresh,
-                        icon: const Icon(
-                          Icons.refresh_rounded,
-                          color: Colors.white70,
-                        ),
+                      const SizedBox(height: USpace.xs),
+                      loading
+                          ? const USkeleton(width: 40, onGlass: true)
+                          : Text(_score(health), style: UText.heroTitle),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: USpace.lg),
+          // Murni info (tanpa onTap): tidak ada satu halaman spesifik
+          // per-metrik untuk owner.
+          Row(children: [
+            stat(Icons.trending_up_rounded, revenue, 'Omzet', UColors.onGlassGreen),
+            stat(Icons.savings_rounded, profit, 'Profit', UColors.onGlassAmber),
+            stat(Icons.payments_rounded, salary, 'Gaji', UColors.onGlassRed),
+          ]),
+          const SizedBox(height: USpace.base),
+          Row(children: [
+            stat(Icons.inventory_2_rounded, stock, 'Stok', UColors.onGlassBlue),
+            stat(Icons.call_made_rounded, debt, 'Hutang', UColors.onGlassRed),
+            stat(Icons.call_received_rounded, receivable, 'Piutang', UColors.onGlassGreen),
+          ]),
+          const SizedBox(height: USpace.base),
+          UGlassCard(
+            child: Row(
+              children: [
+                const UIconTile(
+                  Icons.verified_rounded,
+                  color: UColors.onGlassPurple,
+                  size: 40,
+                  onGlass: true,
+                ),
+                const SizedBox(width: USpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Kualitas Operasional', style: UText.heroTitle),
+                      const SizedBox(height: 2),
+                      Text(
+                        'Skor absensi & kerja: ${_score(quality)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: UText.heroLabel,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: USpace.base),
-                GestureDetector(
-                  onTap: aiLoading ? null : onAiReview,
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
-                    width: double.infinity,
-                    height: 54,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [_cAmber, _cOrange],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(URadius.md),
-                      boxShadow: [
-                        BoxShadow(
-                          color: _cAmber.withOpacity(0.30),
-                          blurRadius: 20,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: aiLoading
-                          ? const _AiLoadingButton()
-                          : const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.auto_awesome_rounded,
-                            color: Colors.white,
-                            size: 21,
-                          ),
-                          SizedBox(width: 9),
-                          Text(
-                            'Review Perusahaan dengan AI',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                const SizedBox(width: USpace.sm),
+                UHeaderIconBtn(
+                  icon: Icons.refresh_rounded,
+                  tooltip: 'Muat ulang',
+                  loading: loading,
+                  onTap: onRefresh,
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: USpace.base),
+          UPressable(
+            onTap: aiLoading || loading ? null : onAiReview,
+            scale: 0.98,
+            child: Container(
+              width: double.infinity,
+              height: 52,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [UColors.amber, UColors.warning],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(URadius.md),
+                boxShadow: UShadow.lg(UColors.amber),
+              ),
+              child: aiLoading
+                  ? const _AiLoadingButton()
+                  : const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.auto_awesome_rounded,
+                          color: Colors.white,
+                          size: 20,
+                        ),
+                        SizedBox(width: USpace.sm),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'Review Perusahaan dengan AI',
+                              maxLines: 1,
+                              style: UText.heroTitle,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
-
 
 class _AiReviewSheet extends StatelessWidget {
   final String analysis;
@@ -1354,105 +1127,26 @@ class _AiReviewSheet extends StatelessWidget {
   const _AiReviewSheet({required this.analysis});
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.78,
-      decoration: BoxDecoration(
-        color: UColors.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(URadius.x2l),
-        ),
+  Widget build(BuildContext context) => USheet(
+    title: 'AI Review Perusahaan',
+    subtitle: 'Analisa otomatis berdasarkan data owner',
+    icon: Icons.auto_awesome_rounded,
+    iconColor: UColors.amber,
+    heightFactor: 0.78,
+    trailing: UIconAction(
+      Icons.close_rounded,
+      color: UColors.textMid,
+      tooltip: 'Tutup',
+      onTap: () => Navigator.pop(context),
+    ),
+    child: UCard(
+      padding: const EdgeInsets.all(USpace.lg),
+      child: SelectableText(
+        analysis,
+        style: UText.body.copyWith(color: UColors.textDark),
       ),
-      child: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.only(top: USpace.md, bottom: USpace.sm),
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: UColors.textSoft.withOpacity(0.35),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              USpace.lg,
-              USpace.sm,
-              USpace.lg,
-              USpace.base,
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [_cAmber, _cOrange],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
-                    borderRadius: BorderRadius.circular(URadius.md),
-                  ),
-                  child: const Icon(
-                    Icons.auto_awesome_rounded,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(width: USpace.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('AI Review Perusahaan', style: UText.h4),
-                      const SizedBox(height: 2),
-                      Text(
-                        'Analisa otomatis berdasarkan data owner',
-                        style: UText.caption.copyWith(
-                          color: UColors.textMid,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => Navigator.pop(context),
-                  icon: const Icon(Icons.close_rounded),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                USpace.lg,
-                0,
-                USpace.lg,
-                40,
-              ),
-              child: Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(USpace.lg),
-                decoration: BoxDecoration(
-                  color: UColors.card,
-                  borderRadius: BorderRadius.circular(URadius.lg),
-                  boxShadow: UShadow.card,
-                ),
-                child: Text(
-                  analysis,
-                  style: UText.body.copyWith(
-                    height: 1.55,
-                    color: UColors.textDark,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+    ),
+  );
 }
 
 class _AiLoadingButton extends StatefulWidget {
@@ -1522,11 +1216,7 @@ class _AiLoadingButtonState extends State<_AiLoadingButton>
             '$_label $_progress%',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w900,
-            ),
+            style: UText.heroTitle,
           ),
         ),
       ],
@@ -1552,128 +1242,47 @@ class _AdminOverviewCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Glass hero -- frost beneran (blob warna diburamkan BackdropFilter),
-    // satu bahasa visual dgn Owner/Karyawan, aksen cyan utk admin.
-    return _GlassHero(
-      accent: UColors.cyan,
-      padding: EdgeInsets.zero,
+    // Tiap tombol membuka halaman terkait yg sudah ada di routing _go().
+    Widget stat(IconData icon, String key, String label, Color color, String route) =>
+        Expanded(
+          child: UStatTile.glass(
+            icon: icon,
+            value: '${summary[key] ?? 0}',
+            label: label,
+            color: color,
+            loading: loading,
+            onTap: () => onStatTap(route),
+          ),
+        );
+
+    return UGlassHero(
+      accent: UColors.roleAdmin,
+      onLight: false,
       child: Column(
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Expanded(child: _HeroClock(label: "Today's Overview", time: timeStr)),
               Container(
-                padding: const EdgeInsets.fromLTRB(
-                  USpace.lg,
-                  USpace.base,
-                  USpace.lg,
-                  USpace.base,
+                padding: const EdgeInsets.symmetric(horizontal: USpace.md, vertical: 6),
+                decoration: BoxDecoration(
+                  color: UColors.onGlassGreen.withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(URadius.full),
+                  border: Border.all(
+                    color: UColors.onGlassGreen.withValues(alpha: 0.34),
+                  ),
                 ),
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            "Today's Overview",
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.55),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            timeStr,
-                            style: GoogleFonts.chakraPetch(
-                              color: Colors.white,
-                              fontSize: 34,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: -0.5,
-                              fontFeatures: const [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF10B981).withOpacity(0.15),
-                        borderRadius: BorderRadius.circular(URadius.sm),
-                        border: Border.all(
-                            color: const Color(0xFF10B981).withOpacity(0.3)),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          _LivePulseDot(),
-                          SizedBox(width: 5),
-                          Text(
-                            'LIVE',
-                            style: TextStyle(
-                              color: Color(0xFF10B981),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: 1,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  USpace.base, 0, USpace.base, USpace.lg,
-                ),
-                // Baris tombol bulat (bukan tile persegi lagi) -- meniru
-                // pola referensi (saldo besar + deretan tombol bulat kecil
-                // di bawahnya) sekaligus benar2 bisa ditekan: tiap tombol
-                // membuka halaman terkait yg sudah ada di routing _go().
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.people_alt_rounded,
-                        value: '${summary['total_employees'] ?? 0}',
-                        label: 'Karyawan',
-                        color: Colors.white,
-                        loading: loading,
-                        onTap: () => onStatTap('Kelola User'),
-                      ),
-                    ),
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.fingerprint_rounded,
-                        value: '${summary['total_attendance_today'] ?? 0}',
-                        label: 'Hadir',
-                        color: const Color(0xFF6EE7B7),
-                        loading: loading,
-                        onTap: () => onStatTap('Absensi'),
-                      ),
-                    ),
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.pending_actions_rounded,
-                        value: '${summary['total_pending'] ?? 0}',
-                        label: 'Pending',
-                        color: const Color(0xFFFCD34D),
-                        loading: loading,
-                        onTap: () => onStatTap('Persetujuan Absensi'),
-                      ),
-                    ),
-                    Expanded(
-                      child: _CircleStatButton(
-                        icon: Icons.inventory_2_rounded,
-                        value: '${summary['total_products'] ?? 0}',
-                        label: 'Produk',
-                        color: const Color(0xFFC4B5FD),
-                        loading: loading,
-                        onTap: () => onStatTap('Produk Global'),
+                    const _LivePulseDot(),
+                    const SizedBox(width: USpace.xs + 2),
+                    Text(
+                      'LIVE',
+                      style: UText.label.copyWith(
+                        color: UColors.onGlassGreen,
+                        letterSpacing: 1,
                       ),
                     ),
                   ],
@@ -1681,6 +1290,21 @@ class _AdminOverviewCard extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: USpace.lg),
+          Row(
+            children: [
+              stat(Icons.people_alt_rounded, 'total_employees', 'Karyawan',
+                  Colors.white, 'Kelola User'),
+              stat(Icons.fingerprint_rounded, 'total_attendance_today', 'Hadir',
+                  UColors.onGlassGreen, 'Absensi'),
+              stat(Icons.pending_actions_rounded, 'total_pending', 'Pending',
+                  UColors.onGlassAmber, 'Persetujuan Absensi'),
+              stat(Icons.inventory_2_rounded, 'total_products', 'Produk',
+                  UColors.onGlassPurple, 'Produk Global'),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -1711,11 +1335,11 @@ class _LivePulseDotState extends State<_LivePulseDot>
         width: 7,
         height: 7,
         decoration: BoxDecoration(
-          color: const Color(0xFF10B981),
+          color: UColors.onGlassGreen,
           shape: BoxShape.circle,
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFF10B981).withOpacity(0.25 + t * 0.45),
+              color: UColors.onGlassGreen.withValues(alpha: 0.25 + t * 0.45),
               blurRadius: 4 + t * 8,
               spreadRadius: t * 2,
             ),
@@ -1774,416 +1398,154 @@ class _UserOverviewCardState extends State<_UserOverviewCard>
 
   @override
   Widget build(BuildContext context) {
-    // Glass hero -- frost beneran (blob warna diburamkan BackdropFilter),
-    // satu bahasa visual dgn Admin/Owner, aksen hijau utk karyawan.
-    return _GlassHero(
-      accent: _cGreen,
+    return UGlassHero(
+      accent: UColors.roleEmployee,
+      onLight: false,
       child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.alreadyAbsen
-                                ? 'Jam Masuk'
-                                : 'Clock In Time',
-                            style: TextStyle(
-                              color: Colors.white.withOpacity(0.55),
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            widget.timeStr,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 34,
-                              fontWeight: FontWeight.w900,
-                              letterSpacing: -1,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    // Badge Poin jadi tombol bulat -- selaras dgn motif
-                    // baru di kartu Admin/Owner (meniru pola referensi).
-                    _CircleStatButton(
-                      icon: Icons.star_rounded,
-                      value: '${widget.poin}',
-                      label: 'Poin',
-                      color: _cAmber,
-                      loading: widget.loading,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: USpace.base),
-                Container(
-                  height: 1,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        Colors.white.withOpacity(0),
-                        Colors.white.withOpacity(0.10),
-                        Colors.white.withOpacity(0),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: USpace.base),
-                if (widget.alreadyAbsen) ...[
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: _HeroClock(label: 'Jam Sekarang', time: widget.timeStr)),
+              UStatTile.glass(
+                icon: Icons.star_rounded,
+                value: '${widget.poin}',
+                label: 'Poin',
+                color: UColors.onGlassAmber,
+                loading: widget.loading,
+              ),
+            ],
+          ),
+          const UGlassDivider(),
+          if (widget.alreadyAbsen) ...[
+            UGlassCard(
+              tint: UColors.onGlassGreen,
+              child: Row(
+                children: [
                   Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: USpace.base,
-                      vertical: 13,
+                    width: 42,
+                    height: 42,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: UColors.onGlassGreen,
+                      shape: BoxShape.circle,
                     ),
-                    decoration: BoxDecoration(
-                      color: UColors.success.withOpacity(0.10),
-                      borderRadius: BorderRadius.circular(URadius.md),
-                      border: Border.all(
-                        color: UColors.success.withOpacity(0.25),
-                        width: 1.2,
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          decoration: BoxDecoration(
-                            color: UColors.success.withOpacity(0.18),
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.check_rounded,
-                            color: UColors.success,
-                            size: 20,
-                          ),
-                        ),
-                        const SizedBox(width: USpace.md),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text(
-                                'Sudah Absen Hari Ini',
-                                style: TextStyle(
-                                  color: UColors.success,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              if (widget.absenTime.isNotEmpty) ...[
-                                const SizedBox(height: 2),
-                                Text(
-                                  'Tercatat masuk pukul ${widget.absenTime}',
-                                  style: TextStyle(
-                                    color:
-                                    UColors.success.withOpacity(0.70),
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                        const Icon(
-                          Icons.verified_rounded,
-                          color: UColors.success,
-                          size: 22,
-                        ),
-                      ],
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: UColors.navy,
+                      size: 24,
                     ),
                   ),
-                  const SizedBox(height: USpace.sm),
-                  GestureDetector(
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      widget.onAbsen();
-                    },
-                    child: Container(
-                      width: double.infinity,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.07),
-                        borderRadius: BorderRadius.circular(URadius.sm),
-                        border: Border.all(
-                          color: Colors.white.withOpacity(0.13),
+                  const SizedBox(width: USpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Sudah Absen Hari Ini',
+                          style: UText.heroTitle.copyWith(fontSize: 15),
                         ),
-                      ),
-                      child: const Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.history_rounded,
-                            color: Colors.white70,
-                            size: 18,
-                          ),
-                          SizedBox(width: 8),
+                        if (widget.absenTime.isNotEmpty) ...[
+                          const SizedBox(height: 2),
                           Text(
-                            'Lihat Riwayat Absensi',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                            'Tercatat masuk pukul ${widget.absenTime}',
+                            style: UText.heroLabel.copyWith(
+                              color: UColors.onGlassGreen,
                             ),
                           ),
                         ],
-                      ),
+                      ],
                     ),
                   ),
-                ] else ...[
-                  AnimatedBuilder(
-                    animation: _pulse,
-                    builder: (_, child) =>
-                        Transform.scale(scale: _pulse.value, child: child),
-                    child: GestureDetector(
-                      onTap: () {
-                        HapticFeedback.mediumImpact();
-                        widget.onAbsen();
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        height: 52,
-                        decoration: BoxDecoration(
-                          // Aksen karyawan = hijau (beda dari admin=cyan,
-                          // owner=amber) -- dulu ikut cyan-nya admin.
-                          gradient: LinearGradient(
-                            colors: [UColors.success, _cGreen],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          borderRadius: BorderRadius.circular(URadius.md),
-                          boxShadow: UShadow.lg(UColors.success),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(
-                              Icons.fingerprint_rounded,
-                              color: Colors.white,
-                              size: 22,
-                            ),
-                            SizedBox(width: 10),
-                            Text(
-                              'Absen Sekarang',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.3,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: USpace.sm),
-                  Center(
-                    child: Text(
-                      'Belum absen hari ini — tap untuk mulai',
-                      style: TextStyle(
-                        color: Colors.white.withOpacity(0.30),
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
+                ],
+              ),
+            ),
+            const SizedBox(height: USpace.sm + 2),
+            UGlassCard(
+              onTap: widget.onAbsen,
+              child: const Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.history_rounded, color: Colors.white, size: 18),
+                  SizedBox(width: USpace.sm),
+                  Flexible(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Lihat Riwayat Absensi',
+                        maxLines: 1,
+                        style: UText.heroTitle,
                       ),
                     ),
                   ),
                 ],
-              ],
-            ),
-    );
-  }
-}
-
-class _GridMenuCard extends StatefulWidget {
-  final String title;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _GridMenuCard({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  State<_GridMenuCard> createState() => _GridMenuCardState();
-}
-
-class _GridMenuCardState extends State<_GridMenuCard>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _c;
-  late Animation<double> _s;
-
-  @override
-  void initState() {
-    super.initState();
-    _c = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 80),
-      reverseDuration: const Duration(milliseconds: 160),
-    );
-    _s = Tween<double>(begin: 1.0, end: 0.93).animate(
-      CurvedAnimation(parent: _c, curve: Curves.easeInOut),
-    );
-  }
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _c.forward(),
-      onTapUp: (_) {
-        _c.reverse();
-        HapticFeedback.lightImpact();
-        widget.onTap();
-      },
-      onTapCancel: () => _c.reverse(),
-      child: ScaleTransition(
-        scale: _s,
-        child: Container(
-          decoration: BoxDecoration(
-            color: UColors.card,
-            borderRadius: BorderRadius.circular(_kCardRadius),
-            boxShadow: _kCardShadow,
-          ),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: widget.color.withOpacity(0.22),
-                  borderRadius: BorderRadius.circular(URadius.md),
-                ),
-                child: Icon(
-                  widget.icon,
-                  color: widget.color,
-                  size: 24,
-                ),
               ),
-              const SizedBox(height: USpace.sm),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                child: Text(
-                  widget.title,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: UText.caption.copyWith(
-                    color: UColors.textDark,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 10,
-                    height: 1.3,
+            ),
+          ] else ...[
+            AnimatedBuilder(
+              animation: _pulse,
+              builder: (_, child) =>
+                  Transform.scale(scale: _pulse.value, child: child),
+              child: UPressable(
+                haptic: false,
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  widget.onAbsen();
+                },
+                child: Container(
+                  width: double.infinity,
+                  height: 60,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        UColors.success,
+                        Color.lerp(UColors.success, UColors.green, 0.55)!,
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    borderRadius: BorderRadius.circular(URadius.lg),
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.35)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: UColors.green.withValues(alpha: 0.35),
+                        blurRadius: 22,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.fingerprint_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                      SizedBox(width: USpace.sm + 2),
+                      Text(
+                        'Absen Sekarang',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-// ── Chip "Akses Cepat" -- pola press-scale sama dgn _GridMenuCard
-//    (Area 3 RENCANA_UIUX_HOME.md: umpan-balik tekan spy selaras dgn
-//    kartu grid). ──
-class _AksesCepatChip extends StatefulWidget {
-  final String title;
-  final IconData icon;
-  final Color color;
-  final VoidCallback onTap;
-
-  const _AksesCepatChip({
-    required this.title,
-    required this.icon,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  State<_AksesCepatChip> createState() => _AksesCepatChipState();
-}
-
-class _AksesCepatChipState extends State<_AksesCepatChip>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 80),
-    reverseDuration: const Duration(milliseconds: 160),
-  );
-  late final Animation<double> _s = Tween<double>(begin: 1.0, end: 0.94)
-      .animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
-
-  @override
-  void dispose() { _c.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTapDown: (_) => _c.forward(),
-      onTapUp: (_) {
-        _c.reverse();
-        HapticFeedback.lightImpact();
-        widget.onTap();
-      },
-      onTapCancel: () => _c.reverse(),
-      child: ScaleTransition(
-        scale: _s,
-        child: Container(
-          margin: const EdgeInsets.only(right: USpace.sm),
-          padding: const EdgeInsets.symmetric(horizontal: USpace.md),
-          decoration: BoxDecoration(
-            color: UColors.card,
-            borderRadius: BorderRadius.circular(_kCardRadius),
-            boxShadow: _kCardShadow,
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 28,
-                height: 28,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: widget.color.withOpacity(0.22),
-                  borderRadius: BorderRadius.circular(URadius.sm),
-                ),
-                child: Icon(widget.icon, color: widget.color, size: 16),
+            ),
+            const SizedBox(height: USpace.md),
+            const Center(
+              child: Text(
+                'Belum absen hari ini — tap untuk mulai',
+                style: UText.heroLabel,
               ),
-              const SizedBox(width: 8),
-              Text(
-                widget.title,
-                style: const TextStyle(
-                  color: UColors.textDark,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -2199,331 +1561,20 @@ class _AllMenusSheet extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.72,
-      decoration: BoxDecoration(
-        color: UColors.surface,
-        borderRadius: BorderRadius.vertical(
-          top: Radius.circular(URadius.x2l),
-        ),
-      ),
-      child: Column(
-        children: [
-          Container(
-            margin: const EdgeInsets.only(
-              top: USpace.md,
-              bottom: USpace.sm,
-            ),
-            width: 36,
-            height: 4,
-            decoration: BoxDecoration(
-              color: UColors.textSoft.withOpacity(0.35),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
-              USpace.lg,
-              USpace.sm,
-              USpace.lg,
-              USpace.base,
-            ),
-            child: Row(
-              children: [
-                Text('Semua Menu', style: UText.h3),
-              ],
-            ),
-          ),
-          Expanded(
-            child: GridView.builder(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(
-                USpace.base,
-                0,
-                USpace.base,
-                40,
-              ),
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 4,
-                crossAxisSpacing: 10,
-                mainAxisSpacing: 10,
-                childAspectRatio: 0.85,
-              ),
-              itemCount: menus.length,
-              itemBuilder: (_, i) => _GridMenuCard(
-                title: menus[i]['title'] as String,
-                icon: menus[i]['icon'] as IconData,
-                color: menus[i]['color'] as Color,
-                onTap: () => onTap(menus[i]['title'] as String),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-// ── Tombol/badge bulat (icon di lingkaran + value + label) -- meniru
-//    pola referensi (saldo besar + baris tombol bulat kecil di bawahnya).
-//    Dipakai di ketiga kartu hero, gantikan tile persegi yg lama.
-//    `onTap` null = murni informasi (tanpa animasi tekan, dipakai owner
-//    krn tidak ada 1 halaman spesifik per-metrik); `onTap` terisi =
-//    benar2 dpt ditekan (scale + haptic), dipakai admin ke rute yg sudah
-//    ada di _go(). Bungkus dgn `Expanded` di caller kalau dipakai rata
-//    dlm Row (Admin/Owner); pakai langsung kalau cuma badge tunggal
-//    berukuran tetap (Poin karyawan).
-class _CircleStatButton extends StatefulWidget {
-  final IconData icon;
-  final String value;
-  final String label;
-  final Color color;
-  final bool loading;
-  final VoidCallback? onTap;
-
-  const _CircleStatButton({
-    required this.icon,
-    required this.value,
-    required this.label,
-    required this.color,
-    this.loading = false,
-    this.onTap,
-  });
-
-  @override
-  State<_CircleStatButton> createState() => _CircleStatButtonState();
-}
-
-class _CircleStatButtonState extends State<_CircleStatButton>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 80),
-    reverseDuration: const Duration(milliseconds: 160),
-  );
-  late final Animation<double> _s = Tween<double>(begin: 1.0, end: 0.90)
-      .animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut));
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final content = Column(
-      mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => USheet(
+    title: 'Semua Menu',
+    heightFactor: 0.72,
+    padding: const EdgeInsets.fromLTRB(USpace.base, USpace.xs, USpace.base, USpace.xl),
+    child: UMenuGrid(
       children: [
-        ScaleTransition(
-          scale: _s,
-          child: Container(
-            width: 50,
-            height: 50,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: widget.color.withOpacity(0.20),
-              border: Border.all(
-                color: widget.color.withOpacity(0.35),
-                width: 1.2,
-              ),
-            ),
-            child: Icon(widget.icon, color: widget.color, size: 20),
+        for (final m in menus)
+          UMenuTile(
+            title: m['title'] as String,
+            icon: m['icon'] as IconData,
+            color: m['color'] as Color,
+            onTap: () => onTap(m['title'] as String),
           ),
-        ),
-        const SizedBox(height: 7),
-        widget.loading
-            ? const _ShimmerBox(width: 32, height: 12)
-            : Text(
-                widget.value,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-        const SizedBox(height: 2),
-        Text(
-          widget.label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            color: Colors.white.withOpacity(0.55),
-            fontSize: 9.5,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
       ],
-    );
-
-    if (widget.onTap == null) return content;
-
-    return GestureDetector(
-      onTapDown: (_) => _c.forward(),
-      onTapUp: (_) {
-        _c.reverse();
-        HapticFeedback.lightImpact();
-        widget.onTap!();
-      },
-      onTapCancel: () => _c.reverse(),
-      child: content,
-    );
-  }
-}
-
-// ── Shimmer -- dipakai skeleton hero Admin & Karyawan saat data belum
-//    masuk (_dashLoading), spy tidak menampilkan angka 0 yg menyesatkan
-//    seolah beneran nol karyawan/hadir/dll. ──
-class _ShimmerBox extends StatefulWidget {
-  final double width;
-  final double height;
-  const _ShimmerBox({
-    required this.width,
-    required this.height,
-  });
-  @override
-  State<_ShimmerBox> createState() => _ShimmerBoxState();
-}
-
-class _ShimmerBoxState extends State<_ShimmerBox>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this, duration: const Duration(milliseconds: 1100),
-  )..repeat(reverse: true);
-
-  @override
-  void dispose() { _c.dispose(); super.dispose(); }
-
-  @override
-  Widget build(BuildContext context) => AnimatedBuilder(
-    animation: _c,
-    builder: (_, __) => Container(
-      width: widget.width,
-      height: widget.height,
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.08 + _c.value * 0.08),
-        borderRadius: BorderRadius.circular(6),
-      ),
     ),
   );
-}
-
-
-class _Orb extends StatelessWidget {
-  final double size;
-  final Color color;
-
-  const _Orb(this.size, this.color);
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: color,
-    ),
-  );
-}
-
-// ── Blob warna di balik BackdropFilter -- bahan "frost" hero card.
-//    Lingkaran solid biasa; blur besar dari BackdropFilter (di _GlassHero)
-//    yang mengubahnya jadi cahaya lembut menyebar, bukan lingkaran tajam.
-class _Blob extends StatelessWidget {
-  final double size;
-  final Color color;
-
-  const _Blob(this.size, this.color);
-
-  @override
-  Widget build(BuildContext context) => Container(
-    width: size,
-    height: size,
-    decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-  );
-}
-
-// ── _GlassHero — kaca frosted yang benar ────────────────────────────
-// Urutan lapisan itu kuncinya:
-//   1) blob warna terang  -> dilukis PALING BELAKANG
-//   2) BackdropFilter      -> menutup seluruh kartu, memburamkan blob (frost)
-//   3) isi + fill transparan + border tipis -> PALING DEPAN (tetap tajam)
-// Dipakai oleh ketiga hero card (Admin/Owner/Karyawan) supaya satu bahasa
-// visual, dengan warna aksen berbeda per role.
-class _GlassHero extends StatelessWidget {
-  final Widget child;
-  final Color accent; // aksen per role: admin=cyan, owner=amber, karyawan=hijau
-  final EdgeInsets padding;
-
-  const _GlassHero({
-    required this.child,
-    required this.accent,
-    this.padding = const EdgeInsets.all(USpace.lg),
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      // Shadow HARUS di luar ClipRRect, kalau tidak akan ikut terpotong.
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(_kHeroRadius),
-        boxShadow: _kGlassShadow,
-      ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(_kHeroRadius),
-        child: Stack(
-          children: [
-            // (1) Blob warna terang di belakang -- ini yang bikin frost terlihat.
-            Positioned(
-              top: -34,
-              left: -24,
-              child: _Blob(170, accent.withOpacity(0.55)),
-            ),
-            Positioned(
-              top: 20,
-              right: -40,
-              child: _Blob(150, const Color(0xFF8B5CF6).withOpacity(0.42)), // violet
-            ),
-            Positioned(
-              bottom: -50,
-              left: 40,
-              child: _Blob(160, const Color(0xFF3B82F6).withOpacity(0.42)), // blue
-            ),
-
-            // (2) Frost menutup seluruh kartu (memburamkan blob di belakangnya).
-            Positioned.fill(
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 26, sigmaY: 26),
-                child: const SizedBox.expand(),
-              ),
-            ),
-
-            // (3) Isi: fill sangat transparan (bukan navy pekat) + border tipis.
-            Container(
-              padding: padding,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withOpacity(0.16),
-                    Colors.white.withOpacity(0.05),
-                  ],
-                ),
-                border: Border.all(
-                  color: Colors.white.withOpacity(0.30),
-                  width: 1.2,
-                ),
-              ),
-              child: child,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
