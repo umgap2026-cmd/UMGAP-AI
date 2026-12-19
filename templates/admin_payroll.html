@@ -1,947 +1,126 @@
-{% extends "base.html" %} {% block topbar %}{% endblock %} {% block content %}
-<style>
-  :root {
-    --bg: #f6f8fc;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --shadow-out: 0 18px 35px rgba(20, 35, 65, 0.1);
-    --shadow-in:
-      inset 10px 10px 18px rgba(25, 45, 80, 0.12),
-      inset -10px -10px 18px rgba(255, 255, 255, 0.9);
-    --soft-in:
-      inset 6px 6px 12px rgba(25, 45, 80, 0.1),
-      inset -6px -6px 12px rgba(255, 255, 255, 0.92);
-    --radius: 22px;
-    --pill: 999px;
-    --blue: #2563eb;
-    --nav-h: 92px;
-  }
-
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-  }
-
-  body {
-    margin: 0;
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
-    background: var(--bg);
-  }
-
-  /* ── screen / wrap ── */
-  .screen {
-    min-height: 100svh;
-    display: flex;
-    justify-content: center;
-    padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
-  }
-  .wrap {
-    width: 100%;
-    max-width: min(100%, 480px);
-  }
-  @media (min-width: 600px) {
-    .wrap {
-      max-width: 720px;
-    }
-  }
-  @media (min-width: 901px) {
-    .wrap {
-      max-width: 1100px;
-    }
-  }
-
-  /* ── header card ── */
-  .head-card {
-    background: #fff;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-out);
-    padding: 12px;
-  }
-  .head-top {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .logo {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    background: #fff;
-    box-shadow: 0 10px 18px rgba(20, 35, 65, 0.12);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-    flex: 0 0 auto;
-  }
-  .logo img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-  }
-  .hdr-right {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-left: auto;
-  }
-  .userpill {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: #f2f5fb;
-    border-radius: var(--pill);
-    padding: 7px 12px;
-    box-shadow: var(--soft-in);
-    white-space: nowrap;
-  }
-  @media (max-width: 380px) {
-    .userpill {
-      display: none;
-    }
-  }
-  .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: #16a34a;
-    flex: 0 0 auto;
-  }
-  .uname {
-    font-size: 13px;
-    color: #506381;
-    font-weight: 800;
-  }
-  .action-btn {
-    position: relative;
-    width: 38px;
-    height: 38px;
-    flex: 0 0 38px;
-    border-radius: 14px;
-    background: #f3f6fc;
-    box-shadow:
-      0 10px 20px rgba(30, 60, 90, 0.16),
-      inset 4px 4px 10px rgba(255, 255, 255, 0.9),
-      inset -4px -4px 10px rgba(30, 60, 90, 0.07);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    border: none;
-    text-decoration: none;
-  }
-  .action-btn svg {
-    width: 20px;
-    height: 20px;
-    stroke: #7b93c7;
-    stroke-width: 2.2;
-    fill: none;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-  }
-  .notif-badge {
-    position: absolute;
-    top: -5px;
-    right: -5px;
-    background: #ffd84d;
-    color: #1f2937;
-    font-size: 10px;
-    font-weight: 900;
-    padding: 2px 6px;
-    border-radius: 999px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
-  }
-  .rgb {
-    height: 3px;
-    border-radius: 999px;
-    margin-top: 10px;
-    background: linear-gradient(
-      90deg,
-      #f00 0%,
-      #ff7a00 18%,
-      #ffd500 36%,
-      #00c853 58%,
-      #00b0ff 78%,
-      #8a2be2 100%
-    );
-  }
-
-  /* ── generic card ── */
-  .main-card {
-    margin-top: 14px;
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-out);
-    padding: 16px 14px 18px;
-  }
-  .inner {
-    border-radius: 20px;
-    background: #f3f5f9;
-    box-shadow: var(--shadow-in);
-    padding: 18px 14px 16px;
-  }
-  .title {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 1000;
-    color: #2a3b58;
-    letter-spacing: 0.2px;
-  }
-  .desc {
-    margin: 6px 0 0;
-    color: var(--muted);
-    font-size: 13px;
-    line-height: 1.4;
-  }
-  .divider {
-    height: 1px;
-    background: rgba(125, 138, 166, 0.18);
-    border-radius: 999px;
-    margin: 14px 0;
-  }
-
-  /* ── form ── */
-  label {
-    display: block;
-    margin: 10px 0 6px;
-    font-size: 12px;
-    color: var(--muted);
-    font-weight: 800;
-  }
-  input[type="date"] {
-    width: 100%;
-    border: none;
-    outline: none;
-    border-radius: 14px;
-    background: #f2f5fb;
-    box-shadow: var(--soft-in);
-    padding: 13px 14px;
-    font-size: 15px;
-    color: var(--text);
-    -webkit-appearance: none;
-    appearance: none;
-  }
-  .btn-primary {
-    display: block;
-    width: 100%;
-    height: 50px;
-    border: none;
-    border-radius: 14px;
-    cursor: pointer;
-    font-weight: 900;
-    font-size: 15px;
-    background: linear-gradient(180deg, var(--blue) 0%, #1d4ed8 100%);
-    color: #fff;
-    box-shadow: 0 10px 20px rgba(41, 83, 126, 0.22);
-    margin-top: 10px;
-  }
-
-  .week-nav {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
-  }
-  .week-nav-btn {
-    flex: 0 0 auto;
-    border: none;
-    border-radius: 12px;
-    background: #f2f5fb;
-    box-shadow: var(--soft-in);
-    color: var(--blue);
-    font-weight: 900;
-    font-size: 13px;
-    padding: 0 14px;
-    cursor: pointer;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .week-label {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background: #f2f5fb;
-    box-shadow: var(--soft-in);
-    border-radius: 12px;
-    font-size: 12.5px;
-    font-weight: 800;
-    color: var(--text);
-    padding: 0 8px;
-    text-align: center;
-  }
-
-  /* ── stat pills: 2-col on mobile, 4-col on tablet+ ── */
-  .stat-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-top: 14px;
-  }
-  @media (min-width: 600px) {
-    .stat-row {
-      grid-template-columns: repeat(4, 1fr);
-    }
-  }
-
-  .stat-pill {
-    background: #f2f5fb;
-    border-radius: 18px;
-    box-shadow: var(--soft-in);
-    padding: 14px 10px;
-    text-align: center;
-  }
-  /* Total Dibayar spans both columns on mobile */
-  .stat-pill.wide {
-    grid-column: span 2;
-  }
-  @media (min-width: 600px) {
-    .stat-pill.wide {
-      grid-column: span 1;
-    }
-  }
-
-  .s-num {
-    font-size: 17px;
-    font-weight: 1000;
-    color: var(--text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .s-lbl {
-    font-size: 11px;
-    color: var(--muted);
-    font-weight: 800;
-    margin-top: 3px;
-  }
-  .stat-pill.green .s-num {
-    color: #15803d;
-    font-size: 14px;
-  }
-  .stat-pill.blue .s-num {
-    color: #1e40af;
-  }
-  /* on tablet+ allow larger text for total */
-  @media (min-width: 600px) {
-    .stat-pill.green .s-num {
-      font-size: 15px;
-    }
-  }
-
-  /* ── two-column layout ── */
-  .grid2 {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 14px;
-    margin-top: 14px;
-  }
-  @media (min-width: 901px) {
-    .grid2 {
-      grid-template-columns: 260px 1fr;
-      align-items: start;
-    }
-  }
-
-  .mini {
-    font-size: 12px;
-    color: var(--muted);
-  }
-  .fill {
-    fill: currentColor;
-  }
-
-  /* ── payroll item: expandable per-karyawan (ganti mobile-card/desktop-table split) ── */
-  .plist {
-    display: grid;
-    gap: 10px;
-    margin-top: 4px;
-  }
-  .pitem {
-    background: #fff;
-    border-radius: 18px;
-    box-shadow: var(--shadow-out);
-    overflow: hidden;
-  }
-  .pitem-summary {
-    padding: 14px;
-    cursor: pointer;
-    list-style: none;
-  }
-  .pitem-summary::-webkit-details-marker { display: none; }
-  .pitem-top {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .pinfo { min-width: 0; flex: 1; }
-  .pname {
-    margin: 0;
-    font-weight: 1000;
-    font-size: 15px;
-    color: var(--text);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pdaily { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
-  .ppaid-wrap { flex: 0 0 auto; text-align: right; }
-  .ppaid {
-    font-size: 15px;
-    font-weight: 1000;
-    color: #15803d;
-    word-break: break-word;
-    white-space: normal;
-    line-height: 1.3;
-  }
-  .padj-hint { font-size: 10.5px; color: var(--blue); font-weight: 800; margin-top: 2px; }
-  .pstats {
-    margin-top: 10px;
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-  .pstat {
-    background: #f2f5fb;
-    border-radius: 10px;
-    box-shadow: var(--soft-in);
-    padding: 6px 10px;
-    font-size: 12px;
-    color: var(--muted);
-    font-weight: 800;
-  }
-  .pstat b { color: var(--text); }
-  .pstat.hadir b { color: #15803d; }
-  .pstat.sakit b { color: #d97706; }
-  .pstat.cuti b { color: #2563eb; }
-  .pstat.absen b { color: #dc2626; }
-
-  .pdet-body {
-    padding: 4px 14px 16px;
-    border-top: 1px solid rgba(125, 138, 166, 0.14);
-  }
-  .pdet-section-title {
-    font-size: 12px;
-    font-weight: 900;
-    color: #2a3b58;
-    margin: 14px 0 8px;
-  }
-  .pdet-tbl-wrap { overflow-x: auto; border-radius: 12px; box-shadow: var(--soft-in); }
-  .pdet-tbl { width: 100%; border-collapse: collapse; min-width: 460px; background: #f9fafc; }
-  .pdet-tbl th, .pdet-tbl td { padding: 8px 10px; font-size: 12px; text-align: left; border-bottom: 1px solid rgba(125,138,166,0.12); }
-  .pdet-tbl th { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 900; }
-  .pdet-tbl td.halfday-cell { text-align: center; }
-  .halfday-form { display: inline-flex; align-items: center; justify-content: center; }
-  .halfday-form input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--blue); cursor: pointer; margin: 0; }
-
-  .padj-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: #f2f5fb;
-    border-radius: 10px;
-    padding: 8px 10px;
-    margin-bottom: 6px;
-    font-size: 12px;
-  }
-  .padj-row .padj-info { flex: 1; min-width: 0; color: var(--text); font-weight: 700; }
-  .padj-row .padj-note { display: block; font-weight: 500; color: var(--muted); font-size: 11px; }
-  .padj-row .padj-amt { font-weight: 900; white-space: nowrap; }
-  .padj-amt.pos { color: #15803d; }
-  .padj-amt.neg { color: #dc2626; }
-  .padj-del {
-    border: none;
-    background: rgba(220,38,38,0.1);
-    color: #dc2626;
-    width: 24px;
-    height: 24px;
-    border-radius: 8px;
-    cursor: pointer;
-    font-weight: 900;
-    font-size: 12px;
-    flex: 0 0 auto;
-  }
-
-  .add-toggle {
-    cursor: pointer;
-    list-style: none;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 9px 10px;
-    background: #eef2ff;
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 900;
-    color: var(--blue);
-    margin-top: 6px;
-  }
-  .add-toggle::-webkit-details-marker { display: none; }
-  .add-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .add-form input[type="text"],
-  .add-form input[type="number"],
-  .add-form input[type="date"] {
-    width: 100%;
-    border: none;
-    outline: none;
-    border-radius: 10px;
-    background: #f2f5fb;
-    box-shadow: var(--soft-in);
-    padding: 10px 12px;
-    font-size: 13px;
-    color: var(--text);
-    font-family: inherit;
-  }
-  .kind-toggle { display: flex; gap: 8px; }
-  .kind-toggle input { display: none; }
-  .kind-toggle label {
-    flex: 1;
-    text-align: center;
-    padding: 9px 8px;
-    border-radius: 10px;
-    background: #f2f5fb;
-    box-shadow: var(--soft-in);
-    font-weight: 900;
-    font-size: 12px;
-    color: var(--muted);
-    cursor: pointer;
-  }
-  .kind-toggle input:checked + label {
-    background: linear-gradient(180deg, var(--blue) 0%, #1d4ed8 100%);
-    color: #fff;
-  }
-  .btn-mini {
-    border: none;
-    border-radius: 10px;
-    padding: 10px;
-    font-weight: 900;
-    font-size: 12.5px;
-    cursor: pointer;
-    font-family: inherit;
-    background: linear-gradient(180deg, var(--blue) 0%, #1d4ed8 100%);
-    color: #fff;
-  }
-
-  .pdet-summary-box {
-    margin-top: 14px;
-    background: #f9fafc;
-    border-radius: 12px;
-    box-shadow: var(--soft-in);
-    padding: 12px 14px;
-  }
-  .psum-row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); font-weight: 700; padding: 3px 0; }
-  .psum-row.total { font-size: 15px; font-weight: 1000; color: var(--text); border-top: 1px dashed rgba(125,138,166,0.3); margin-top: 6px; padding-top: 8px; }
-  .psum-row .neg { color: #dc2626; }
-  .psum-row .pos { color: #15803d; }
-</style>
-
-<div class="screen">
-  <div class="wrap">
-    <!-- HEADER -->
-    <div class="head-card">
-      <div class="head-top">
-        <div class="logo">
-          <img
-            src="{{ url_for('static', filename='UMGAP (1).png') }}"
-            alt="UMGAP"
-          />
-        </div>
-        <div class="hdr-right">
-          <div class="userpill">
-            <span class="dot"></span>
-            <span class="uname"
-              >{{ user_name or session.get("user_name","Admin") }}</span
-            >
-          </div>
-          <button class="action-btn" type="button" aria-label="Pesan">
-            <svg viewBox="0 0 24 24">
-              <rect x="3" y="5" width="18" height="14" rx="3"></rect>
-              <path d="M3 7l9 6 9-6"></path>
-            </svg>
-            <span class="notif-badge">{{ notif_count or 0 }}</span>
-          </button>
-          <a
-            href="{{ url_for('auth.logout') }}"
-            class="action-btn"
-            aria-label="Logout"
-          >
-            <svg viewBox="0 0 24 24">
-              <path d="M10 17l5-5-5-5"></path>
-              <path d="M15 12H3"></path>
-              <path d="M17 4h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
-            </svg>
-          </a>
-        </div>
-      </div>
-      <div class="rgb"></div>
-    </div>
-
-    <!-- INTRO -->
-    <div class="main-card">
-      <div class="inner">
-        <h2 class="title">Payroll Mingguan</h2>
-        <p class="desc">
-          Hitung gaji berdasarkan <b>gaji harian × jumlah hadir</b>, per minggu (Senin–Sabtu).
-        </p>
-        <a class="btn-primary" style="text-decoration:none; display:flex; align-items:center; justify-content:center; gap:8px"
-           href="/admin/data/range_print?start_date={{ start_date.isoformat() }}&end_date={{ end_date.isoformat() }}">
-          🖨️ Print Rekap Minggu Ini
-        </a>
-      </div>
-    </div>
-
-    <!-- STAT PILLS -->
-    {% set ns = namespace(total=0) %} {% for r in rows %}{% set ns.total =
-    ns.total + r.final_total %}{% endfor %}
-
-    <div class="stat-row">
-      <div class="stat-pill">
-        <div class="s-num">{{ period_label }}</div>
-        <div class="s-lbl">Minggu</div>
-      </div>
-      <div class="stat-pill blue">
-        <div class="s-num">{{ workdays }}</div>
-        <div class="s-lbl">Hari Kerja</div>
-      </div>
-      <div class="stat-pill">
-        <div class="s-num">{{ rows|length }}</div>
-        <div class="s-lbl">Karyawan</div>
-      </div>
-      <div class="stat-pill green wide">
-        <div class="s-num">
-          Rp {{ "{:,}".format(ns.total).replace(",",".") }}
-        </div>
-        <div class="s-lbl">Total Gaji</div>
-      </div>
-    </div>
-
-    <!-- GRID -->
-    <div class="grid2">
-      <!-- Filter -->
-      <div class="main-card">
-        <div class="inner">
-          <h2 class="title">Pilih Minggu</h2>
-          <p class="desc">Payroll dihitung per minggu (Senin–Sabtu).</p>
-          <div class="divider"></div>
-
-          <form method="GET" action="/admin/payroll" id="payrollFilterForm">
-            <label>Pilih Tanggal di Minggu Itu</label>
-            <input
-              type="date"
-              name="week"
-              value="{{ week_start.isoformat() if week_start else '' }}"
-              required
-            />
-            <div class="week-nav">
-              <a class="week-nav-btn" href="/admin/payroll?week={{ prev_week }}">←</a>
-              <div class="week-label">{{ period_label }}</div>
-              <a class="week-nav-btn" href="/admin/payroll?week={{ next_week }}">→</a>
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Payroll Mingguan{% endblock %}
+{% block subtitle %}Gaji harian × jumlah hadir, Senin–Sabtu{% endblock %}
+{% block actions %}<a class="btn btn-sm" href="/admin/data/range_print?start_date={{ start_date.isoformat() }}&end_date={{ end_date.isoformat() }}" aria-label="Cetak rekap minggu ini">{{ ui.icon("printer") }}<span class="desktop-only">Cetak Rekap</span></a>{% endblock %}
+{% block content %}
+          {% set ns = namespace(total=0) %}{% for r in rows %}{% set ns.total = ns.total + r.final_total %}{% endfor %}
+          <section class="glass-hero">
+            <div class="glass-layer">
+              <div class="between">
+                <a class="btn btn-sm" href="/admin/payroll?week={{ prev_week }}" aria-label="Minggu sebelumnya">{{ ui.icon("chevron-left") }}<span class="desktop-only">Sebelumnya</span></a>
+                <p class="strong center">{{ ui.tgl(start_date) }} – {{ ui.tgl(end_date) }}</p>
+                <a class="btn btn-sm" href="/admin/payroll?week={{ next_week }}" aria-label="Minggu berikutnya"><span class="desktop-only">Berikutnya</span>{{ ui.icon("chevron-right") }}</a>
+              </div>
+              <div class="center">
+                <p class="hero-label">Total gaji minggu ini</p>
+                <p class="hero-value">{{ ui.rp(ns.total) }}</p>
+              </div>
+              <div class="hero-stats">
+                <div class="hero-stat"><b>{{ rows|length }} orang</b><span>Karyawan</span></div>
+                <div class="hero-stat"><b>{{ workdays }} hari</b><span>Hari kerja</span></div>
+              </div>
             </div>
+          </section>
 
-            <button class="btn-primary" type="submit">Tampilkan</button>
+          <form class="card filter-bar" method="GET" action="/admin/payroll" id="payrollFilterForm">
+            <div class="field span-m"><label for="week">Lompat ke minggu yang memuat tanggal</label><input id="week" type="date" name="week" value="{{ week_start.isoformat() if week_start else '' }}" required /></div>
+            <button class="btn btn-primary" type="submit">Tampilkan</button>
           </form>
-          <p class="mini" style="margin-top: 10px; text-align: center">
-            Rumus: gaji_harian × jumlah_hadir
-          </p>
-        </div>
-      </div>
 
-      <!-- Data -->
-      <div class="main-card">
-        <div class="inner">
-          <h2 class="title">Daftar Payroll</h2>
-          <p class="desc">
-            Rekap gaji karyawan minggu {{ period_label }}.
-            Ketuk nama utk lihat rincian absen jam masuk/keluar & tambah potongan/bonus per hari.
-          </p>
-          <div class="divider"></div>
-
-          <div class="plist">
+          <div class="section-header">
+            <div><h2 class="section-title">Daftar payroll</h2><p class="card-sub">Buka nama karyawan untuk melihat rincian absen dan menambah potongan atau bonus.</p></div>
+          </div>
+          <div class="list-cards">
             {% for r in rows %}
-            <details class="pitem">
-              <summary class="pitem-summary">
-                <div class="pitem-top">
-                  <div class="pinfo">
-                    <p class="pname">{{ r.name }}</p>
-                    <p class="pdaily">
-                      Rp {{ "{:,}".format(r.daily_salary).replace(",",".") }} / hari
-                    </p>
-                  </div>
-                  <div class="ppaid-wrap">
-                    <div class="ppaid">
-                      Rp {{ "{:,}".format(r.final_total|round|int).replace(",",".") }}
-                    </div>
-                    {% if r.adjustments_total != 0 %}
-                    <div class="padj-hint">
-                      {{ 'Bonus' if r.adjustments_total > 0 else 'Potongan' }}
-                      Rp {{ "{:,}".format(r.adjustments_total|abs|round|int).replace(",",".") }}
-                    </div>
-                    {% endif %}
-                  </div>
-                </div>
-                <div class="pstats">
-                  <div class="pstat hadir">Hadir <b>{{ "%g"|format(r.present_count) }}</b></div>
-                  <div class="pstat sakit">Sakit <b>{{ r.sick_count }}</b></div>
-                  <div class="pstat cuti">Izin <b>{{ r.leave_count }}</b></div>
-                  <div class="pstat absen">Absen <b>{{ r.absent_count }}</b></div>
-                </div>
+            <details class="card fold">
+              <summary>
+                <span class="avatar">{{ (r.name or "?")[0]|upper }}</span>
+                <span class="item-main">
+                  <span class="item-title" style="display: block">{{ r.name }}</span>
+                  <span class="item-meta" style="display: block">{{ ui.rp(r.daily_salary) }} per hari</span>
+                </span>
+                <span class="cluster fold-tags">
+                  <span class="badge tone-green">Hadir {{ "%g"|format(r.present_count) }}</span>
+                  <span class="badge {{ 'tone-blue' if r.sick_count }}">Sakit {{ r.sick_count }}</span>
+                  <span class="badge {{ 'tone-teal' if r.leave_count }}">Izin {{ r.leave_count }}</span>
+                  <span class="badge {{ 'tone-red' if r.absent_count }}">Absen {{ r.absent_count }}</span>
+                </span>
+                <span class="item-end">
+                  <span class="amount" style="display: block; font-size: 16px">{{ ui.rp(r.final_total) }}</span>
+                  {% if r.adjustments_total != 0 %}<span class="xs {{ 'pos' if r.adjustments_total > 0 else 'neg' }}" style="display: block">{{ 'Bonus' if r.adjustments_total > 0 else 'Potongan' }} {{ ui.rp(r.adjustments_total|abs) }}</span>{% endif %}
+                </span>
+                {{ ui.icon("chevron-down", "i-end") }}
               </summary>
-
-              <div class="pdet-body">
-                <div class="pdet-section-title">📋 Rincian Absensi</div>
-                <div class="pdet-tbl-wrap">
-                  <table class="pdet-tbl">
-                    <thead>
-                      <tr><th>Hari</th><th>Tanggal</th><th>Masuk</th><th>Keluar</th><th>Status</th><th>½ Hari</th></tr>
-                    </thead>
-                    <tbody>
-                      {% for d in r.day_rows %}
-                      <tr>
-                        <td>{{ d.day_name }}</td>
-                        <td>{{ d.date_str }}</td>
-                        <td>{{ d.checkin }}</td>
-                        <td>{{ d.checkout }}</td>
-                        <td>{{ d.status_label }}</td>
-                        <td class="halfday-cell">
-                          {% if d.status == 'PRESENT' and d.attendance_id %}
-                          <form class="halfday-form" method="POST" action="/admin/payroll/attendance/{{ d.attendance_id }}/half-day">
-                            <input type="hidden" name="week" value="{{ week_start.isoformat() if week_start else '' }}" />
-                            <input type="checkbox" name="half_day" value="1" title="Tandai setengah hari (gaji hari ini dipotong separuh)"
-                                   {{ 'checked' if d.is_half_day else '' }}
-                                   onchange="this.form.submit();" />
-                          </form>
-                          {% else %}
-                          <span class="mini">-</span>
-                          {% endif %}
-                        </td>
-                      </tr>
-                      {% else %}
-                      <tr><td colspan="6" class="mini">Belum ada data absensi.</td></tr>
-                      {% endfor %}
-                    </tbody>
-                  </table>
+              <div class="fold-body split">
+                <div>
+                  <h3 class="form-label" style="margin-bottom: 8px">Rincian absensi</h3>
+                  <div class="table-wrap">
+                    <table class="table">
+                      <thead><tr><th>Hari</th><th class="hide-phone">Tanggal</th><th>Masuk</th><th>Keluar</th><th>Status</th><th>½ hari</th></tr></thead>
+                      <tbody>
+                        {% for d in r.day_rows %}
+                        <tr>
+                          <td class="strong">{{ d.day_name }}<span class="mobile-only xs muted" style="display: block; font-weight: 500">{{ d.date_str }}</span></td>
+                          <td class="hide-phone">{{ d.date_str }}</td>
+                          <td class="tnum">{{ d.checkin }}</td>
+                          <td class="tnum">{{ d.checkout }}</td>
+                          <td>{{ d.status_label }}</td>
+                          <td>
+                            {% if d.status == 'PRESENT' and d.attendance_id %}
+                            <form method="POST" action="/admin/payroll/attendance/{{ d.attendance_id }}/half-day">
+                              <input type="hidden" name="week" value="{{ week_start.isoformat() if week_start else '' }}" />
+                              <label class="tap"><input type="checkbox" name="half_day" value="1" title="Tandai setengah hari (gaji hari ini dipotong separuh)" aria-label="Setengah hari, {{ d.day_name }}" {{ 'checked' if d.is_half_day else '' }} onchange="this.form.submit();" /></label>
+                            </form>
+                            {% else %}<span class="muted">-</span>{% endif %}
+                          </td>
+                        </tr>
+                        {% else %}
+                        <tr><td colspan="6" class="muted">Belum ada data absensi.</td></tr>
+                        {% endfor %}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-
-                <div class="pdet-section-title">💰 Potongan / Bonus</div>
-                {% for a in r.adjustments %}
-                <div class="padj-row">
-                  <div class="padj-info">
-                    {{ a.date_str }}
-                    {% if a.note %}<span class="padj-note">{{ a.note }}</span>{% endif %}
+                <div class="stack">
+                  <h3 class="form-label">Potongan dan bonus</h3>
+                  {% for a in r.adjustments %}
+                  <div class="item-note between">
+                    <span class="item-main">{{ a.date_str }}{% if a.note %}<span class="muted" style="display: block">{{ a.note }}</span>{% endif %}</span>
+                    <span class="amount {{ 'pos' if a.amount > 0 else 'neg' }}">{{ '+' if a.amount > 0 else '-' }}{{ ui.rp(a.amount|abs) }}</span>
+                    <form method="POST" action="/admin/payroll/adjustments/{{ a.id }}/delete" onsubmit="return confirm('Hapus penyesuaian ini?');">
+                      <input type="hidden" name="week" value="{{ week_start.isoformat() if week_start else '' }}" />
+                      <button type="submit" class="icon-btn sm danger plain" aria-label="Hapus penyesuaian">{{ ui.icon("trash-2") }}</button>
+                    </form>
                   </div>
-                  <div class="padj-amt {{ 'pos' if a.amount > 0 else 'neg' }}">
-                    {{ '+' if a.amount > 0 else '-' }}Rp {{ "{:,}".format(a.amount|abs|round|int).replace(",",".") }}
-                  </div>
-                  <form method="POST" action="/admin/payroll/adjustments/{{ a.id }}/delete" onsubmit="return confirm('Hapus penyesuaian ini?');">
-                    <input type="hidden" name="week" value="{{ week_start.isoformat() if week_start else '' }}" />
-                    <button type="submit" class="padj-del" title="Hapus">✕</button>
-                  </form>
-                </div>
-                {% else %}
-                <p class="mini">Belum ada potongan/bonus di periode ini.</p>
-                {% endfor %}
-
-                <details class="add-toggle-wrap">
-                  <summary class="add-toggle">
-                    <span>+ Tambah Potongan/Bonus</span>
-                    <span>▾</span>
-                  </summary>
-                  <form method="POST" action="/admin/payroll/adjustments/add" class="add-form">
-                    <input type="hidden" name="week" value="{{ week_start.isoformat() if week_start else '' }}" />
-                    <input type="hidden" name="user_id" value="{{ r.id }}" />
-
-                    <div class="kind-toggle">
-                      <input type="radio" name="kind" value="potongan" id="k-pot-{{ r.id }}" checked />
-                      <label for="k-pot-{{ r.id }}">➖ Potongan</label>
-                      <input type="radio" name="kind" value="bonus" id="k-bon-{{ r.id }}" />
-                      <label for="k-bon-{{ r.id }}">➕ Bonus</label>
-                    </div>
-                    <input type="number" name="amount" min="1" placeholder="Jumlah (Rp)" required />
-                    <input type="date" name="adjustment_date" value="{{ end_date.isoformat() }}" min="{{ start_date.isoformat() }}" max="{{ end_date.isoformat() }}" required />
-                    <input type="text" name="note" placeholder="Catatan (mis. berangkat setengah hari, bonus full seminggu)" />
-                    <button type="submit" class="btn-mini">Simpan</button>
-                  </form>
-                </details>
-
-                <div class="pdet-summary-box">
-                  <div class="psum-row"><span>Gaji Pokok</span><span>Rp {{ "{:,}".format(r.base_salary|round|int).replace(",",".") }}</span></div>
-                  {% if r.adjustments_total != 0 %}
-                  <div class="psum-row">
-                    <span>Penyesuaian</span>
-                    <span class="{{ 'pos' if r.adjustments_total > 0 else 'neg' }}">
-                      {{ '+' if r.adjustments_total > 0 else '-' }}Rp {{ "{:,}".format(r.adjustments_total|abs|round|int).replace(",",".") }}
-                    </span>
-                  </div>
-                  {% endif %}
-                  <div class="psum-row total"><span>TOTAL</span><span>Rp {{ "{:,}".format(r.final_total|round|int).replace(",",".") }}</span></div>
+                  {% else %}
+                  <p class="small muted">Belum ada potongan atau bonus di minggu ini.</p>
+                  {% endfor %}
+                  <details class="disclosure">
+                    <summary>{{ ui.icon("plus") }} Tambah potongan/bonus {{ ui.icon("chevron-down", "i-end") }}</summary>
+                    <form method="POST" action="/admin/payroll/adjustments/add" class="disclosure-body form-grid">
+                      <input type="hidden" name="week" value="{{ week_start.isoformat() if week_start else '' }}" />
+                      <input type="hidden" name="user_id" value="{{ r.id }}" />
+                      <div class="choices">
+                        <div class="tone-red"><input class="sr-radio" type="radio" name="kind" value="potongan" id="k-pot-{{ r.id }}" checked /><label class="choice row" for="k-pot-{{ r.id }}">Potongan</label></div>
+                        <div class="tone-green"><input class="sr-radio" type="radio" name="kind" value="bonus" id="k-bon-{{ r.id }}" /><label class="choice row" for="k-bon-{{ r.id }}">Bonus</label></div>
+                      </div>
+                      <div class="field"><label for="amt-{{ r.id }}">Jumlah (Rp)</label><input id="amt-{{ r.id }}" type="number" inputmode="numeric" name="amount" min="1" placeholder="Contoh: 25000" required /></div>
+                      <div class="field"><label for="dt-{{ r.id }}">Tanggal</label><input id="dt-{{ r.id }}" type="date" name="adjustment_date" value="{{ end_date.isoformat() }}" min="{{ start_date.isoformat() }}" max="{{ end_date.isoformat() }}" required /></div>
+                      <div class="field"><label for="nt-{{ r.id }}">Catatan</label><input id="nt-{{ r.id }}" type="text" name="note" placeholder="Contoh: bonus full seminggu" /></div>
+                      <button type="submit" class="btn btn-primary">Simpan</button>
+                    </form>
+                  </details>
+                  <dl class="kv">
+                    <div><dt>Gaji pokok</dt><dd>{{ ui.rp(r.base_salary) }}</dd></div>
+                    {% if r.adjustments_total != 0 %}<div><dt>Penyesuaian</dt><dd class="{{ 'pos' if r.adjustments_total > 0 else 'neg' }}">{{ '+' if r.adjustments_total > 0 else '-' }}{{ ui.rp(r.adjustments_total|abs) }}</dd></div>{% endif %}
+                    <div class="total"><dt>Total</dt><dd>{{ ui.rp(r.final_total) }}</dd></div>
+                  </dl>
                 </div>
               </div>
             </details>
             {% else %}
-            <p class="mini">Belum ada data karyawan.</p>
+            <section class="card">{{ ui.empty("wallet", "Belum ada data karyawan", "Tambahkan karyawan dulu di Kelola User.") }}</section>
             {% endfor %}
           </div>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-{% endblock %} {% block bottom_nav %}
-<style>
-  .bottom-nav {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    background: rgba(246, 248, 252, 0.85);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-    z-index: 99;
-  }
-  .nav-bar {
-    max-width: 430px;
-    margin: 0 auto;
-    background: #fff;
-    border-radius: 18px;
-    box-shadow: 0 18px 35px rgba(20, 35, 65, 0.1);
-    padding: 10px;
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-  }
-  .nav-item {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 10px 6px;
-    border-radius: 16px;
-    color: #9fb1d6;
-    font-weight: 800;
-    text-decoration: none;
-    font-size: 13px;
-    border: none;
-    background: none;
-    cursor: pointer;
-  }
-  .nav-item.is-active {
-    background: transparent;
-  }
-  .nav-ico {
-    width: 22px;
-    height: 22px;
-    display: inline-block;
-    flex: 0 0 22px;
-  }
-  .nav-ico svg {
-    width: 100%;
-    height: 100%;
-    display: block;
-  }
-  .stroke {
-    stroke: currentColor;
-    fill: none;
-  }
-  .fill {
-    fill: currentColor;
-  }
-  @media (max-width: 360px) {
-    .nav-item span {
-      display: none;
-    }
-  }
-</style>
-
-<div class="bottom-nav" data-bottom-nav>
-  <div class="nav-bar" role="navigation" aria-label="Bottom navigation">
-    <a class="nav-item" href="{{ url_for('admin.admin_dashboard') }}">
-      <span class="nav-ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <rect class="fill" x="3" y="3" width="8" height="8" rx="1.6"></rect>
-          <rect class="fill" x="13" y="3" width="8" height="8" rx="1.6"></rect>
-          <rect class="fill" x="3" y="13" width="8" height="8" rx="1.6"></rect>
-          <rect class="fill" x="13" y="13" width="8" height="8" rx="1.6"></rect>
-        </svg>
-      </span>
-      <span>Dashboard</span>
-    </a>
-    <button
-      class="nav-item is-active"
-      type="button"
-      aria-label="Tab tengah (kosong)"
-      onclick="
-        event.preventDefault();
-        event.stopPropagation();
-        return false;
-      "
-    >
-      <span class="nav-ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path
-            class="stroke"
-            d="M4 8h12"
-            stroke-width="2.2"
-            stroke-linecap="round"
-          ></path>
-          <path
-            class="stroke"
-            d="M14.6 5.8L18 8l-3.4 2.2"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          ></path>
-          <path
-            class="stroke"
-            d="M20 16H8"
-            stroke-width="2.2"
-            stroke-linecap="round"
-          ></path>
-          <path
-            class="stroke"
-            d="M9.4 13.8L6 16l3.4 2.2"
-            stroke-width="2.2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          ></path>
-        </svg>
-      </span>
-      <span>Data</span>
-    </button>
-    <a
-      class="nav-item"
-      href="#"
-      onclick="
-        document.querySelector('[data-toggle-more]')?.click();
-        return false;
-      "
-    >
-      <span class="nav-ico" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <circle class="fill" cx="6.5" cy="12" r="1.8"></circle>
-          <circle class="fill" cx="12" cy="12" r="1.8"></circle>
-          <circle class="fill" cx="17.5" cy="12" r="1.8"></circle>
-        </svg>
-      </span>
-      <span>More</span>
-    </a>
-  </div>
-</div>
-<script>
-  document.addEventListener(
-    "click",
-    function (e) {
-      var mid = e.target.closest('button[aria-label="Tab tengah (kosong)"]');
-      if (!mid) return;
-      e.preventDefault();
-      e.stopPropagation();
-    },
-    true,
-  );
-</script>
 {% endblock %}

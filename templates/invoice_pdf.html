@@ -362,7 +362,7 @@
 
       <!-- STATUS BADGE -->
       <div class="inv-badge {{ 'lunas' if invoice.is_paid else 'belum' }}">
-        {{ '✅ LUNAS' if invoice.is_paid else '⏳ BELUM LUNAS' }} {% if
+        {{ 'LUNAS' if invoice.is_paid else 'BELUM LUNAS' }} {% if
         invoice.is_paid and invoice.paid_at_wib %} &nbsp;·&nbsp;{{
         invoice.paid_at_wib }} {% endif %}
       </div>
@@ -406,7 +406,7 @@
           {% set ns = namespace(idx=0) %}
           {% set forward_items = items | rejectattr('is_return') | list %}
           {% set reverse_items = items | selectattr('is_return') | list %}
-          <tr class="section-row"><td colspan="5">📤 {{ 'Barang Dibeli' if invoice.nota_type == 'BELI' else 'Barang Terjual' }}</td></tr>
+          <tr class="section-row"><td colspan="5">{{ 'Barang Dibeli' if invoice.nota_type == 'BELI' else 'Barang Terjual' }}</td></tr>
           {% for item in forward_items %}
           {% set ns.idx = ns.idx + 1 %}
           <tr>
@@ -417,14 +417,14 @@
             </td>
             <td class="r">{{ item.qty_display or item.qty }}</td>
             <td class="r">
-              Rp {{ "{:,}".format(item.price).replace(",",".") }}
+              Rp {{ "{:,}".format(item.price|round|int).replace(",",".") }}
             </td>
             <td class="r" style="font-weight: 700">
-              Rp {{ "{:,}".format(item.subtotal).replace(",",".") }}
+              Rp {{ "{:,}".format(item.subtotal|round|int).replace(",",".") }}
             </td>
           </tr>
           {% endfor %}
-          <tr class="section-row"><td colspan="5">📥 {{ 'Barang Dijual Balik' if invoice.nota_type == 'BELI' else 'Barang Dibeli Balik' }}</td></tr>
+          <tr class="section-row"><td colspan="5">{{ 'Barang Dijual Balik' if invoice.nota_type == 'BELI' else 'Barang Dibeli Balik' }}</td></tr>
           {% for item in reverse_items %}
           {% set ns.idx = ns.idx + 1 %}
           <tr>
@@ -435,10 +435,10 @@
             </td>
             <td class="r">{{ item.qty_display or item.qty }}</td>
             <td class="r">
-              Rp {{ "{:,}".format(item.price).replace(",",".") }}
+              Rp {{ "{:,}".format(item.price|round|int).replace(",",".") }}
             </td>
             <td class="r" style="font-weight: 700">
-              - Rp {{ "{:,}".format(item.subtotal).replace(",",".") }}
+              - Rp {{ "{:,}".format(item.subtotal|round|int).replace(",",".") }}
             </td>
           </tr>
           {% endfor %}
@@ -452,10 +452,10 @@
             </td>
             <td class="r">{{ item.qty_display or item.qty }}</td>
             <td class="r">
-              Rp {{ "{:,}".format(item.price).replace(",",".") }}
+              Rp {{ "{:,}".format(item.price|round|int).replace(",",".") }}
             </td>
             <td class="r" style="font-weight: 700">
-              Rp {{ "{:,}".format(item.subtotal).replace(",",".") }}
+              Rp {{ "{:,}".format(item.subtotal|round|int).replace(",",".") }}
             </td>
           </tr>
           {% endfor %}
@@ -481,7 +481,7 @@
           <tr>
             <td colspan="3" class="lbl disc">{{ d.label }}</td>
             <td colspan="2" class="disc">
-              - Rp {{ "{:,}".format(d.amount).replace(",",".") }}
+              - Rp {{ "{:,}".format(d.amount|round|int).replace(",",".") }}
             </td>
           </tr>
           {% endfor %}
@@ -489,12 +489,12 @@
           <tr>
             <td colspan="3" class="grand-lbl">TOTAL</td>
             <td colspan="2" class="grand">
-              Rp {{ "{:,}".format(invoice.grand_total).replace(",",".") }}
+              Rp {{ "{:,}".format(invoice.grand_total|round|int).replace(",",".") }}
             </td>
           </tr>
           {% if invoice.dp_excess %}
           <tr>
-            <td colspan="3" class="lbl" style="color:{{ '#15803d' if invoice.dp_excess_as_cash else '#b45309' }}">{{ '💵 Kembalian' if invoice.dp_excess_as_cash else '💳 Sisa Saldo' }}</td>
+            <td colspan="3" class="lbl" style="color:{{ '#15803d' if invoice.dp_excess_as_cash else '#b45309' }}">{{ 'Kembalian' if invoice.dp_excess_as_cash else 'Sisa Saldo' }}</td>
             <td colspan="2" style="color:{{ '#15803d' if invoice.dp_excess_as_cash else '#b45309' }}; font-weight:700">
               Rp {{ "{:,}".format(invoice.dp_excess|round|int).replace(",",".") }}
             </td>
@@ -505,7 +505,7 @@
 
       {% if qty_by_unit %}
       <div class="notes-box" style="background:#eef2ff; border-left-color:#2563eb; text-align:center">
-        ⚖️ Total Berat Barang:
+        Total Berat Barang:
         <strong>
           {% for u, q in qty_by_unit.items() %}{{ "%g"|format(q) }} {{ u }}{% if not loop.last %} + {% endif %}{% endfor %}
         </strong>
@@ -514,11 +514,11 @@
 
       {% if invoice.notes or invoice.dp_excess %}
       <div class="notes-box">
-        <div class="notes-lbl">📝 Catatan</div>
+        <div class="notes-lbl">Catatan</div>
         {% if invoice.notes %}<div class="notes-txt">{{ invoice.notes }}</div>{% endif %}
         {% if invoice.dp_excess %}
         <div class="notes-txt"{{ ' style="margin-top:6px"' | safe if invoice.notes else '' }}>
-          💰 Sisa DP Rp {{ "{:,}".format(invoice.dp_excess|round|int).replace(",",".") }} — berstatus <strong>{{ 'Kembalian (sudah dikembalikan tunai)' if invoice.dp_excess_as_cash else 'Sisa Saldo (tersimpan, dipotong otomatis di nota berikutnya)' }}</strong>.
+          Sisa DP Rp {{ "{:,}".format(invoice.dp_excess|round|int).replace(",",".") }} — berstatus <strong>{{ 'Kembalian (sudah dikembalikan tunai)' if invoice.dp_excess_as_cash else 'Sisa Saldo (tersimpan, dipotong otomatis di nota berikutnya)' }}</strong>.
         </div>
         {% endif %}
       </div>

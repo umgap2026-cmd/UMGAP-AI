@@ -1,0 +1,125 @@
+{# Pustaka kecil komponen tampilan. Pakai: {% import "_ui.html" as ui %} #}
+{% set V = "20261220" %}
+{% macro icon(name, cls="") -%}
+<svg class="i {{ cls }}" aria-hidden="true"><use href="{{ url_for('static', filename='img/icons.svg', v=V) }}#{{ name }}"></use></svg>
+{%- endmacro %}
+{% macro rp(n) -%}
+{% set v = (n or 0) | float | round | int %}{{ "-" if v < 0 }}Rp {{ "{:,}".format(v | abs).replace(",", ".") }}
+{%- endmacro %}
+{# sama dengan rp, tapi tidak boleh terpotong di akhir baris #}
+{% macro rpn(n) -%}<span class="nowrap">{{ rp(n) }}</span>{%- endmacro %}
+{% macro qty(n) -%}
+{{ "{:,.1f}".format((n or 0) | float).replace(",", "_").replace(".", ",").replace("_", ".").replace(",0", "") }}
+{%- endmacro %}
+{% macro tgl(d) -%}
+{% if d.strftime is defined %}{{ d.day }} {{ ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"][d.month - 1] }} {{ d.year }}{% else %}{{ d or "-" }}{% endif %}
+{%- endmacro %}
+{% macro tglj(d) -%}
+{{ tgl(d) }}{% if d.hour is defined %}, {{ d.strftime("%H:%M") }}{% endif %}
+{%- endmacro %}
+{% macro stat(ikon, value, label, tone="blue", tinted=false) %}
+<div class="stat-tile tone-{{ tone }}">
+  <span class="tile-icon sm">{{ icon(ikon) }}</span>
+  <div>
+    <div class="stat-value {{ 'tinted' if tinted }}">{{ value }}</div>
+    <div class="stat-label">{{ label }}</div>
+  </div>
+</div>
+{% endmacro %}
+{% macro tile(href, ikon, label, tone="blue") %}
+<a class="menu-tile tone-{{ tone }}" href="{{ href }}">
+  <span class="tile-icon">{{ icon(ikon) }}</span>
+  <span class="menu-label">{{ label }}</span>
+</a>
+{% endmacro %}
+{% macro link_card(href, ikon, title, sub="", tone="blue") %}
+<a class="link-card tone-{{ tone }}" href="{{ href }}">
+  <span class="tile-icon">{{ icon(ikon) }}</span>
+  <span class="grow">
+    <span class="link-title" style="display: block">{{ title }}</span>
+    {% if sub %}<span class="link-sub" style="display: block">{{ sub }}</span>{% endif %}
+  </span>
+  {{ icon("chevron-right", "i-end") }}
+</a>
+{% endmacro %}
+{% macro empty(ikon, title, text="") %}
+<div class="empty-state">
+  <span class="tile-icon">{{ icon(ikon) }}</span>
+  <b>{{ title }}</b>
+  {% if text %}<p>{{ text }}</p>{% endif %}
+</div>
+{% endmacro %}
+{% macro pager(page, has_next, url_prev, url_next) %}
+{% if page > 1 or has_next %}
+<nav class="pager" aria-label="Halaman">
+  <a class="btn btn-sm {{ 'off' if page <= 1 }}" {% if page > 1 %}href="{{ url_prev }}"{% else %}aria-disabled="true"{% endif %}>{{ icon("chevron-left") }} Sebelumnya</a>
+  <span class="page-now">Halaman {{ page }}</span>
+  <a class="btn btn-sm {{ 'off' if not has_next }}" {% if has_next %}href="{{ url_next }}"{% else %}aria-disabled="true"{% endif %}>Berikutnya {{ icon("chevron-right") }}</a>
+</nav>
+{% endif %}
+{% endmacro %}
+{# Saringan rentang tanggal laporan. cepat = daftar (label, tanggal mulai) #}
+{% macro range_filter(dari, sampai, hari_ini, cepat) %}
+<section class="card stack">
+  <form method="get" class="filter-bar">
+    <label class="field">Dari tanggal<input type="date" name="from" value="{{ dari }}" /></label>
+    <label class="field">Sampai tanggal<input type="date" name="to" value="{{ sampai }}" /></label>
+    <button type="submit" class="btn btn-secondary">{{ icon("list-filter") }} Terapkan</button>
+  </form>
+  <div class="chips">
+    {% for label, mulai in cepat %}
+    <a href="?from={{ mulai }}&to={{ hari_ini }}" class="chip {{ 'on' if dari | string == mulai | string and sampai | string == hari_ini | string }}">{{ label }}</a>
+    {% endfor %}
+  </div>
+</section>
+{% endmacro %}
+{# Pilih barang gudang dengan pencarian. Perilakunya diatur JavaScript halaman (initLov) #}
+{% macro lov(materials, kosong="Pilih barang", tambah=true) %}
+<div class="lov item-material" data-value="" data-stock="0" data-unit="" data-avg-cost="0">
+  <button type="button" class="lov-btn placeholder">
+    <span class="lov-btn-text">{{ kosong }}</span>
+    {{ icon("chevron-down") }}
+  </button>
+  <div class="lov-panel">
+    <div class="lov-search-wrap">
+      <input type="text" class="lov-search" placeholder="Cari nama barang" aria-label="Cari nama barang" autocomplete="off" />
+      <div class="lov-cat-chips">
+        <button type="button" class="lov-cat-chip active" data-cat="">Semua</button>
+        {% for cat, group in materials|groupby('category') %}
+        <button type="button" class="lov-cat-chip" data-cat="{{ cat }}">{{ cat }}</button>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="lov-list">
+      {% for cat, group in materials|groupby('category') %}
+      <div class="lov-group-header" data-cat="{{ cat }}">{{ cat }}</div>
+      {% for m in group %}
+      <div class="lov-item" data-id="{{ m.id }}" data-stock="{{ m.qty_kg }}" data-category="{{ cat }}" data-unit="{{ m.unit }}" data-avg-cost="{{ m.avg_cost_per_kg }}" data-search="{{ m.name|lower }}">{{ m.name }}<span class="stk">stok {{ qty(m.qty_kg) }} {{ m.unit }} · HPP {{ rp(m.avg_cost_per_kg) }}</span></div>
+      {% endfor %}
+      {% endfor %}
+      <div class="lov-empty" style="display: none">Barang tidak ditemukan</div>
+    </div>
+    {% if tambah %}
+    <div class="lov-addnew">
+      <button type="button" class="lov-addnew-btn">{{ icon("plus") }} Tambah barang baru</button>
+      <div class="lov-addnew-form" style="display: none">
+        <input type="text" class="lov-new-name" placeholder="Nama barang baru" aria-label="Nama barang baru" />
+        <input type="text" class="lov-new-unit" placeholder="Satuan" aria-label="Satuan" value="kg" />
+        <div class="lov-new-toggle">
+          <button type="button" class="lov-new-toggle-btn active" data-mode="empty">Stok 0 dulu</button>
+          <button type="button" class="lov-new-toggle-btn" data-mode="fill">Isi stok awal</button>
+        </div>
+        <div class="lov-new-stock-fields" style="display: none">
+          <input type="number" class="lov-new-qty" placeholder="Jumlah" aria-label="Stok awal" step="0.01" min="0" />
+          <input type="number" class="lov-new-price" placeholder="Harga/satuan (Rp)" aria-label="Harga per satuan" min="0" />
+        </div>
+        <div class="lov-new-actions">
+          <button type="button" class="btn btn-sm lov-new-cancel">Batal</button>
+          <button type="button" class="btn btn-sm btn-primary lov-new-submit">Simpan &amp; pilih</button>
+        </div>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endmacro %}

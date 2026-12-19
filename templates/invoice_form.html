@@ -1,2041 +1,1315 @@
-{% extends "base.html" %}{% block topbar %}{% endblock %}{% block content %}
-<style>
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-  :root {
-    --bg: #f6f8fc;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --shadow-out: 0 20px 42px rgba(18, 32, 62, 0.11);
-    --shadow-in:
-      inset 10px 10px 20px rgba(20, 40, 80, 0.13),
-      inset -10px -10px 20px rgba(255, 255, 255, 0.92);
-    --soft-in:
-      inset 6px 6px 12px rgba(20, 40, 80, 0.1),
-      inset -6px -6px 12px rgba(255, 255, 255, 0.94);
-    --radius: 24px;
-    --pill: 999px;
-    --blue: #2563eb;
-    --good: #15803d;
-    --bad: #b91c1c;
-    --nav-h: 92px;
-  }
-  body {
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100svh;
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
-  }
-  .screen {
-    min-height: 100svh;
-    display: flex;
-    justify-content: center;
-    padding: 14px 12px calc(14px + env(safe-area-inset-bottom));
-  }
-  .wrap {
-    width: 100%;
-    max-width: 480px;
-  }
-  @media (min-width: 600px) {
-    .wrap { max-width: 720px; }
-  }
-  @media (min-width: 960px) {
-    .wrap { max-width: 1060px; }
-  }
-
-  /* ── HEADER ── */
-  .head-card {
-    background: #fff;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-out);
-    padding: 12px;
-    position: relative;
-    overflow: hidden;
-  }
-  .head-card::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899, #f59e0b);
-  }
-  .head-top { display: flex; align-items: center; gap: 10px; }
-  .logo {
-    width: 46px; height: 46px; border-radius: 14px;
-    background: #fff; box-shadow: 0 10px 20px rgba(18, 32, 62, 0.13);
-    display: flex; align-items: center; justify-content: center;
-    overflow: hidden; flex: 0 0 auto;
-  }
-  .logo img { width: 100%; height: 100%; object-fit: contain; }
-  .hdr-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-  .userpill {
-    display: flex; align-items: center; gap: 8px;
-    background: #f2f5fb; border-radius: var(--pill);
-    padding: 7px 12px; box-shadow: var(--soft-in); white-space: nowrap;
-  }
-  @media (max-width: 400px) { .userpill { display: none; } }
-  .dot {
-    width: 9px; height: 9px; border-radius: 50%; background: #16a34a;
-    flex: 0 0 auto; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
-  }
-  .uname { font-size: 13px; font-weight: 800; color: #25456a; }
-  .action-btn {
-    position: relative; width: 40px; height: 40px; flex: 0 0 40px;
-    border-radius: 14px; background: #f3f6fc;
-    box-shadow: 0 10px 22px rgba(28, 55, 90, 0.16), inset 4px 4px 10px rgba(255, 255, 255, 0.92), inset -4px -4px 10px rgba(28, 55, 90, 0.08);
-    display: flex; align-items: center; justify-content: center;
-    cursor: pointer; border: none; text-decoration: none; transition: transform 0.15s;
-  }
-  .action-btn:hover { transform: translateY(-1px); }
-  .action-btn svg { width: 20px; height: 20px; stroke: #7b93c7; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .notif-badge {
-    position: absolute; top: -5px; right: -5px; background: #ffd84d; color: #1f2937;
-    font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 999px;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
-  }
-  .rgb {
-    height: 3px; border-radius: 999px; margin-top: 10px;
-    background: linear-gradient(90deg, #f00 0%, #ff7a00 18%, #ffd500 36%, #00c853 58%, #00b0ff 78%, #8a2be2 100%);
-  }
-
-  /* ── HERO ── */
-  .hero-strip {
-    margin-top: 14px;
-    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 55%, #4f8fbf 100%);
-    border-radius: var(--radius); box-shadow: 0 16px 38px rgba(30, 58, 95, 0.26);
-    padding: 18px 20px; display: flex; align-items: center; justify-content: space-between;
-    gap: 14px; position: relative; overflow: hidden;
-  }
-  .hero-strip::before {
-    content: ""; position: absolute; right: -30px; top: -30px; width: 160px; height: 160px;
-    border-radius: 50%; background: rgba(255, 255, 255, 0.06); pointer-events: none;
-  }
-  .hero-left { position: relative; z-index: 1; min-width: 0; }
-  .hero-title { font-size: 19px; font-weight: 1000; color: #fff; display: flex; align-items: center; gap: 10px; }
-  .hero-ico {
-    width: 38px; height: 38px; border-radius: 12px; flex: 0 0 38px;
-    background: rgba(255, 255, 255, 0.15); display: flex; align-items: center; justify-content: center; font-size: 18px;
-  }
-  .hero-sub { font-size: 12px; color: rgba(255, 255, 255, 0.6); margin-top: 5px; }
-  .hero-right { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-  .total-badge {
-    background: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.22);
-    border-radius: 14px; padding: 10px 16px; text-align: center;
-  }
-  .total-val { font-size: 19px; font-weight: 1000; color: #fff; letter-spacing: 0.2px; }
-  .total-lbl { font-size: 10px; color: rgba(255, 255, 255, 0.55); font-weight: 900; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
-  @media (max-width: 380px) { .hero-right { display: none; } }
-
-  /* ── CARDS ── */
-  .main-card {
-    margin-top: 14px; background: var(--card); border-radius: var(--radius);
-    box-shadow: var(--shadow-out); padding: 16px 14px 18px;
-  }
-  .inner { border-radius: 20px; background: #f3f5f9; box-shadow: var(--shadow-in); padding: 18px 14px 16px; }
-  .sec-title { font-size: 16px; font-weight: 1000; color: #1e3252; }
-  .sec-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
-  .divider { height: 1px; background: rgba(125, 138, 166, 0.18); border-radius: 999px; margin: 14px 0; }
-
-  /* ── SALDO PIUTANG/HUTANG (DP pemasok yg bisa dipakai) ── */
-  .credit-hint-box {
-    margin-top: 10px; background: rgba(21, 128, 61, 0.08); border: 1.5px dashed rgba(21, 128, 61, 0.35);
-    border-radius: 14px; padding: 12px 14px;
-  }
-  .credit-hint-text { font-size: 12px; font-weight: 800; color: var(--good); line-height: 1.5; }
-  .dp-excess-hint {
-    margin-top: 10px; background: rgba(217, 119, 6, 0.1); border: 1.5px dashed rgba(217, 119, 6, 0.4);
-    border-radius: 14px; padding: 12px 14px; font-size: 12px; font-weight: 800; color: #b45309; line-height: 1.5;
-  }
-  .party-picker { margin-top: 10px; }
-  .party-picker-lbl { font-size: 11px; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
-  .party-picker-list { display: flex; flex-wrap: wrap; gap: 6px; }
-  .party-chip {
-    border: 1.5px solid rgba(37, 99, 235, 0.3); background: rgba(37, 99, 235, 0.07); color: var(--blue);
-    border-radius: 999px; padding: 6px 12px; font-size: 11.5px; font-weight: 800; font-family: inherit; cursor: pointer;
-  }
-  .party-chip:hover { background: rgba(37, 99, 235, 0.15); }
-  .party-chip.active { background: var(--blue); color: #fff; border-color: var(--blue); }
-  .total-qty-line {
-    margin-top: 10px; text-align: center; background: #eef2ff; color: var(--blue);
-    border-radius: 10px; padding: 8px 12px; font-size: 12.5px; font-weight: 900;
-  }
-
-  /* ── FORM ── */
-  label {
-    display: block; margin: 0 0 6px; font-size: 10px; font-weight: 900;
-    color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px;
-  }
-  .field { margin-bottom: 12px; }
-  input[type="text"], input[type="tel"], input[type="number"], select, textarea {
-    width: 100%; border: none; outline: none; border-radius: 13px;
-    background: #f2f5fb; box-shadow: var(--soft-in); padding: 13px 14px;
-    font-size: 14px; color: var(--text); -webkit-appearance: none; appearance: none;
-    font-family: inherit; transition: box-shadow 0.2s;
-  }
-  input:focus, select:focus, textarea:focus {
-    box-shadow: var(--soft-in), 0 0 0 3px rgba(47, 95, 143, 0.15);
-  }
-  input::placeholder, textarea::placeholder { color: var(--muted); font-size: 13px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  @media (max-width: 420px) { .row2 { grid-template-columns: 1fr; } }
-  .field-hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
-
-  /* toggle options (2/3 col) */
-  .opt-grid { display: grid; gap: 8px; }
-  .opt-grid.c2 { grid-template-columns: repeat(2, 1fr); }
-  .opt-grid.c3 { grid-template-columns: repeat(3, 1fr); }
-  .opt {
-    position: relative;
-  }
-  .opt input { position: absolute; opacity: 0; width: 0; height: 0; }
-  .opt label {
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 4px; background: #f2f5fb; box-shadow: var(--soft-in); border-radius: 14px;
-    padding: 12px 8px; font-size: 12px; font-weight: 900; color: var(--muted);
-    cursor: pointer; transition: all 0.15s; text-transform: none; letter-spacing: 0; margin: 0; text-align: center;
-  }
-  .opt label span.ico { font-size: 18px; }
-  .opt input:checked + label {
-    color: #fff; background: linear-gradient(135deg, #2563eb, #1d4ed8);
-    box-shadow: 0 8px 18px rgba(37, 99, 235, 0.28);
-  }
-  .opt.good input:checked + label { background: linear-gradient(135deg, #15803d, #22c55e); box-shadow: 0 8px 18px rgba(21,128,61,0.25); }
-  .opt.warn input:checked + label { background: linear-gradient(135deg, #b45309, #f59e0b); box-shadow: 0 8px 18px rgba(180,83,9,0.25); }
-
-  /* paid switch */
-  .pay-switch {
-    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
-    border-radius: 14px; background: #f2f5fb; box-shadow: var(--soft-in);
-    cursor: pointer; user-select: none;
-  }
-  .pay-ico { font-size: 20px; flex: 0 0 auto; }
-  .pay-info { flex: 1; min-width: 0; }
-  .pay-ttl { font-size: 13px; font-weight: 900; color: var(--good); }
-  .pay-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
-  .pay-switch.off .pay-ttl { color: var(--bad); }
-  .sw-tog { width: 42px; height: 24px; border-radius: 999px; background: var(--good); position: relative; flex: 0 0 42px; transition: background 0.2s; }
-  .pay-switch.off .sw-tog { background: #cbd5e1; }
-  .sw-k { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,0.2); transition: right 0.2s; }
-  .pay-switch.off .sw-k { right: 20px; }
-
-  /* items */
-  .item-row {
-    background: #fff; border-radius: 16px; box-shadow: var(--shadow-out);
-    padding: 12px; margin-bottom: 10px; position: relative;
-  }
-  .item-top { display: grid; grid-template-columns: 1fr 40px; gap: 8px; align-items: start; margin-bottom: 8px; }
-  .item-del {
-    width: 40px; height: 40px; border: none; border-radius: 12px; background: rgba(185,28,28,0.09);
-    color: var(--bad); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; transition: all 0.15s;
-  }
-  .item-del:hover { background: rgba(185,28,28,0.18); transform: scale(1.05); }
-  .item-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .item-sub {
-    grid-column: 1 / -1; background: #eef2ff; color: var(--blue); border-radius: 10px;
-    padding: 8px 12px; font-size: 13px; font-weight: 900; text-align: center; margin-top: 8px;
-  }
-  .item-warn { font-size: 11px; font-weight: 800; color: var(--bad); margin-top: 6px; display: none; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .item-return-lbl {
-    display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 11.5px;
-    font-weight: 800; color: var(--muted); cursor: pointer;
-  }
-  .item-return-lbl input[type="checkbox"] { width: 15px; height: 15px; accent-color: #ea580c; cursor: pointer; }
-  .item-row.is-return { background: #fff7ed; }
-  .item-row.is-return .item-return-lbl { color: #c2410c; }
-  .item-row.is-return .item-sub { background: #ffedd5; color: #c2410c; }
-  .item-note {
-    width: 100%; margin-top: 8px; border: none; border-radius: 10px; background: #eef1f7;
-    padding: 8px 10px; font-size: 12px; font-family: inherit; color: #33415c;
-  }
-  .item-note::placeholder { color: var(--muted); }
-  .item-addstock-btn {
-    border: none; border-radius: 999px; padding: 4px 10px; font-size: 10.5px; font-weight: 900;
-    cursor: pointer; font-family: inherit; background: rgba(37, 99, 235, 0.1); color: var(--blue);
-  }
-
-  /* modal terpusat -- pola sama dgn finance_dashboard.html, dipakai utk
-     tambah stok cepat saat qty jual melebihi stok tercatat. */
-  .modal-overlay {
-    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 200;
-    display: none; align-items: center; justify-content: center; padding: 16px;
-  }
-  .modal-overlay.open { display: flex; }
-  .modal-box {
-    background: #fff; border-radius: 20px; box-shadow: var(--shadow-out, 0 20px 42px rgba(18,32,62,0.18));
-    padding: 18px; max-width: 380px; width: 100%; max-height: 85vh; overflow-y: auto;
-  }
-  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-  .modal-title { font-size: 15px; font-weight: 1000; color: #1e3252; }
-  .modal-close {
-    width: 32px; height: 32px; flex: 0 0 32px; border: none; border-radius: 10px;
-    background: #f2f5fb; color: var(--muted); font-size: 14px; cursor: pointer; font-family: inherit;
-  }
-  .modal-box .field { margin-top: 10px; margin-bottom: 0; }
-  .modal-box.wide { max-width: 640px; }
-  .pv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .pv-table th, .pv-table td { padding: 7px 8px; border-bottom: 1px solid rgba(125,138,166,0.18); text-align: left; }
-  .pv-table th { color: var(--muted); font-weight: 800; font-size: 11px; text-transform: uppercase; }
-  .pv-summary { margin-top: 14px; background: #f2f5fb; border-radius: 14px; padding: 12px 14px; }
-  .pv-line { display: flex; justify-content: space-between; font-size: 13px; padding: 4px 0; color: #33415c; }
-  .pv-line.total { font-size: 16px; font-weight: 1000; color: #1e3252; border-top: 1px solid rgba(125,138,166,0.25); margin-top: 6px; padding-top: 8px; }
-  .pv-line.good { color: var(--good); font-weight: 800; }
-  .pv-hint { margin-top: 10px; font-size: 12px; font-weight: 700; padding: 8px 10px; border-radius: 10px; background: #fff; color: var(--muted); }
-  .pv-hint.warn { color: #b45309; background: rgba(217,119,6,0.08); }
-  .pv-hint.good { color: var(--good); background: rgba(21,128,61,0.08); }
-  .pv-meta { font-size: 13px; color: #33415c; }
-
-  /* list-of-value: searchable item picker */
-  .lov { position: relative; }
-  .lov-btn {
-    width: 100%; border: none; outline: none; border-radius: 13px;
-    background: #f2f5fb; box-shadow: var(--soft-in); padding: 13px 14px;
-    font-size: 13px; color: var(--text); font-family: inherit; cursor: pointer;
-    display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left;
-  }
-  .lov-btn.placeholder { color: var(--muted); }
-  .lov-btn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .lov-btn .care { font-size: 10px; color: var(--muted); flex: 0 0 auto; transition: transform 0.15s; }
-  .lov.open .lov-btn .care { transform: rotate(180deg); }
-  .lov-panel {
-    display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40;
-    background: #fff; border-radius: 14px; box-shadow: var(--shadow-out);
-    border: 1px solid rgba(37, 99, 235, 0.08); overflow: hidden;
-  }
-  .lov.open .lov-panel { display: block; }
-  .lov-search-wrap { padding: 8px; border-bottom: 1px solid rgba(125, 138, 166, 0.14); }
-  .lov-search {
-    width: 100%; border: none; outline: none; border-radius: 10px; background: #f2f5fb;
-    padding: 9px 12px; font-size: 13px; color: var(--text); font-family: inherit;
-  }
-  .lov-cat-chips {
-    display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px;
-    scrollbar-width: none;
-  }
-  .lov-cat-chips::-webkit-scrollbar { display: none; }
-  .lov-cat-chip {
-    flex: 0 0 auto; border: none; border-radius: 999px; padding: 6px 12px; font-size: 11px;
-    font-weight: 800; background: #f2f5fb; color: var(--muted); cursor: pointer; font-family: inherit;
-    white-space: nowrap; transition: all 0.15s;
-  }
-  .lov-cat-chip.active { background: var(--blue); color: #fff; }
-  .lov-list { max-height: 280px; overflow-y: auto; }
-  .lov-group-header {
-    position: sticky; top: 0; z-index: 1; padding: 7px 14px; font-size: 10.5px; font-weight: 900;
-    color: #fff; text-transform: uppercase; letter-spacing: 0.5px; background: #64748b;
-  }
-  .lov-item { padding: 11px 14px; font-size: 13px; color: var(--text); cursor: pointer; transition: background 0.12s; border-bottom: 1px solid rgba(125, 138, 166, 0.1); }
-  .lov-item:last-child { border-bottom: none; }
-  .lov-item:hover { background: #eef2ff; }
-  .lov-item .stk { font-size: 11px; color: var(--muted); display: block; margin-top: 1px; }
-  .lov-empty { padding: 16px 14px; text-align: center; font-size: 12px; color: var(--muted); }
-
-  /* tambah barang baru dari dalam LOV */
-  .lov-addnew { border-top: 1px solid rgba(125, 138, 166, 0.14); padding: 8px; }
-  .lov-addnew-btn {
-    width: 100%; height: 38px; border: 2px dashed rgba(37,99,235,0.3); border-radius: 12px;
-    background: rgba(37,99,235,0.06); color: var(--blue); font-weight: 900; font-size: 12px;
-    cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center;
-    gap: 6px; transition: all 0.15s;
-  }
-  .lov-addnew-btn:hover { background: rgba(37,99,235,0.12); }
-  .lov-addnew-form { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
-  .lov-addnew-form input { font-size: 13px; }
-  .lov-new-toggle { display: flex; gap: 6px; }
-  .lov-new-toggle-btn {
-    flex: 1; border: none; border-radius: 10px; padding: 9px 8px; font-size: 11px; font-weight: 900;
-    background: #f2f5fb; color: var(--muted); cursor: pointer; font-family: inherit; transition: all 0.15s;
-  }
-  .lov-new-toggle-btn.active { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
-  .lov-new-stock-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .lov-new-actions { display: flex; gap: 8px; }
-  .lov-new-cancel {
-    flex: 1; border: none; border-radius: 10px; padding: 10px; font-size: 12px; font-weight: 800;
-    background: #f2f5fb; color: var(--muted); cursor: pointer; font-family: inherit;
-  }
-  .lov-new-submit {
-    flex: 2; border: none; border-radius: 10px; padding: 10px; font-size: 12px; font-weight: 900;
-    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #fff; cursor: pointer; font-family: inherit;
-  }
-
-  .add-item-btn {
-    width: 100%; height: 44px; border: 2px dashed rgba(37,99,235,0.3); border-radius: 14px;
-    background: rgba(37,99,235,0.06); color: var(--blue); font-weight: 900; font-size: 13px;
-    cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s;
-  }
-  .add-item-btn:hover { background: rgba(37,99,235,0.12); }
-
-  .adj-row { background: #f2f5fb; border-radius: 14px; padding: 12px; margin-bottom: 10px; box-shadow: var(--soft-in); }
-  .adj-remove {
-    margin-top: 8px; border: none; background: none; color: var(--bad); font-size: 11px;
-    font-weight: 800; cursor: pointer; font-family: inherit; padding: 4px 0;
-  }
-
-  .grand-bar {
-    background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%); border-radius: 16px;
-    padding: 14px 18px; display: flex; align-items: center; justify-content: space-between;
-    box-shadow: 0 12px 26px rgba(37, 99, 235, 0.26); margin-top: 4px;
-  }
-  .grand-lbl { font-size: 10px; font-weight: 900; color: rgba(255,255,255,0.6); text-transform: uppercase; letter-spacing: 0.5px; }
-  .grand-sub { font-size: 10.5px; color: rgba(255,255,255,0.5); margin-top: 2px; }
-  .grand-val { font-size: 22px; font-weight: 1000; color: #fff; letter-spacing: -0.3px; }
-
-  /* submit btn */
-  .btn-submit {
-    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px;
-    border: none; border-radius: 16px; cursor: pointer; font-weight: 900; font-size: 15px;
-    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #fff;
-    box-shadow: 0 12px 22px rgba(37, 99, 235, 0.24); font-family: inherit; margin-top: 14px;
-    transition: transform 0.15s, box-shadow 0.15s;
-  }
-  .btn-submit:hover { transform: translateY(-1px); box-shadow: 0 16px 30px rgba(37, 99, 235, 0.3); }
-  .btn-submit svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; }
-
-  .link-card {
-    display: flex; align-items: center; gap: 12px; margin-top: 14px; background: #fff;
-    border-radius: 18px; box-shadow: var(--shadow-out); padding: 13px 16px; text-decoration: none; color: var(--text);
-    transition: transform 0.15s;
-  }
-  .link-card:hover { transform: translateY(-1px); }
-  .link-ico { width: 36px; height: 36px; border-radius: 11px; background: #eef2ff; display: flex; align-items: center; justify-content: center; font-size: 16px; flex: 0 0 36px; }
-  .link-ttl { font-weight: 900; font-size: 13px; }
-  .link-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
-
-  /* draft list */
-  .pill-btn {
-    border: none; border-radius: 10px; padding: 8px 12px; font-weight: 900; font-size: 11px;
-    cursor: pointer; font-family: inherit; transition: transform 0.15s;
-    background: #eef2ff; color: var(--blue); white-space: nowrap;
-  }
-  .pill-btn:hover { transform: translateY(-1px); }
-  .pill-btn.danger { background: rgba(185, 28, 28, 0.09); color: var(--bad); }
-  .draft-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    background: #f2f5fb; border-radius: 12px; padding: 10px 12px;
-  }
-  .draft-name { font-weight: 900; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .draft-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-
-  /* company profile mini */
-  .co-row { display: flex; align-items: center; gap: 11px; }
-  .co-logo {
-    width: 44px; height: 44px; border-radius: 12px; background: #fff; box-shadow: var(--soft-in);
-    flex: 0 0 44px; display: flex; align-items: center; justify-content: center; overflow: hidden;
-  }
-  .co-logo img { width: 100%; height: 100%; object-fit: contain; }
-  .co-info { flex: 1; min-width: 0; }
-  .co-name { font-size: 13px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .co-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
-  .co-edit { font-size: 11px; font-weight: 900; color: var(--blue); text-decoration: none; white-space: nowrap; }
-
-  /* desktop 2-col split */
-  @media (min-width: 960px) {
-    .form-split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
-    .form-split .main-card { margin-top: 0; }
-  }
-</style>
-
-<div class="screen">
-  <div class="wrap">
-    <!-- HEADER -->
-    <div class="head-card">
-      <div class="head-top">
-        <div class="logo">
-          <img src="{{ url_for('static', filename='UMGAP (1).png') }}" alt="UMGAP" />
-        </div>
-        <div class="hdr-right">
-          <div class="userpill">
-            <span class="dot"></span><span class="uname">{{ session.get("user_name","Admin") }}</span>
-          </div>
-          <a href="/notifications" class="action-btn" aria-label="Pesan">
-            <svg viewBox="0 0 24 24">
-              <rect x="3" y="5" width="18" height="14" rx="3"></rect>
-              <path d="M3 7l9 6 9-6"></path>
-            </svg>
-            {% if notif_count %}<span class="notif-badge">{{ notif_count }}</span>{% endif %}
-          </a>
-          <a href="{{ url_for('auth.logout') }}" class="action-btn" aria-label="Logout">
-            <svg viewBox="0 0 24 24">
-              <path d="M10 17l5-5-5-5"></path>
-              <path d="M15 12H3"></path>
-              <path d="M17 4h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-2"></path>
-            </svg>
-          </a>
-        </div>
-      </div>
-      <div class="rgb"></div>
-    </div>
-
-    <!-- HERO + TOTAL -->
-    <div class="hero-strip">
-      <div class="hero-left">
-        <div class="hero-title">
-          <div class="hero-ico" id="heroIco">{{ '✏️' if edit_mode else '🧾' }}</div>
-          <span id="heroTitle">{{ ('Edit Nota ' ~ edit_invoice.invoice_no) if edit_mode else 'Buat Nota Jual' }}</span>
-        </div>
-        <div class="hero-sub" id="heroSub">{{ 'Ubah item, jumlah, harga, atau data pembeli/pemasok.' if edit_mode else 'Buat nota dari stok gudang, cetak & kirim WhatsApp.' }}</div>
-      </div>
-      <div class="hero-right">
-        <div class="total-badge">
-          <div class="total-val" id="heroTotal">Rp 0</div>
-          <div class="total-lbl">Total Nota</div>
-        </div>
-      </div>
-    </div>
-
-    <a href="/nota" class="link-card">
-      <div class="link-ico">📋</div>
-      <div>
-        <div class="link-ttl">Riwayat Nota</div>
-        <div class="link-sub">Lihat &amp; cetak ulang nota sebelumnya</div>
-      </div>
-    </a>
-
-    {% if not edit_mode and drafts %}
-    <div class="main-card" style="margin-top: 14px">
-      <div class="inner">
-        <div class="sec-title">📝 Draft Tersimpan ({{ drafts|length }})</div>
-        <div class="sec-desc">Draft dibagikan semua admin/owner -- bisa dilanjutkan siapa saja</div>
-        <div class="divider"></div>
-        <div style="display:flex; flex-direction:column; gap:8px">
-          {% for d in drafts %}
-          <div class="draft-row">
-            <div style="min-width:0">
-              <div class="draft-name">{{ '🛒' if d.nota_type == 'JUAL' else '📦' }} {{ d.draft_name }}</div>
-              <div class="draft-meta">{{ d.form_data.get('items', [])|length }} item &bull; oleh {{ d.created_by_name or "?" }} &bull; {{ d.updated_at_wib }}</div>
-            </div>
-            <div style="display:flex; gap:6px; flex:0 0 auto">
-              <button type="button" class="pill-btn" style="background:linear-gradient(180deg,#2563eb,#1d4ed8); color:#fff" onclick="loadDraft({{ d.id }})">Buka</button>
-              <form method="post" action="/nota/drafts/{{ d.id }}/delete" onsubmit="return confirm('Hapus draft ini?');">
-                <button type="submit" class="pill-btn danger">Hapus</button>
-              </form>
-            </div>
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
-    <script type="application/json" id="draftsData">{{ drafts|tojson }}</script>
-    {% endif %}
-
-    {% if edit_mode %}
-    <script type="application/json" id="editItemsData">{{ edit_items|tojson }}</script>
-    {% set _adj = [] %}
-    {% if edit_invoice.dp_amount and edit_invoice.dp_amount > 0 %}
-      {% set _ = _adj.append({"type": "DP", "amount": edit_invoice.dp_amount}) %}
-    {% endif %}
-    {% if edit_invoice.ongkir_potongan_amount and edit_invoice.ongkir_potongan_amount > 0 %}
-      {% set _ = _adj.append({"type": "ONGKIR", "amount": edit_invoice.ongkir_potongan_amount, "mode": "POTONGAN"}) %}
-    {% endif %}
-    <script type="application/json" id="editAdjustmentsData">{{ _adj|tojson }}</script>
-    {% endif %}
-
-    <form method="post" id="invForm" action="{{ ('/nota/%d/edit'|format(edit_invoice.id)) if edit_mode else '/nota/new' }}">
-      <input type="hidden" name="items_json" id="itemsJsonInput" value="[]" />
-      <input type="hidden" name="is_paid" id="isPaidInp" value="{{ '0' if edit_mode and not edit_invoice.is_paid else '1' }}" />
-
-      <div class="form-split" style="margin-top: 14px">
-        <!-- LEFT: info & pembayaran -->
-        <div>
-          <div class="main-card">
-            <div class="inner">
-              <div class="sec-title">🔀 Jenis Nota</div>
-              <div class="sec-desc">{{ 'Jenis nota tidak bisa diubah saat edit' if edit_mode else 'Barang keluar (jual) atau masuk (beli) gudang' }}</div>
-              <div class="divider"></div>
-              <div class="opt-grid c2">
-                <div class="opt">
-                  <input type="radio" name="nota_type" id="nt-jual" value="JUAL"
-                         {{ 'checked' if not edit_mode or edit_invoice.nota_type == 'JUAL' else '' }}
-                         {{ 'disabled' if edit_mode else '' }} />
-                  <label for="nt-jual"><span class="ico">🛒</span>Nota Jual</label>
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ ('Edit ' ~ edit_invoice.invoice_no) if edit_mode else 'Buat Nota' }}{% endblock %}
+{% block subtitle %}{{ 'Ubah barang, jumlah, harga, atau data pembeli' if edit_mode else 'Jual atau beli barang gudang' }}{% endblock %}
+{% block back %}<a class="icon-btn" href="{{ ('/nota/%d'|format(edit_invoice.id)) if edit_mode else '/nota' }}" aria-label="Kembali">{{ ui.icon("arrow-left") }}</a>{% endblock %}
+{% block content %}
+          {% if not edit_mode and drafts %}
+          <details class="card fold">
+            <summary>{{ ui.icon("notebook-pen") }}<span class="item-main"><b>{{ drafts|length }} draft tersimpan</b></span>{{ ui.icon("chevron-down", "i-end") }}</summary>
+            <div class="fold-body">
+              <p class="card-sub">Draft dibagikan ke semua admin dan owner, jadi bisa dilanjutkan siapa saja.</p>
+              <div class="list" style="margin-top: 12px">
+                {% for d in drafts %}
+                <div class="list-item">
+                  <div class="item-main">
+                    <div class="item-title">{{ d.draft_name }}</div>
+                    <div class="item-meta">{{ 'Jual' if d.nota_type == 'JUAL' else 'Beli' }} · {{ d.form_data.get('items', [])|length }} item · {{ d.created_by_name or "?" }}</div>
+                    <div class="item-meta">{{ d.updated_at_wib }}</div>
+                  </div>
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="loadDraft({{ d.id }})">Buka</button>
+                    <form method="post" action="/nota/drafts/{{ d.id }}/delete" onsubmit="return confirm('Hapus draft ini?');">
+                      <button type="submit" class="icon-btn sm danger" aria-label="Hapus draft">{{ ui.icon("trash-2") }}</button>
+                    </form>
+                  </div>
                 </div>
-                <div class="opt">
-                  <input type="radio" name="nota_type" id="nt-beli" value="BELI"
-                         {{ 'checked' if edit_mode and edit_invoice.nota_type == 'BELI' else '' }}
-                         {{ 'disabled' if edit_mode else '' }} />
-                  <label for="nt-beli"><span class="ico">📦</span>Nota Beli</label>
-                </div>
-              </div>
-              {% if edit_mode %}<input type="hidden" name="nota_type" value="{{ edit_invoice.nota_type }}" />{% endif %}
-            </div>
-          </div>
-
-          <div class="main-card">
-            <div class="inner">
-              <div class="sec-title" id="custCardTitle">{{ '🚚 Info Pemasok' if edit_mode and edit_invoice.nota_type == 'BELI' else '👤 Info Pelanggan' }}</div>
-              <div class="sec-desc" id="custCardSub">{{ 'Opsional — kosongkan jika pembelian umum' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Nama & nomor WhatsApp customer' }}</div>
-              <div class="divider"></div>
-
-              {% if open_piutang %}
-              <div class="party-picker" id="partyPickerBeli" style="display:none">
-                <div class="party-picker-lbl">📋 Ada Piutang Terbuka — Klik Nama untuk Pilih Otomatis (jangan ketik manual):</div>
-                <div class="party-picker-list">
-                  {% for p in open_piutang %}
-                  <button type="button" class="party-chip" data-name="{{ p.party_name }}">{{ p.party_name }} · saldo kita Rp {{ "{:,}".format(p.remaining|round|int).replace(",", ".") }}</button>
-                  {% endfor %}
-                </div>
-              </div>
-              {% endif %}
-              {% if open_hutang %}
-              <div class="party-picker" id="partyPickerJual" style="display:none">
-                <div class="party-picker-lbl">📋 Ada Titipan Dana (Hutang Kita) Terbuka — Klik Nama untuk Pilih Otomatis (jangan ketik manual):</div>
-                <div class="party-picker-list">
-                  {% for p in open_hutang %}
-                  <button type="button" class="party-chip" data-name="{{ p.party_name }}">{{ p.party_name }} · saldo dia Rp {{ "{:,}".format(p.remaining|round|int).replace(",", ".") }}</button>
-                  {% endfor %}
-                </div>
-              </div>
-              {% endif %}
-
-              <div class="row2">
-                <div class="field">
-                  <label id="custNameLbl">{{ 'Nama Pemasok (opsional)' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Nama Customer *' }}</label>
-                  <input type="text" name="customer_name" id="custNameInp"
-                         placeholder="{{ 'Opsional, kosongkan jika umum…' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Wajib diisi…' }}"
-                         autocomplete="off"
-                         {{ '' if edit_mode and edit_invoice.nota_type == 'BELI' else 'required' }}
-                         value="{{ edit_invoice.customer_name if edit_mode else '' }}" />
-                  <datalist id="partyNamesList">
-                    {% for pn in party_names %}
-                    <option value="{{ pn }}"></option>
-                    {% endfor %}
-                  </datalist>
-                </div>
-                <div class="field">
-                  <label>No. WhatsApp</label>
-                  <input type="tel" name="customer_phone" placeholder="08xx… (opsional)" autocomplete="off" value="{{ edit_invoice.customer_phone if edit_mode else '' }}" />
-                </div>
-              </div>
-
-              <input type="hidden" name="credit_applied" id="creditAppliedInput" value="0" />
-
-              <div class="divider"></div>
-              <label>Info Perusahaan di Nota</label>
-              <div class="co-row">
-                <div class="co-logo">
-                  {% if company_profile.logo_data_uri %}
-                  <img src="{{ company_profile.logo_data_uri }}" alt="Logo" />
-                  {% else %}<span>🏢</span>{% endif %}
-                </div>
-                <div class="co-info">
-                  <div class="co-name">{{ company_profile.company_name or "Belum diatur" }}</div>
-                  <div class="co-sub">Tampil di nota, tersimpan otomatis</div>
-                </div>
-                <a href="/nota/company-profile" class="co-edit">Ubah</a>
+                {% endfor %}
               </div>
             </div>
-          </div>
-
-          <div class="main-card">
-            <div class="inner">
-              <div class="sec-title">💳 Pembayaran &amp; Kertas</div>
-              <div class="sec-desc">Metode bayar, ukuran kertas, status lunas</div>
-              <div class="divider"></div>
-
-              <div class="field">
-                <label>Metode Pembayaran</label>
-                <div class="opt-grid c3">
-                  <div class="opt">
-                    <input type="radio" name="payment_method" id="pm-c" value="CASH" {{ 'checked' if not edit_mode or edit_invoice.payment_method == 'CASH' else '' }} />
-                    <label for="pm-c"><span class="ico">💵</span>Cash</label>
-                  </div>
-                  <div class="opt">
-                    <input type="radio" name="payment_method" id="pm-t" value="TRANSFER" {{ 'checked' if edit_mode and edit_invoice.payment_method == 'TRANSFER' else '' }} />
-                    <label for="pm-t"><span class="ico">🏦</span>Transfer</label>
-                  </div>
-                  <div class="opt">
-                    <input type="radio" name="payment_method" id="pm-q" value="QRIS" {{ 'checked' if edit_mode and edit_invoice.payment_method == 'QRIS' else '' }} />
-                    <label for="pm-q"><span class="ico">📱</span>QRIS</label>
-                  </div>
-                </div>
-              </div>
-
-              <div class="field" style="margin-bottom: 0">
-                <label>Status Pembayaran</label>
-                <div class="pay-switch{{ '' if not edit_mode or edit_invoice.is_paid else ' off' }}" id="ptog" onclick="togglePaid()">
-                  <span class="pay-ico" id="ptIco">{{ '✅' if not edit_mode or edit_invoice.is_paid else '⏳' }}</span>
-                  <div class="pay-info">
-                    <div class="pay-ttl" id="ptTtl">{{ 'Lunas' if not edit_mode or edit_invoice.is_paid else 'Belum Lunas' }}</div>
-                    <div class="pay-sub" id="ptSub">
-                      {% if edit_mode and not edit_invoice.is_paid %}{{ 'Tagihan masih berjalan (hutang)' if edit_invoice.nota_type == 'BELI' else 'Tagihan masih berjalan (piutang)' }}{% else %}{{ 'Sudah dibayar penuh ke pemasok' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Pembayaran sudah diterima' }}{% endif %}
-                    </div>
-                  </div>
-                  <div class="sw-tog"><div class="sw-k"></div></div>
-                </div>
-              </div>
-
-              {% if not edit_mode %}
-              <div class="field" style="margin-bottom: 0; margin-top: 14px">
-                <label>Tanggal Nota</label>
-                <div class="lov-new-toggle">
-                  <button type="button" class="lov-new-toggle-btn active" data-mode="auto" onclick="setNotaDateMode('auto')">Otomatis<br />(Hari Ini)</button>
-                  <button type="button" class="lov-new-toggle-btn" data-mode="manual" onclick="setNotaDateMode('manual')">Atur Manual</button>
-                </div>
-                <input type="date" id="notaDateInp" name="nota_date" style="display:none; margin-top: 8px" onchange="grand()" />
-                <div class="field-hint" style="margin-top: 6px">Tanggal ini menentukan nomor nota &amp; tanggal di riwayat/cetak nota.</div>
-              </div>
-              {% endif %}
-            </div>
-          </div>
-        </div>
-
-        <!-- RIGHT: items & total -->
-        <div>
-          <div class="main-card">
-            <div class="inner">
-              <div class="sec-title">🛍️ Item Nota</div>
-              <div class="sec-desc" id="itemsCardSub">{{ 'Barang gudang, qty & harga beli' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Barang gudang, qty & harga jual' }}</div>
-              <div class="divider"></div>
-
-              <div id="itemList">
-                <div class="item-row">
-                  <div class="item-top">
-                    <div>
-                      <label style="margin-bottom: 5px">Barang</label>
-                      <div class="lov item-material" data-value="" data-stock="0" data-unit="">
-                        <button type="button" class="lov-btn placeholder">
-                          <span class="lov-btn-text">— Pilih Barang Gudang —</span>
-                          <span class="care">▾</span>
-                        </button>
-                        <div class="lov-panel">
-                          <div class="lov-search-wrap">
-                            <input type="text" class="lov-search" placeholder="Cari nama barang…" autocomplete="off" />
-                            <div class="lov-cat-chips">
-                              <button type="button" class="lov-cat-chip active" data-cat="">Semua</button>
-                              {% for cat, group in materials|groupby('category') %}
-                              <button type="button" class="lov-cat-chip" data-cat="{{ cat }}">{{ cat }}</button>
-                              {% endfor %}
-                            </div>
-                          </div>
-                          <div class="lov-list">
-                            {% for cat, group in materials|groupby('category') %}
-                            <div class="lov-group-header" data-cat="{{ cat }}">🏷️ {{ cat }}</div>
-                            {% for m in group %}
-                            <div class="lov-item" data-id="{{ m.id }}" data-stock="{{ m.qty_kg }}" data-category="{{ cat }}"
-                                 data-unit="{{ m.unit }}" data-avg-cost="{{ m.avg_cost_per_kg }}" data-search="{{ m.name|lower }}">
-                              {{ m.name }}
-                              <span class="stk">stok {{ "%.1f"|format(m.qty_kg) }} {{ m.unit }} &middot; HPP Rp {{ "{:,}".format(m.avg_cost_per_kg | round | int).replace(",", ".") }}</span>
-                            </div>
-                            {% endfor %}
-                            {% endfor %}
-                            <div class="lov-empty" style="display: none">Barang tidak ditemukan</div>
-                          </div>
-                          <div class="lov-addnew">
-                            <button type="button" class="lov-addnew-btn">
-                              <span>+</span> Tambah Barang Baru
-                            </button>
-                            <div class="lov-addnew-form" style="display:none">
-                              <input type="text" class="lov-new-name" placeholder="Nama barang baru" />
-                              <input type="text" class="lov-new-unit" placeholder="Satuan" value="kg" />
-                              <div class="lov-new-toggle">
-                                <button type="button" class="lov-new-toggle-btn active" data-mode="empty">Kosongkan (0 stok)</button>
-                                <button type="button" class="lov-new-toggle-btn" data-mode="fill">Isi Stok Awal</button>
-                              </div>
-                              <div class="lov-new-stock-fields" style="display:none">
-                                <input type="number" class="lov-new-qty" placeholder="Jumlah" step="0.01" min="0" />
-                                <input type="number" class="lov-new-price" placeholder="Harga/satuan (Rp)" min="0" />
-                              </div>
-                              <div class="lov-new-actions">
-                                <button type="button" class="lov-new-cancel">Batal</button>
-                                <button type="button" class="lov-new-submit">Simpan &amp; Pilih</button>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <button type="button" class="item-del">✕</button>
-                  </div>
-                  <div class="item-bot">
-                    <div>
-                      <label style="margin-bottom: 5px">Qty</label>
-                      <input type="text" class="item-qty" inputmode="decimal" value="1" placeholder="16,5" required />
-                    </div>
-                    <div>
-                      <label style="margin-bottom: 5px">Harga / satuan</label>
-                      <input type="text" class="item-price" inputmode="numeric" placeholder="200000" required />
-                    </div>
-                    <div class="item-sub line-sub">Rp 0</div>
-                  </div>
-                  <label class="item-return-lbl">
-                    <input type="checkbox" class="item-is-return" />
-                    <span>🔁 Baris ini arah TERBALIK dari nota ini (mis. beli balik dari customer di nota Jual, atau jual balik ke pemasok di nota Beli)</span>
-                  </label>
-                  <input type="text" class="item-note" placeholder="Catatan barang (opsional) — mis. kotor, lot kemarin…" autocomplete="off" />
-                  <div class="item-warn">
-                    ⚠️ Qty melebihi stok tersedia
-                    <button type="button" class="item-addstock-btn">+ Tambah Stok</button>
-                  </div>
-                </div>
-              </div>
-              <button type="button" class="add-item-btn" id="btnAdd">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round">
-                  <line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" />
-                </svg>
-                Tambah Item
-              </button>
-              <div class="total-qty-line" id="totalQtyLine" style="display:none"></div>
-
-              <div class="divider"></div>
-
-              <div class="field" style="margin-bottom: 8px">
-                <label>Potongan &amp; Biaya</label>
-                <div class="sec-desc" style="margin-top: -2px">DP langsung mengurangi total. Ongkir bisa jadi beban terpisah atau ikut mengurangi total.</div>
-              </div>
-
-              <div id="adjList">
-                <div class="adj-row">
-                  <div class="row2">
-                    <div class="field" style="margin-bottom: 0">
-                      <label style="margin-bottom: 5px">Jenis</label>
-                      <select class="adj-type">
-                        <option value="DP" selected>DP</option>
-                        <option value="ONGKIR">Ongkir</option>
-                      </select>
-                    </div>
-                    <div class="field" style="margin-bottom: 0">
-                      <label style="margin-bottom: 5px">Jumlah (Rp)</label>
-                      <input type="number" class="adj-amount" min="0" placeholder="0" />
-                    </div>
-                  </div>
-                  <div class="field adj-dp-party-wrap" style="margin-bottom: 0; margin-top: 8px">
-                    <label style="margin-bottom: 5px">Titip Dana ke/dari Siapa? (opsional)</label>
-                    <input type="text" class="adj-dp-party" list="partyNamesList" placeholder="Kosongkan = pakai nama di atas" autocomplete="off" />
-                  </div>
-                  <div class="adj-ongkir-toggle lov-new-toggle" style="display:none; margin-top: 8px">
-                    <button type="button" class="lov-new-toggle-btn active" data-mode="BEBAN">Kita yang bayar<br />(jadi beban)</button>
-                    <button type="button" class="lov-new-toggle-btn" data-mode="POTONGAN">Mereka yang bayar<br />(kurangi nota)</button>
-                  </div>
-                  <div class="field adj-category-wrap" style="display:none; margin-bottom: 0; margin-top: 8px">
-                    <label style="margin-bottom: 5px">Kategori Beban</label>
-                    <input type="text" class="adj-category" list="expenseCategoryList" placeholder="mis. Ongkir/Transportasi, BBM" />
-                  </div>
-                  <div class="field-hint adj-hint" style="display:none; margin-top: 6px"></div>
-                  <button type="button" class="adj-remove">✕ Hapus baris ini</button>
-                </div>
-              </div>
-              <button type="button" class="add-item-btn" id="btnAddAdj" style="margin-top: 8px; height: 38px; font-size: 12px">
-                <span>+</span> Tambah Potongan/Biaya
-              </button>
-              <input type="hidden" name="adjustments_json" id="adjustmentsJsonInput" value="[]" />
-              <datalist id="expenseCategoryList">
-                {% for c in expense_categories %}<option value="{{ c }}"></option>{% endfor %}
-              </datalist>
-
-              <div class="dp-excess-hint" id="dpExcessHint" style="display:none"></div>
-              <div class="dp-excess-hint" id="dpRedundantHint" style="display:none"></div>
-
-              <div class="credit-hint-box" id="creditHintBox" style="display:none">
-                <div class="credit-hint-text" id="creditHintText"></div>
-                <label style="margin-top: 8px; margin-bottom: 5px">Pakai Saldo Sebesar (Rp)</label>
-                <input type="number" id="creditApplyInp" min="0" step="1" placeholder="0" />
-              </div>
-
-              <div class="divider"></div>
-
-              <div class="field" style="margin-bottom: 0">
-                <label>Catatan</label>
-                <textarea name="notes" placeholder="DP, keterangan…" style="min-height: 60px">{{ edit_invoice.notes if edit_mode else '' }}</textarea>
-              </div>
-            </div>
-          </div>
-
-          <div class="grand-bar">
-            <div>
-              <div class="grand-lbl">Total Pembayaran</div>
-              <div class="grand-sub" id="discLine"></div>
-            </div>
-            <div class="grand-val" id="grandTotal">Rp 0</div>
-          </div>
-
-          <button type="button" class="btn-submit" id="btnPreviewNota" style="margin-top:10px; background:#eef2ff; color:var(--blue); box-shadow:none">
-            👁 Preview Nota
-          </button>
+          </details>
+          <script type="application/json" id="draftsData">{{ drafts|tojson }}</script>
+          {% endif %}
 
           {% if edit_mode %}
-          <button type="submit" class="btn-submit">
-            <svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5l7 7-7 7" /></svg>
-            Simpan Perubahan
-          </button>
-          {% else %}
-          <div style="display:flex; gap:8px; margin-top:14px">
-            <button type="button" class="btn-submit" id="btnSaveDraft" style="flex:1; margin-top:0; background:#eef2ff; color:var(--blue); box-shadow:none">
-              💾 Simpan Draft
-            </button>
-            <button type="submit" class="btn-submit" style="flex:2; margin-top:0">
-              <svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5l7 7-7 7" /></svg>
-              Simpan &amp; Buka Nota
-            </button>
-          </div>
+          <script type="application/json" id="editItemsData">{{ edit_items|tojson }}</script>
+          {% set _adj = [] %}
+          {% if edit_invoice.dp_amount and edit_invoice.dp_amount > 0 %}
+            {% set _ = _adj.append({"type": "DP", "amount": edit_invoice.dp_amount}) %}
           {% endif %}
+          {% if edit_invoice.ongkir_potongan_amount and edit_invoice.ongkir_potongan_amount > 0 %}
+            {% set _ = _adj.append({"type": "ONGKIR", "amount": edit_invoice.ongkir_potongan_amount, "mode": "POTONGAN"}) %}
+          {% endif %}
+          <script type="application/json" id="editAdjustmentsData">{{ _adj|tojson }}</script>
+          {% endif %}
+
+          <form method="post" id="invForm" class="stack-lg" action="{{ ('/nota/%d/edit'|format(edit_invoice.id)) if edit_mode else '/nota/new' }}">
+            <input type="hidden" name="items_json" id="itemsJsonInput" value="[]" />
+            <input type="hidden" name="is_paid" id="isPaidInp" value="{{ '0' if edit_mode and not edit_invoice.is_paid else '1' }}" />
+            <input type="hidden" name="credit_applied" id="creditAppliedInput" value="0" />
+            <input type="hidden" name="adjustments_json" id="adjustmentsJsonInput" value="[]" />
+
+            <div class="split aside-left">
+              {# ── Kiri: jenis, pihak, pembayaran ── #}
+              <div class="stack-lg">
+                <section class="card">
+                  <div class="card-head"><div><h2 class="card-title">Jenis nota</h2><p class="card-sub">{{ 'Tidak bisa diubah saat edit' if edit_mode else 'Barang keluar (jual) atau masuk (beli) gudang' }}</p></div></div>
+                  <div class="choices">
+                    <div><input class="sr-radio" type="radio" name="nota_type" id="nt-jual" value="JUAL" {{ 'checked' if not edit_mode or edit_invoice.nota_type == 'JUAL' else '' }} {{ 'disabled' if edit_mode else '' }} /><label class="choice" for="nt-jual">{{ ui.icon("arrow-up-right") }} Nota jual</label></div>
+                    <div><input class="sr-radio" type="radio" name="nota_type" id="nt-beli" value="BELI" {{ 'checked' if edit_mode and edit_invoice.nota_type == 'BELI' else '' }} {{ 'disabled' if edit_mode else '' }} /><label class="choice" for="nt-beli">{{ ui.icon("arrow-down-left") }} Nota beli</label></div>
+                  </div>
+                  {% if edit_mode %}<input type="hidden" name="nota_type" value="{{ edit_invoice.nota_type }}" />{% endif %}
+                </section>
+
+                <section class="card">
+                  <div class="card-head"><div><h2 class="card-title" id="custCardTitle">{{ 'Info pemasok' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Info pelanggan' }}</h2><p class="card-sub" id="custCardSub">{{ 'Boleh dikosongkan untuk pembelian umum' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Nama dan nomor WhatsApp pelanggan' }}</p></div></div>
+                  <div class="stack">
+                    {% if open_piutang %}
+                    <div id="partyPickerBeli" style="display: none">
+                      <p class="field-hint" style="margin-bottom: 8px">Punya saldo terbuka. Ketuk namanya supaya tidak salah ketik:</p>
+                      <div class="chips">
+                        {% for p in open_piutang %}<button type="button" class="chip party-chip" data-name="{{ p.party_name }}">{{ p.party_name }} · saldo kita {{ ui.rp(p.remaining) }}</button>{% endfor %}
+                      </div>
+                    </div>
+                    {% endif %}
+                    {% if open_hutang %}
+                    <div id="partyPickerJual" style="display: none">
+                      <p class="field-hint" style="margin-bottom: 8px">Punya titipan dana di kita. Ketuk namanya supaya tidak salah ketik:</p>
+                      <div class="chips">
+                        {% for p in open_hutang %}<button type="button" class="chip party-chip" data-name="{{ p.party_name }}">{{ p.party_name }} · saldo dia {{ ui.rp(p.remaining) }}</button>{% endfor %}
+                      </div>
+                    </div>
+                    {% endif %}
+                    <div class="field">
+                      <label for="custNameInp" id="custNameLbl">{{ 'Nama pemasok (opsional)' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Nama pelanggan *' }}</label>
+                      <input type="text" name="customer_name" id="custNameInp" list="partyNamesList"
+                             placeholder="{{ 'Kosongkan jika umum' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Wajib diisi' }}" autocomplete="off"
+                             {{ '' if edit_mode and edit_invoice.nota_type == 'BELI' else 'required' }}
+                             value="{{ edit_invoice.customer_name if edit_mode else '' }}" />
+                      <datalist id="partyNamesList">
+                        {% for pn in party_names %}<option value="{{ pn }}"></option>{% endfor %}
+                      </datalist>
+                    </div>
+                    <label class="field">No. WhatsApp<input type="tel" name="customer_phone" placeholder="08xx (opsional)" autocomplete="off" value="{{ edit_invoice.customer_phone if edit_mode else '' }}" /></label>
+                    <div class="list-item" style="padding: 12px 0 0">
+                      <span class="company-logo">{% if company_profile.logo_data_uri %}<img src="{{ company_profile.logo_data_uri }}" alt="Logo" />{% else %}{{ ui.icon("building-2") }}{% endif %}</span>
+                      <div class="item-main"><div class="item-title">{{ company_profile.company_name or "Nama perusahaan belum diatur" }}</div><div class="item-meta">Tampil di nota</div></div>
+                      <a href="/nota/company-profile" class="btn btn-sm">Ubah</a>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card">
+                  <div class="card-head"><div><h2 class="card-title">Pembayaran</h2></div></div>
+                  <div class="stack">
+                    <div class="field">
+                      <span class="form-label">Metode</span>
+                      <div class="choices cols-3">
+                        <div><input class="sr-radio" type="radio" name="payment_method" id="pm-c" value="CASH" {{ 'checked' if not edit_mode or edit_invoice.payment_method == 'CASH' else '' }} /><label class="choice" for="pm-c">{{ ui.icon("banknote") }} Cash</label></div>
+                        <div><input class="sr-radio" type="radio" name="payment_method" id="pm-t" value="TRANSFER" {{ 'checked' if edit_mode and edit_invoice.payment_method == 'TRANSFER' else '' }} /><label class="choice" for="pm-t">{{ ui.icon("landmark") }} Transfer</label></div>
+                        <div><input class="sr-radio" type="radio" name="payment_method" id="pm-q" value="QRIS" {{ 'checked' if edit_mode and edit_invoice.payment_method == 'QRIS' else '' }} /><label class="choice" for="pm-q">{{ ui.icon("qr-code") }} QRIS</label></div>
+                      </div>
+                    </div>
+                    <div class="field">
+                      <span class="form-label">Status</span>
+                      <button type="button" role="switch" aria-checked="{{ 'true' if not edit_mode or edit_invoice.is_paid else 'false' }}" class="pay-switch{{ '' if not edit_mode or edit_invoice.is_paid else ' off' }}" id="ptog" onclick="togglePaid()">
+                        <span class="pay-ico" id="ptIco">{{ ui.icon('circle-check' if not edit_mode or edit_invoice.is_paid else 'hourglass') }}</span>
+                        <span class="grow">
+                          <span class="pay-ttl" id="ptTtl">{{ 'Lunas' if not edit_mode or edit_invoice.is_paid else 'Belum lunas' }}</span>
+                          <span class="pay-sub" id="ptSub">{% if edit_mode and not edit_invoice.is_paid %}{{ 'Tagihan masih berjalan (hutang)' if edit_invoice.nota_type == 'BELI' else 'Tagihan masih berjalan (piutang)' }}{% else %}{{ 'Sudah dibayar penuh ke pemasok' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Pembayaran sudah diterima' }}{% endif %}</span>
+                        </span>
+                        <span class="sw-tog"><span class="sw-k"></span></span>
+                      </button>
+                    </div>
+                    {% if not edit_mode %}
+                    <div class="field">
+                      <span class="form-label">Tanggal nota</span>
+                      <div class="lov-new-toggle">
+                        <button type="button" class="lov-new-toggle-btn active" data-mode="auto" onclick="setNotaDateMode('auto')">Hari ini</button>
+                        <button type="button" class="lov-new-toggle-btn" data-mode="manual" onclick="setNotaDateMode('manual')">Pilih tanggal</button>
+                      </div>
+                      <input type="date" id="notaDateInp" name="nota_date" aria-label="Tanggal nota" style="display: none" onchange="grand()" />
+                      <span class="field-hint">Menentukan nomor nota serta tanggal di riwayat dan cetakan.</span>
+                    </div>
+                    {% endif %}
+                  </div>
+                </section>
+              </div>
+
+              {# ── Kanan: barang, potongan, catatan ── #}
+              <div class="stack-lg">
+                <section class="card">
+                  <div class="card-head"><div><h2 class="card-title">Barang</h2><p class="card-sub" id="itemsCardSub">{{ 'Barang gudang, jumlah, dan harga beli' if edit_mode and edit_invoice.nota_type == 'BELI' else 'Barang gudang, jumlah, dan harga jual' }}</p></div></div>
+                  <div class="cart" id="itemList">
+                    <div class="cart-row item-row">
+                      <div class="cart-top">
+                        <div class="field"><span class="form-label">Barang</span>{{ ui.lov(materials, "Pilih barang gudang") }}</div>
+                        <button type="button" class="icon-btn danger item-del" aria-label="Hapus baris">{{ ui.icon("trash-2") }}</button>
+                      </div>
+                      <div class="cart-grid cols-3">
+                        <label class="field">Jumlah<input type="text" class="item-qty" inputmode="decimal" value="1" placeholder="16,5" required /></label>
+                        <label class="field">Harga per satuan<input type="text" class="item-price" inputmode="numeric" placeholder="200000" required /></label>
+                        <div class="field sum-cell"><span class="form-label">Subtotal</span><div class="cart-sum item-sub line-sub">Rp 0</div></div>
+                        <label class="field span-all">Catatan barang<input type="text" class="item-note" placeholder="opsional, mis. kotor, lot kemarin" autocomplete="off" /></label>
+                      </div>
+                      <div class="item-warn">{{ ui.icon("triangle-alert", "i-sm") }} Jumlah melebihi stok tersedia<button type="button" class="btn btn-sm item-addstock-btn">{{ ui.icon("plus") }} Tambah stok</button></div>
+                      <label class="check"><input type="checkbox" class="item-is-return" /><span>Arah terbalik <small>(beli balik di nota jual, atau jual balik di nota beli)</small></span></label>
+                    </div>
+                  </div>
+                  <div class="between" style="margin-top: 14px; flex-wrap: wrap">
+                    <button type="button" class="btn btn-secondary" id="btnAdd">{{ ui.icon("plus") }} Tambah barang</button>
+                    <div class="strong tnum" id="totalQtyLine" style="display: none"></div>
+                  </div>
+                </section>
+
+                <section class="card">
+                  <div class="card-head"><div><h2 class="card-title">Potongan dan biaya</h2><p class="card-sub">DP langsung mengurangi total. Ongkir bisa jadi beban terpisah atau ikut mengurangi total.</p></div></div>
+                  <div class="cart" id="adjList">
+                    <div class="cart-row adj-row">
+                      <div class="cart-top">
+                        <div class="form-row">
+                          <label class="field">Jenis
+                            <select class="adj-type">
+                              <option value="DP" selected>DP</option>
+                              <option value="ONGKIR">Ongkir</option>
+                            </select>
+                          </label>
+                          <label class="field">Jumlah (Rp)<input type="number" inputmode="numeric" class="adj-amount" min="0" placeholder="0" /></label>
+                        </div>
+                        <button type="button" class="icon-btn danger adj-remove" aria-label="Hapus baris">{{ ui.icon("trash-2") }}</button>
+                      </div>
+                      <label class="field adj-dp-party-wrap">Titip dana ke atau dari siapa?<input type="text" class="adj-dp-party" list="partyNamesList" placeholder="Kosongkan = pakai nama di atas" autocomplete="off" /></label>
+                      <div class="adj-ongkir-toggle lov-new-toggle" style="display: none">
+                        <button type="button" class="lov-new-toggle-btn active" data-mode="BEBAN">Kita yang bayar<br />(jadi beban)</button>
+                        <button type="button" class="lov-new-toggle-btn" data-mode="POTONGAN">Mereka yang bayar<br />(kurangi nota)</button>
+                      </div>
+                      <label class="field adj-category-wrap" style="display: none">Kategori beban<input type="text" class="adj-category" list="expenseCategoryList" placeholder="mis. Ongkir/Transportasi, BBM" /></label>
+                      <div class="field-hint adj-hint" style="display: none"></div>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btnAddAdj" style="margin-top: 12px">{{ ui.icon("plus") }} Tambah potongan atau biaya</button>
+                  <datalist id="expenseCategoryList">
+                    {% for c in expense_categories %}<option value="{{ c }}"></option>{% endfor %}
+                  </datalist>
+                  <div class="alert tone-amber" id="dpExcessHint" style="display: none; margin-top: 12px"></div>
+                  <div class="alert tone-amber" id="dpRedundantHint" style="display: none; margin-top: 12px"></div>
+                  <div id="creditHintBox" style="display: none; margin-top: 12px">
+                    <div class="alert tone-green" style="display: block">
+                      <div id="creditHintText"></div>
+                      <label class="field" style="margin-top: 10px">Pakai saldo sebesar (Rp)<input type="number" inputmode="numeric" id="creditApplyInp" min="0" step="1" placeholder="0" /></label>
+                    </div>
+                  </div>
+                </section>
+
+                <section class="card stack">
+                  <label class="field">Catatan nota<textarea name="notes" placeholder="DP, keterangan" style="min-height: 72px">{{ edit_invoice.notes if edit_mode else '' }}</textarea></label>
+                  <div class="modal-actions" style="margin-top: 0">
+                    <button type="button" class="btn" id="btnPreviewNota">{{ ui.icon("eye") }} Pratinjau</button>
+                    {% if not edit_mode %}<button type="button" class="btn" id="btnSaveDraft">Simpan draft</button>{% endif %}
+                  </div>
+                </section>
+              </div>
+            </div>
+
+            <div class="action-bar grand-bar">
+              <div class="grow">
+                <div class="stat-label">Total pembayaran</div>
+                <div class="grand-val" id="grandTotal">Rp 0</div>
+                <div class="stat-label grand-sub" id="discLine"></div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-lg">{{ ui.icon("check") }} {{ 'Simpan perubahan' if edit_mode else 'Simpan nota' }}</button>
+            </div>
+          </form>
+{% endblock %}
+{% block modals %}
+    {# Tambah stok cepat: dipakai saat jumlah jual melebihi stok tercatat #}
+    <div class="modal" id="quickStockModalOverlay" role="dialog" aria-modal="true" aria-label="Tambah stok">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2 class="modal-title">Tambah stok <span id="quickStockModalName"></span></h2>
+          <button type="button" class="icon-btn" onclick="closeQuickStockModal()" aria-label="Tutup">{{ ui.icon("x") }}</button>
+        </div>
+        <div class="stack">
+          <p class="card-sub">Dipakai kalau barang aslinya lebih banyak dari catatan, misalnya beda timbangan. Harga sudah terisi HPP rata-rata saat ini supaya laba tetap akurat. Ubah hanya kalau barang tambahannya benar-benar baru dibeli.</p>
+          <div class="form-row">
+            <label class="field">Jumlah tambahan<input type="number" inputmode="decimal" id="quickStockQty" step="0.01" min="0.01" placeholder="0" /></label>
+            <label class="field">Harga per satuan (Rp)<input type="number" inputmode="numeric" id="quickStockPrice" step="1" min="1" placeholder="0" /></label>
+          </div>
+          <button type="button" class="btn btn-primary" id="quickStockSubmitBtn">Tambah stok</button>
         </div>
       </div>
-    </form>
-  </div>
-</div>
+    </div>
 
-<!-- MODAL TAMBAH STOK CEPAT (dipakai saat qty jual melebihi stok tercatat) -->
-<div class="modal-overlay" id="quickStockModalOverlay">
-  <div class="modal-box">
-    <div class="modal-head">
-      <div class="modal-title">+ Tambah Stok <span id="quickStockModalName"></span></div>
-      <button type="button" class="modal-close" onclick="closeQuickStockModal()">✕</button>
+    <div class="modal" id="previewModalOverlay" role="dialog" aria-modal="true" aria-label="Pratinjau nota">
+      <div class="modal-box wide">
+        <div class="modal-head">
+          <div><h2 class="modal-title">Pratinjau nota</h2><p class="modal-sub">Belum tersimpan.</p></div>
+          <button type="button" class="icon-btn" onclick="closePreviewModal()" aria-label="Tutup">{{ ui.icon("x") }}</button>
+        </div>
+        <div id="previewModalBody"></div>
+        <button type="button" class="btn btn-block" onclick="closePreviewModal()" style="margin-top: 14px">Tutup, lanjut mengisi</button>
+      </div>
     </div>
-    <div class="sec-desc">Barang riil lebih banyak dari yang tercatat (mis. beda timbangan saat beli &amp; jual)? Isi harga sesuai HPP rata-rata saat ini (sudah terisi otomatis) supaya laba tetap akurat -- ubah kalau memang barang tambahan yang benar-benar baru dibeli.</div>
-    <div class="field">
-      <label style="margin-bottom: 5px">Jumlah Tambahan</label>
-      <input type="number" id="quickStockQty" step="0.01" min="0.01" placeholder="0" />
-    </div>
-    <div class="field">
-      <label style="margin-bottom: 5px">Harga / satuan (Rp)</label>
-      <input type="number" id="quickStockPrice" step="1" min="1" placeholder="0" />
-    </div>
-    <button type="button" class="btn-submit" id="quickStockSubmitBtn">Tambah Stok</button>
-  </div>
-</div>
-
-<!-- MODAL PREVIEW NOTA (cek data sebelum benar-benar disimpan) -->
-<div class="modal-overlay" id="previewModalOverlay">
-  <div class="modal-box wide">
-    <div class="modal-head">
-      <div class="modal-title">👁 Preview Nota</div>
-      <button type="button" class="modal-close" onclick="closePreviewModal()">✕</button>
-    </div>
-    <div class="sec-desc">Cek dulu sebelum disimpan — belum tersimpan ke database.</div>
-    <div id="previewModalBody"></div>
-    <button type="button" class="btn-submit" onclick="closePreviewModal()" style="margin-top:14px">Tutup, Lanjut Edit</button>
-  </div>
-</div>
-
+{% endblock %}
+{% block scripts %}
 <script>
-  (function () {
-    var L = document.getElementById("itemList"),
-      G = document.getElementById("grandTotal"),
-      HT = document.getElementById("heroTotal");
-    var DL = document.getElementById("discLine");
-    var AJ = document.getElementById("adjList");
-    var adjBlankTemplate = AJ.querySelector(".adj-row").cloneNode(true);
-    var ADJ_ONGKIR_HINTS = {
-      BEBAN: "Ongkir jadi pengeluaran terpisah di Finance, total nota tidak berubah.",
-      POTONGAN: "Ongkir langsung mengurangi total nota (seperti DP).",
-    };
-    var blankRowTemplate = L.querySelector(".item-row").cloneNode(true);
+(function () {
+  var L = document.getElementById("itemList"),
+    G = document.getElementById("grandTotal");
+  var DL = document.getElementById("discLine");
+  var AJ = document.getElementById("adjList");
+  var adjBlankTemplate = AJ.querySelector(".adj-row").cloneNode(true);
+  var ADJ_ONGKIR_HINTS = {
+    BEBAN: "Ongkir jadi pengeluaran terpisah di Finance, total nota tidak berubah.",
+    POTONGAN: "Ongkir langsung mengurangi total nota (seperti DP).",
+  };
+  var blankRowTemplate = L.querySelector(".item-row").cloneNode(true);
 
-    function rp(n) { return "Rp " + Math.round(n || 0).toLocaleString("id-ID"); }
-    function escapeHtml(s) {
-      return String(s || "").replace(/[&<>"']/g, function (c) {
-        return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
-      });
-    }
-    function qtyNum(v) {
-      var raw = String(v || "").replace(/\s+/g, "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
-      var firstDot = raw.indexOf(".");
-      if (firstDot !== -1) raw = raw.slice(0, firstDot + 1) + raw.slice(firstDot + 1).replace(/\./g, "");
-      var n = parseFloat(raw);
-      return isNaN(n) ? 0 : n;
-    }
-    function fmtQty(v) {
-      var n = qtyNum(v);
-      if (!n) return "0";
-      // Sengaja TIDAK pakai toLocaleString/grouping titik ribuan di sini --
-      // hasilnya (mis. "1.850") akan salah dibaca ulang oleh qtyNum() sebagai
-      // desimal (1.85) kalau field ini re-format lagi saat blur (misalnya
-      // pindah tab/minimize browser memicu blur). Cukup pakai koma sebagai
-      // pemisah desimal, tanpa titik ribuan, supaya aman di-parse ulang.
-      var s = n.toFixed(3).replace(/\.?0+$/, "");
-      if (s === "" || s === "-") s = "0";
-      return s.replace(".", ",");
-    }
-    function rowQty(r) { return qtyNum(r.querySelector(".item-qty").value || "0"); }
-    function rowPrice(r) { return qtyNum(r.querySelector(".item-price").value || "0"); }
-    function rowIsReturn(r) {
-      var ret = r.querySelector(".item-is-return");
-      return !!(ret && ret.checked);
-    }
-    function subTot() {
-      var t = 0;
-      L.querySelectorAll(".item-row").forEach(function (r) { if (!rowIsReturn(r)) t += rowPrice(r) * rowQty(r); });
-      return t;
-    }
-    function reverseSubTot() {
-      var t = 0;
-      L.querySelectorAll(".item-row").forEach(function (r) { if (rowIsReturn(r)) t += rowPrice(r) * rowQty(r); });
-      return t;
-    }
-    function updateTotalQty() {
-      var byUnit = {};
-      L.querySelectorAll(".item-row").forEach(function (r) {
-        var s = r.querySelector(".item-material");
-        if (!s.getAttribute("data-value")) return;
-        var unit = s.getAttribute("data-unit") || "";
-        var qty = rowQty(r);
-        if (qty <= 0) return;
-        byUnit[unit] = (byUnit[unit] || 0) + qty;
-      });
-      var units = Object.keys(byUnit);
-      var el = document.getElementById("totalQtyLine");
-      if (!units.length) { el.style.display = "none"; return; }
-      var parts = units.map(function (u) { return fmtQty(byUnit[u]) + " " + u; });
-      el.textContent = "⚖️ Total Berat Barang: " + parts.join(" + ");
-      el.style.display = "block";
-    }
-    function getAdjMode(row) {
-      var activeBtn = row.querySelector(".adj-ongkir-toggle .lov-new-toggle-btn.active");
-      return activeBtn ? activeBtn.getAttribute("data-mode") : "BEBAN";
-    }
-    function collectAdjustments() {
-      var list = [];
-      AJ.querySelectorAll(".adj-row").forEach(function (row) {
-        var type = row.querySelector(".adj-type").value;
-        var amount = qtyNum(row.querySelector(".adj-amount").value || "0");
-        if (amount <= 0) return;
-        var entry = { type: type, amount: amount };
-        if (type === "ONGKIR") {
-          entry.mode = getAdjMode(row);
-          if (entry.mode === "BEBAN") {
-            var catInp = row.querySelector(".adj-category");
-            entry.category = catInp ? catInp.value.trim() : "";
-          }
+  function rp(n) { return "Rp " + Math.round(n || 0).toLocaleString("id-ID"); }
+  function escapeHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function qtyNum(v) {
+    var raw = String(v || "").replace(/\s+/g, "").replace(/,/g, ".").replace(/[^0-9.]/g, "");
+    var firstDot = raw.indexOf(".");
+    if (firstDot !== -1) raw = raw.slice(0, firstDot + 1) + raw.slice(firstDot + 1).replace(/\./g, "");
+    var n = parseFloat(raw);
+    return isNaN(n) ? 0 : n;
+  }
+  function fmtQty(v) {
+    var n = qtyNum(v);
+    if (!n) return "0";
+    // Sengaja TIDAK pakai toLocaleString/grouping titik ribuan di sini --
+    // hasilnya (mis. "1.850") akan salah dibaca ulang oleh qtyNum() sebagai
+    // desimal (1.85) kalau field ini re-format lagi saat blur (misalnya
+    // pindah tab/minimize browser memicu blur). Cukup pakai koma sebagai
+    // pemisah desimal, tanpa titik ribuan, supaya aman di-parse ulang.
+    var s = n.toFixed(3).replace(/\.?0+$/, "");
+    if (s === "" || s === "-") s = "0";
+    return s.replace(".", ",");
+  }
+  function rowQty(r) { return qtyNum(r.querySelector(".item-qty").value || "0"); }
+  function rowPrice(r) { return qtyNum(r.querySelector(".item-price").value || "0"); }
+  function rowIsReturn(r) {
+    var ret = r.querySelector(".item-is-return");
+    return !!(ret && ret.checked);
+  }
+  function subTot() {
+    var t = 0;
+    L.querySelectorAll(".item-row").forEach(function (r) { if (!rowIsReturn(r)) t += rowPrice(r) * rowQty(r); });
+    return t;
+  }
+  function reverseSubTot() {
+    var t = 0;
+    L.querySelectorAll(".item-row").forEach(function (r) { if (rowIsReturn(r)) t += rowPrice(r) * rowQty(r); });
+    return t;
+  }
+  function updateTotalQty() {
+    var byUnit = {};
+    L.querySelectorAll(".item-row").forEach(function (r) {
+      var s = r.querySelector(".item-material");
+      if (!s.getAttribute("data-value")) return;
+      var unit = s.getAttribute("data-unit") || "";
+      var qty = rowQty(r);
+      if (qty <= 0) return;
+      byUnit[unit] = (byUnit[unit] || 0) + qty;
+    });
+    var units = Object.keys(byUnit);
+    var el = document.getElementById("totalQtyLine");
+    if (!units.length) { el.style.display = "none"; return; }
+    var parts = units.map(function (u) { return fmtQty(byUnit[u]) + " " + u; });
+    el.textContent = "Total berat: " + parts.join(" + ");
+    el.style.display = "block";
+  }
+  function getAdjMode(row) {
+    var activeBtn = row.querySelector(".adj-ongkir-toggle .lov-new-toggle-btn.active");
+    return activeBtn ? activeBtn.getAttribute("data-mode") : "BEBAN";
+  }
+  function collectAdjustments() {
+    var list = [];
+    AJ.querySelectorAll(".adj-row").forEach(function (row) {
+      var type = row.querySelector(".adj-type").value;
+      var amount = qtyNum(row.querySelector(".adj-amount").value || "0");
+      if (amount <= 0) return;
+      var entry = { type: type, amount: amount };
+      if (type === "ONGKIR") {
+        entry.mode = getAdjMode(row);
+        if (entry.mode === "BEBAN") {
+          var catInp = row.querySelector(".adj-category");
+          entry.category = catInp ? catInp.value.trim() : "";
         }
-        list.push(entry);
-      });
-      return list;
+      }
+      list.push(entry);
+    });
+    return list;
+  }
+  function grand() {
+    var sub = subTot();
+    var revSub = reverseSubTot();
+    updateTotalQty();
+    var totalDp = 0, ongkirBeban = 0, ongkirPotongan = 0;
+    collectAdjustments().forEach(function (a) {
+      if (a.type === "DP") totalDp += a.amount;
+      else if (a.type === "ONGKIR") {
+        if (a.mode === "POTONGAN") ongkirPotongan += a.amount;
+        else ongkirBeban += a.amount;
+      }
+    });
+    var raw = sub - totalDp - ongkirPotongan - revSub;
+    var g = Math.max(0, raw);
+
+    // Kotak "Pakai Saldo" HARUS berperilaku seperti DP: ikut mengurangi
+    // angka Total Pembayaran yang tampil, & isiannya otomatis ngikutin
+    // kalau subtotal berubah (mis. baru isi barang SETELAH pilih nama/
+    // klik chip saldo) -- bukan cuma dihitung SEKALI lalu beku.
+    if (window.autoSyncCreditToTotal) window.autoSyncCreditToTotal(g);
+    var creditApplied = qtyNum(document.getElementById("creditAppliedInput").value || "0");
+    if (creditApplied > g) creditApplied = g;
+    var displayTotal = Math.max(0, g - creditApplied);
+    G.textContent = rp(displayTotal);
+    var parts = [];
+    if (revSub > 0) parts.push("Barang balik -" + rp(revSub));
+    if (totalDp > 0) parts.push("DP " + rp(totalDp));
+    if (ongkirPotongan > 0) parts.push("Ongkir " + rp(ongkirPotongan));
+    if (ongkirBeban > 0) parts.push("Ongkir beban " + rp(ongkirBeban));
+    if (creditApplied > 0) parts.push("Saldo dipakai " + rp(creditApplied));
+    DL.textContent = parts.length ? "Subtotal " + rp(sub) + " · " + parts.join(" · ") : "";
+
+    // DP/potongan/barang-balik lebih besar dari nilai barang -> sisanya
+    // bukan hilang, otomatis jadi saldo pihak ini di server (lihat
+    // dp_excess/reverse_subtotal di core.py). Arah kalimatnya HARUS jelas
+    // siapa yang punya saldo ke siapa -- "saldo Pak Bagas" gampang
+    // disalahartikan seolah itu uang Pak Bagas.
+    var excess = Math.max(0, -raw);
+    var dpHint = document.getElementById("dpExcessHint");
+    if (excess > 0) {
+      var name = (document.getElementById("custNameInp").value || "").trim() || "pihak ini";
+      var typeRadioNow = document.querySelector('input[name="nota_type"]:checked');
+      var notaTypeNow = typeRadioNow ? typeRadioNow.value : "JUAL";
+      var arah = notaTypeNow === "BELI" ? ("saldo KITA di " + name) : ("saldo " + name + " di kita");
+      dpHint.textContent = "DP/potongan/barang balik (" + rp(totalDp + ongkirPotongan + revSub) +
+        ") lebih besar dari nilai barang (" + rp(sub) + "). Sisa " + rp(excess) +
+        " otomatis jadi " + arah + " — bisa dipotongkan otomatis di nota berikutnya.";
+      dpHint.style.display = "block";
+    } else {
+      dpHint.style.display = "none";
     }
-    function grand() {
-      var sub = subTot();
-      var revSub = reverseSubTot();
-      updateTotalQty();
-      var totalDp = 0, ongkirBeban = 0, ongkirPotongan = 0;
-      collectAdjustments().forEach(function (a) {
-        if (a.type === "DP") totalDp += a.amount;
-        else if (a.type === "ONGKIR") {
-          if (a.mode === "POTONGAN") ongkirPotongan += a.amount;
-          else ongkirBeban += a.amount;
-        }
-      });
-      var raw = sub - totalDp - ongkirPotongan - revSub;
-      var g = Math.max(0, raw);
 
-      // Kotak "Pakai Saldo" HARUS berperilaku seperti DP: ikut mengurangi
-      // angka Total Pembayaran yang tampil, & isiannya otomatis ngikutin
-      // kalau subtotal berubah (mis. baru isi barang SETELAH pilih nama/
-      // klik chip saldo) -- bukan cuma dihitung SEKALI lalu beku.
-      if (window.autoSyncCreditToTotal) window.autoSyncCreditToTotal(g);
-      var creditApplied = qtyNum(document.getElementById("creditAppliedInput").value || "0");
-      if (creditApplied > g) creditApplied = g;
-      var displayTotal = Math.max(0, g - creditApplied);
-      G.textContent = rp(displayTotal);
-      HT.textContent = rp(displayTotal);
-      var parts = [];
-      if (revSub > 0) parts.push("Barang balik -" + rp(revSub));
-      if (totalDp > 0) parts.push("DP " + rp(totalDp));
-      if (ongkirPotongan > 0) parts.push("Ongkir " + rp(ongkirPotongan));
-      if (ongkirBeban > 0) parts.push("Ongkir beban " + rp(ongkirBeban));
-      if (creditApplied > 0) parts.push("Saldo dipakai " + rp(creditApplied));
-      DL.textContent = parts.length ? "Subtotal " + rp(sub) + " · " + parts.join(" · ") : "";
-
-      // DP/potongan/barang-balik lebih besar dari nilai barang -> sisanya
-      // bukan hilang, otomatis jadi saldo pihak ini di server (lihat
-      // dp_excess/reverse_subtotal di core.py). Arah kalimatnya HARUS jelas
-      // siapa yang punya saldo ke siapa -- "saldo Pak Bagas" gampang
-      // disalahartikan seolah itu uang Pak Bagas.
-      var excess = Math.max(0, -raw);
-      var dpHint = document.getElementById("dpExcessHint");
-      if (excess > 0) {
-        var name = (document.getElementById("custNameInp").value || "").trim() || "pihak ini";
-        var typeRadioNow = document.querySelector('input[name="nota_type"]:checked');
-        var notaTypeNow = typeRadioNow ? typeRadioNow.value : "JUAL";
-        var arah = notaTypeNow === "BELI" ? ("saldo KITA di " + name) : ("saldo " + name + " di kita");
-        dpHint.textContent = "⚠️ DP/potongan/barang balik (" + rp(totalDp + ongkirPotongan + revSub) +
-          ") lebih besar dari nilai barang (" + rp(sub) + "). Sisa " + rp(excess) +
-          " otomatis jadi " + arah + " — bisa dipotongkan otomatis di nota berikutnya.";
-        dpHint.style.display = "block";
+    // Kalau ada saldo yang SUDAH tersedia (kotak hijau "Pakai Saldo"
+    // tampil) TAPI admin juga masih isi baris DP baru -- kemungkinan
+    // besar itu DP yang SAMA yang tidak sengaja diketik ulang, bukan DP
+    // baru. Ingatkan supaya tidak dobel/salah catat.
+    var redundantHint = document.getElementById("dpRedundantHint");
+    var creditBoxEl = document.getElementById("creditHintBox");
+    if (redundantHint && creditBoxEl) {
+      if (totalDp > 0 && creditBoxEl.style.display === "block") {
+        redundantHint.textContent = "Pihak ini sudah punya saldo tersedia (lihat kotak hijau di bawah). " +
+          "Kalau DP yang Anda isi di atas adalah DP yang sama dengan saldo itu, hapus baris DP ini dan " +
+          "cukup pakai saldo saja lewat kotak hijau — supaya tidak tercatat dua kali.";
+        redundantHint.style.display = "block";
       } else {
-        dpHint.style.display = "none";
-      }
-
-      // Kalau ada saldo yang SUDAH tersedia (kotak hijau "Pakai Saldo"
-      // tampil) TAPI admin juga masih isi baris DP baru -- kemungkinan
-      // besar itu DP yang SAMA yang tidak sengaja diketik ulang, bukan DP
-      // baru. Ingatkan supaya tidak dobel/salah catat.
-      var redundantHint = document.getElementById("dpRedundantHint");
-      var creditBoxEl = document.getElementById("creditHintBox");
-      if (redundantHint && creditBoxEl) {
-        if (totalDp > 0 && creditBoxEl.style.display === "block") {
-          redundantHint.textContent = "💡 Pihak ini SUDAH punya saldo tersedia (lihat kotak hijau di bawah). " +
-            "Kalau DP yang Anda isi di atas adalah DP YANG SAMA dengan saldo itu, hapus baris DP ini dan " +
-            "cukup pakai saldo saja lewat kotak hijau — supaya tidak tercatat dua kali.";
-          redundantHint.style.display = "block";
-        } else {
-          redundantHint.style.display = "none";
-        }
+        redundantHint.style.display = "none";
       }
     }
+  }
 
-    // ── Preview Nota (cek dulu sebelum submit, tidak menyentuh server) ──
-    function collectItemsFull() {
-      var items = [];
-      L.querySelectorAll(".item-row").forEach(function (r) {
-        var s = r.querySelector(".item-material");
-        var val = s.getAttribute("data-value");
-        if (!val) return;
-        var qty = rowQty(r), price = rowPrice(r);
-        var noteInp = r.querySelector(".item-note");
-        items.push({
-          material_id: parseInt(val, 10),
-          name: (s.querySelector(".lov-btn-text").textContent || "").split(" · ")[0],
-          unit: s.getAttribute("data-unit") || "",
-          qty: qty,
-          price: price,
-          subtotal: qty * price,
-          note: noteInp ? noteInp.value.trim() : "",
-          is_return: rowIsReturn(r),
-        });
+  // ── Preview Nota (cek dulu sebelum submit, tidak menyentuh server) ──
+  function collectItemsFull() {
+    var items = [];
+    L.querySelectorAll(".item-row").forEach(function (r) {
+      var s = r.querySelector(".item-material");
+      var val = s.getAttribute("data-value");
+      if (!val) return;
+      var qty = rowQty(r), price = rowPrice(r);
+      var noteInp = r.querySelector(".item-note");
+      items.push({
+        material_id: parseInt(val, 10),
+        name: (s.querySelector(".lov-btn-text").textContent || "").split(" · ")[0],
+        unit: s.getAttribute("data-unit") || "",
+        qty: qty,
+        price: price,
+        subtotal: qty * price,
+        note: noteInp ? noteInp.value.trim() : "",
+        is_return: rowIsReturn(r),
       });
-      return items;
+    });
+    return items;
+  }
+  function openPreviewModal() {
+    var items = collectItemsFull();
+    if (!items.length) { alert("Pilih minimal 1 barang dulu."); return; }
+    var typeRadio = document.querySelector('input[name="nota_type"]:checked');
+    var notaType = typeRadio ? typeRadio.value : "JUAL";
+    var name = (document.getElementById("custNameInp").value || "").trim() ||
+      (notaType === "BELI" ? "Pembelian Umum" : "-");
+    var notaDateInp = document.getElementById("notaDateInp");
+    var notaDateTxt = "Hari ini (otomatis)";
+    if (notaDateInp && notaDateInp.style.display !== "none" && notaDateInp.value) {
+      var dParts = notaDateInp.value.split("-");
+      notaDateTxt = dParts[2] + "/" + dParts[1] + "/" + dParts[0];
     }
-    function openPreviewModal() {
-      var items = collectItemsFull();
-      if (!items.length) { alert("Pilih minimal 1 barang dulu."); return; }
-      var typeRadio = document.querySelector('input[name="nota_type"]:checked');
-      var notaType = typeRadio ? typeRadio.value : "JUAL";
-      var name = (document.getElementById("custNameInp").value || "").trim() ||
-        (notaType === "BELI" ? "Pembelian Umum" : "-");
-      var notaDateInp = document.getElementById("notaDateInp");
-      var notaDateTxt = "Hari ini (otomatis)";
-      if (notaDateInp && notaDateInp.style.display !== "none" && notaDateInp.value) {
-        var dParts = notaDateInp.value.split("-");
-        notaDateTxt = dParts[2] + "/" + dParts[1] + "/" + dParts[0];
+    var sub = subTot();
+    var revSub = reverseSubTot();
+    var totalDp = 0, ongkirBeban = 0, ongkirPotongan = 0;
+    collectAdjustments().forEach(function (a) {
+      if (a.type === "DP") totalDp += a.amount;
+      else if (a.type === "ONGKIR") {
+        if (a.mode === "POTONGAN") ongkirPotongan += a.amount;
+        else ongkirBeban += a.amount;
       }
-      var sub = subTot();
-      var revSub = reverseSubTot();
-      var totalDp = 0, ongkirBeban = 0, ongkirPotongan = 0;
-      collectAdjustments().forEach(function (a) {
-        if (a.type === "DP") totalDp += a.amount;
-        else if (a.type === "ONGKIR") {
-          if (a.mode === "POTONGAN") ongkirPotongan += a.amount;
-          else ongkirBeban += a.amount;
-        }
+    });
+    var raw = sub - totalDp - ongkirPotongan - revSub;
+    var baseTotal = Math.max(0, raw);
+    var dpExcess = Math.max(0, -raw);
+    var creditApplied = Math.min(qtyNum(document.getElementById("creditAppliedInput").value || "0"), baseTotal);
+    var sisa = baseTotal - creditApplied;
+    var isPaidNow = document.getElementById("isPaidInp").value === "1";
+    var isDebt = !isPaidNow && sisa > 0.01;
+
+    var byUnit = {};
+    items.forEach(function (it) { byUnit[it.unit] = (byUnit[it.unit] || 0) + it.qty; });
+    var totalQtyText = Object.keys(byUnit).map(function (u) { return fmtQty(byUnit[u]) + " " + u; }).join(" + ");
+
+    var rowsHtml = items.map(function (it) {
+      return "<tr" + (it.is_return ? " class='is-return'" : "") + "><td class='cell-title'><div class='item-title'>" + escapeHtml(it.name) +
+        (it.is_return ? " <span class='badge tone-amber'>Balik</span>" : "") + "</div>" +
+        "<div class='item-meta mobile-only'>" + fmtQty(it.qty) + " " + escapeHtml(it.unit) + " × " + rp(it.price) + "</div>" +
+        (it.note ? "<div class='item-meta'>" + escapeHtml(it.note) + "</div>" : "") + "</td>" +
+        "<td class='num cell-hide'>" + fmtQty(it.qty) + " " + escapeHtml(it.unit) + "</td>" +
+        "<td class='num cell-hide'>" + rp(it.price) + "</td>" +
+        "<td class='num cell-end'><span class='amount'>" + (it.is_return ? "−" : "") + rp(it.subtotal) + "</span></td></tr>";
+    }).join("");
+    function line(label, val, cls) { return "<div class='" + (cls || "") + "'><dt>" + label + "</dt><dd style='white-space: nowrap'>" + val + "</dd></div>"; }
+    var html = "<div class='item-note'><b>" + (notaType === "BELI" ? "Nota beli" : "Nota jual") + "</b> · " + escapeHtml(name) + "<br>Tanggal nota: " + notaDateTxt + "</div>" +
+      "<div class='table-wrap' style='margin: 12px -4px 0'><table class='table table-rows'><thead><tr><th>Barang</th><th class='num'>Jumlah</th><th class='num'>Harga</th><th class='num'>Subtotal</th></tr></thead><tbody>" + rowsHtml + "</tbody></table></div>" +
+      "<dl class='kv' style='margin-top: 12px; border-top: 2px solid var(--border-strong)'>" +
+      (totalQtyText ? line("Total berat", totalQtyText) : "") +
+      line("Subtotal", rp(sub)) +
+      (revSub > 0 ? line("Barang arah terbalik", "-" + rp(revSub)) : "") +
+      (totalDp > 0 ? line("DP", "-" + rp(totalDp)) : "") +
+      (ongkirPotongan > 0 ? line("Ongkir (potongan)", "-" + rp(ongkirPotongan)) : "") +
+      (ongkirBeban > 0 ? line("Ongkir (beban terpisah, tidak mengurangi total)", rp(ongkirBeban)) : "") +
+      (creditApplied > 0 ? line("Pakai " + (notaType === "BELI" ? "saldo kita di " : "saldo ") + escapeHtml(name) + (notaType === "BELI" ? "" : " di kita"), "-" + rp(creditApplied)) : "") +
+      line("Total pembayaran", rp(sisa), "total") + "</dl>" +
+      (dpExcess > 0 ? "<div class='alert tone-amber' style='margin-top: 12px'>" + U.icon("triangle-alert") + "<span>Sisa DP " + rp(dpExcess) + " otomatis jadi " +
+        (notaType === "BELI" ? "saldo kita di " + escapeHtml(name) : "saldo " + escapeHtml(name) + " di kita") +
+        ", bisa dipakai di nota berikutnya.</span></div>" : "") +
+      (isDebt
+        ? "<div class='alert tone-amber' style='margin-top: 12px'>" + U.icon("hourglass") + "<span><b>Belum lunas.</b> Sisa " + rp(sisa) + " akan tercatat sebagai " +
+          (notaType === "BELI" ? "hutang ke " : "piutang dari ") + escapeHtml(name) + ".</span></div>"
+        : "<div class='alert tone-green' style='margin-top: 12px'>" + U.icon("circle-check") + "<span><b>Lunas</b></span></div>");
+    document.getElementById("previewModalBody").innerHTML = html;
+    document.getElementById("previewModalOverlay").classList.add("open");
+  }
+  window.closePreviewModal = function () {
+    document.getElementById("previewModalOverlay").classList.remove("open");
+  };
+  var btnPreviewNota = document.getElementById("btnPreviewNota");
+  if (btnPreviewNota) btnPreviewNota.addEventListener("click", openPreviewModal);
+
+  // ── List-of-value: searchable item picker ──
+  function lovLabel(name, stock, unit, avgCost) {
+    var label = name + " · stok " + parseFloat(stock || 0).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " " + unit;
+    var cost = parseFloat(avgCost || 0);
+    if (cost > 0) label += " · HPP " + rp(cost);
+    return label;
+  }
+  function selectLovItem(wrap, it) {
+    var btn = wrap.querySelector(".lov-btn");
+    var btnText = wrap.querySelector(".lov-btn-text");
+    var id = it.getAttribute("data-id"),
+      stock = it.getAttribute("data-stock") || "0",
+      unit = it.getAttribute("data-unit") || "",
+      avgCost = it.getAttribute("data-avg-cost") || "0",
+      name = it.childNodes[0] ? it.childNodes[0].textContent.trim() : it.textContent.trim();
+    wrap.setAttribute("data-value", id);
+    wrap.setAttribute("data-stock", stock);
+    wrap.setAttribute("data-unit", unit);
+    wrap.setAttribute("data-avg-cost", avgCost);
+    wrap.setAttribute("data-name", name);
+    btnText.textContent = lovLabel(name, stock, unit, avgCost);
+    btn.classList.remove("placeholder");
+    wrap.classList.remove("open");
+    wrap.dispatchEvent(new Event("lovchange"));
+  }
+  function addLovItemToList(wrap, mat) {
+    var list = wrap.querySelector(".lov-list");
+    var emptyEl = wrap.querySelector(".lov-empty");
+    var item = document.createElement("div");
+    item.className = "lov-item";
+    item.setAttribute("data-id", mat.material_id);
+    item.setAttribute("data-stock", mat.init_qty || 0);
+    item.setAttribute("data-unit", mat.unit);
+    item.setAttribute("data-category", "");
+    item.setAttribute("data-avg-cost", mat.avg_cost || 0);
+    item.setAttribute("data-search", String(mat.name || "").toLowerCase());
+    item.textContent = mat.name;
+    var stk = document.createElement("span");
+    stk.className = "stk";
+    var stkText = "stok " + parseFloat(mat.init_qty || 0).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " " + mat.unit;
+    if (mat.avg_cost > 0) stkText += " · HPP " + rp(mat.avg_cost);
+    stk.textContent = stkText;
+    item.appendChild(stk);
+    item.addEventListener("click", function () { selectLovItem(wrap, item); });
+    if (emptyEl) list.insertBefore(item, emptyEl); else list.appendChild(item);
+    return item;
+  }
+  function initLov(wrap) {
+    var btn = wrap.querySelector(".lov-btn");
+    var search = wrap.querySelector(".lov-search");
+    var empty = wrap.querySelector(".lov-empty");
+    var catChips = wrap.querySelectorAll(".lov-cat-chip");
+    var addBtn = wrap.querySelector(".lov-addnew-btn");
+    var addForm = wrap.querySelector(".lov-addnew-form");
+    var newName = wrap.querySelector(".lov-new-name");
+    var newUnit = wrap.querySelector(".lov-new-unit");
+    var toggleBtns = wrap.querySelectorAll(".lov-new-toggle-btn");
+    var stockFields = wrap.querySelector(".lov-new-stock-fields");
+    var newQty = wrap.querySelector(".lov-new-qty");
+    var newPrice = wrap.querySelector(".lov-new-price");
+    var newSubmit = wrap.querySelector(".lov-new-submit");
+    var newCancel = wrap.querySelector(".lov-new-cancel");
+    var stockMode = "empty";
+    var activeCat = "";
+
+    function items() { return wrap.querySelectorAll(".lov-item"); }
+    function closeOthers() {
+      document.querySelectorAll(".lov.open").forEach(function (o) {
+        if (o !== wrap) o.classList.remove("open");
       });
-      var raw = sub - totalDp - ongkirPotongan - revSub;
-      var baseTotal = Math.max(0, raw);
-      var dpExcess = Math.max(0, -raw);
-      var creditApplied = Math.min(qtyNum(document.getElementById("creditAppliedInput").value || "0"), baseTotal);
-      var sisa = baseTotal - creditApplied;
-      var isPaidNow = document.getElementById("isPaidInp").value === "1";
-      var isDebt = !isPaidNow && sisa > 0.01;
-
-      var byUnit = {};
-      items.forEach(function (it) { byUnit[it.unit] = (byUnit[it.unit] || 0) + it.qty; });
-      var totalQtyText = Object.keys(byUnit).map(function (u) { return fmtQty(byUnit[u]) + " " + u; }).join(" + ");
-
-      var rowsHtml = items.map(function (it, idx) {
-        var nameCell = (it.is_return ? "🔁 " : "") + escapeHtml(it.name) +
-          (it.note ? "<div style='font-size:11px; color:var(--muted); font-weight:600'>" + escapeHtml(it.note) + "</div>" : "");
-        return "<tr" + (it.is_return ? " style='background:#fff7ed'" : "") + "><td>" + (idx + 1) + "</td><td>" + nameCell + "</td>" +
-          "<td style='text-align:right'>" + fmtQty(it.qty) + " " + escapeHtml(it.unit) + "</td>" +
-          "<td style='text-align:right'>" + rp(it.price) + "</td>" +
-          "<td style='text-align:right'>" + (it.is_return ? "−" : "") + rp(it.subtotal) + "</td></tr>";
-      }).join("");
-
-      var html = "<div class='pv-meta'><strong>" + (notaType === "BELI" ? "Nota Beli" : "Nota Jual") +
-        "</strong> — " + escapeHtml(name) + "<br><span style='font-weight:600; color:var(--muted)'>📅 Tanggal Nota: " + notaDateTxt + "</span></div>" +
-        "<div class='table-wrap' style='margin-top:10px; overflow-x:auto'><table class='pv-table'><thead><tr>" +
-        "<th>#</th><th>Barang</th><th style='text-align:right'>Qty</th><th style='text-align:right'>Harga</th><th style='text-align:right'>Subtotal</th>" +
-        "</tr></thead><tbody>" + rowsHtml + "</tbody></table></div>" +
-        (totalQtyText ? "<div class='pv-hint'>⚖️ Total Berat Barang: <strong>" + totalQtyText + "</strong></div>" : "") +
-        "<div class='pv-summary'>" +
-        "<div class='pv-line'><span>Subtotal</span><span>" + rp(sub) + "</span></div>" +
-        (revSub > 0 ? "<div class='pv-line'><span>🔁 Arah Kebalik</span><span>-" + rp(revSub) + "</span></div>" : "") +
-        (totalDp > 0 ? "<div class='pv-line'><span>DP</span><span>-" + rp(totalDp) + "</span></div>" : "") +
-        (ongkirPotongan > 0 ? "<div class='pv-line'><span>Ongkir (potongan)</span><span>-" + rp(ongkirPotongan) + "</span></div>" : "") +
-        (ongkirBeban > 0 ? "<div class='pv-line'><span>Ongkir (beban terpisah, tidak kurangi total)</span><span>" + rp(ongkirBeban) + "</span></div>" : "") +
-        (creditApplied > 0 ? "<div class='pv-line good'><span>Pakai " + (notaType === "BELI" ? "Saldo Kita di " : "Saldo ") + escapeHtml(name) + (notaType === "BELI" ? "" : " di Kita") + "</span><span>-" + rp(creditApplied) + "</span></div>" : "") +
-        "<div class='pv-line total'><span>Total Pembayaran</span><span>" + rp(sisa) + "</span></div>" +
-        "</div>" +
-        (dpExcess > 0 ? "<div class='pv-hint warn'>⚠️ Sisa DP " + rp(dpExcess) + " otomatis jadi " +
-          (notaType === "BELI" ? "saldo KITA di " + escapeHtml(name) : "saldo " + escapeHtml(name) + " di kita") +
-          ", bisa dipakai di nota berikutnya.</div>" : "") +
-        (isDebt
-          ? "<div class='pv-hint'>Status: <strong>Belum Lunas</strong> — sisa " + rp(sisa) + " akan tercatat sbg " +
-            (notaType === "BELI" ? "hutang ke " : "piutang dari ") + escapeHtml(name) + ".</div>"
-          : "<div class='pv-hint good'>Status: <strong>Lunas</strong></div>");
-
-      document.getElementById("previewModalBody").innerHTML = html;
-      document.getElementById("previewModalOverlay").classList.add("open");
     }
-    window.closePreviewModal = function () {
-      document.getElementById("previewModalOverlay").classList.remove("open");
-    };
-    var btnPreviewNota = document.getElementById("btnPreviewNota");
-    if (btnPreviewNota) btnPreviewNota.addEventListener("click", openPreviewModal);
-
-    // ── List-of-value: searchable item picker ──
-    function lovLabel(name, stock, unit, avgCost) {
-      var label = name + " · stok " + parseFloat(stock || 0).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " " + unit;
-      var cost = parseFloat(avgCost || 0);
-      if (cost > 0) label += " · HPP " + rp(cost);
-      return label;
+    function openPanel() {
+      closeOthers();
+      wrap.classList.add("open");
+        if (window.innerWidth < 768) wrap.scrollIntoView({ block: "start", behavior: "smooth" });
+      search.value = "";
+      activeCat = "";
+      catChips.forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-cat") === ""); });
+      filter("");
+      resetAddForm();
+      setTimeout(function () { search.focus(); }, 0);
     }
-    function selectLovItem(wrap, it) {
-      var btn = wrap.querySelector(".lov-btn");
-      var btnText = wrap.querySelector(".lov-btn-text");
-      var id = it.getAttribute("data-id"),
-        stock = it.getAttribute("data-stock") || "0",
-        unit = it.getAttribute("data-unit") || "",
-        avgCost = it.getAttribute("data-avg-cost") || "0",
-        name = it.childNodes[0] ? it.childNodes[0].textContent.trim() : it.textContent.trim();
-      wrap.setAttribute("data-value", id);
-      wrap.setAttribute("data-stock", stock);
-      wrap.setAttribute("data-unit", unit);
-      wrap.setAttribute("data-avg-cost", avgCost);
-      wrap.setAttribute("data-name", name);
-      btnText.textContent = lovLabel(name, stock, unit, avgCost);
-      btn.classList.remove("placeholder");
-      wrap.classList.remove("open");
-      wrap.dispatchEvent(new Event("lovchange"));
-    }
-    function addLovItemToList(wrap, mat) {
+    function closePanel() { wrap.classList.remove("open"); resetAddForm(); }
+    // Kategori dipilih lewat chip ("seperti filter") -- kalau kategori
+    // spesifik aktif, header kategori disembunyikan semua (barang yang
+    // tampil sudah pasti satu kategori itu, header jadi mubazir & rawan
+    // ketutup jari pas discroll cepat -- itu yg bikin salah pilih).
+    function filter(q) {
+      q = q.trim().toLowerCase();
+      var any = false;
       var list = wrap.querySelector(".lov-list");
-      var emptyEl = wrap.querySelector(".lov-empty");
-      var item = document.createElement("div");
-      item.className = "lov-item";
-      item.setAttribute("data-id", mat.material_id);
-      item.setAttribute("data-stock", mat.init_qty || 0);
-      item.setAttribute("data-unit", mat.unit);
-      item.setAttribute("data-category", "");
-      item.setAttribute("data-avg-cost", mat.avg_cost || 0);
-      item.setAttribute("data-search", String(mat.name || "").toLowerCase());
-      item.textContent = mat.name;
-      var stk = document.createElement("span");
-      stk.className = "stk";
-      var stkText = "stok " + parseFloat(mat.init_qty || 0).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " " + mat.unit;
-      if (mat.avg_cost > 0) stkText += " · HPP " + rp(mat.avg_cost);
-      stk.textContent = stkText;
-      item.appendChild(stk);
-      item.addEventListener("click", function () { selectLovItem(wrap, item); });
-      if (emptyEl) list.insertBefore(item, emptyEl); else list.appendChild(item);
-      return item;
-    }
-    function initLov(wrap) {
-      var btn = wrap.querySelector(".lov-btn");
-      var search = wrap.querySelector(".lov-search");
-      var empty = wrap.querySelector(".lov-empty");
-      var catChips = wrap.querySelectorAll(".lov-cat-chip");
-      var addBtn = wrap.querySelector(".lov-addnew-btn");
-      var addForm = wrap.querySelector(".lov-addnew-form");
-      var newName = wrap.querySelector(".lov-new-name");
-      var newUnit = wrap.querySelector(".lov-new-unit");
-      var toggleBtns = wrap.querySelectorAll(".lov-new-toggle-btn");
-      var stockFields = wrap.querySelector(".lov-new-stock-fields");
-      var newQty = wrap.querySelector(".lov-new-qty");
-      var newPrice = wrap.querySelector(".lov-new-price");
-      var newSubmit = wrap.querySelector(".lov-new-submit");
-      var newCancel = wrap.querySelector(".lov-new-cancel");
-      var stockMode = "empty";
-      var activeCat = "";
-
-      function items() { return wrap.querySelectorAll(".lov-item"); }
-      function closeOthers() {
-        document.querySelectorAll(".lov.open").forEach(function (o) {
-          if (o !== wrap) o.classList.remove("open");
-        });
-      }
-      function openPanel() {
-        closeOthers();
-        wrap.classList.add("open");
-        search.value = "";
-        activeCat = "";
-        catChips.forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-cat") === ""); });
-        filter("");
-        resetAddForm();
-        setTimeout(function () { search.focus(); }, 0);
-      }
-      function closePanel() { wrap.classList.remove("open"); resetAddForm(); }
-      // Kategori dipilih lewat chip ("seperti filter") -- kalau kategori
-      // spesifik aktif, header kategori disembunyikan semua (barang yang
-      // tampil sudah pasti satu kategori itu, header jadi mubazir & rawan
-      // ketutup jari pas discroll cepat -- itu yg bikin salah pilih).
-      function filter(q) {
-        q = q.trim().toLowerCase();
-        var any = false;
-        var list = wrap.querySelector(".lov-list");
-        var groupHeader = null;
-        var groupHasMatch = false;
-        Array.prototype.forEach.call(list.children, function (el) {
-          if (el.classList.contains("lov-group-header")) {
-            if (groupHeader) groupHeader.style.display = (!activeCat && groupHasMatch) ? "" : "none";
-            groupHeader = el;
-            groupHasMatch = false;
-            return;
-          }
-          if (!el.classList.contains("lov-item")) return;
-          var matchCat = !activeCat || el.getAttribute("data-category") === activeCat;
-          var matchQ = !q || (el.getAttribute("data-search") || "").indexOf(q) !== -1;
-          var match = matchCat && matchQ;
-          el.style.display = match ? "" : "none";
-          if (match) { any = true; groupHasMatch = true; }
-        });
-        if (groupHeader) groupHeader.style.display = (!activeCat && groupHasMatch) ? "" : "none";
-        if (empty) empty.style.display = any ? "none" : "block";
-      }
-      btn.addEventListener("click", function (e) {
-        e.stopPropagation();
-        if (wrap.classList.contains("open")) closePanel(); else openPanel();
-      });
-      search.addEventListener("input", function () { filter(search.value); });
-      search.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") e.preventDefault();
-        if (e.key === "Escape") closePanel();
-      });
-      catChips.forEach(function (chip) {
-        chip.addEventListener("click", function (e) {
-          e.stopPropagation();
-          activeCat = chip.getAttribute("data-cat") || "";
-          catChips.forEach(function (c) { c.classList.toggle("active", c === chip); });
-          filter(search.value);
-        });
-      });
-      items().forEach(function (it) {
-        it.addEventListener("click", function () { selectLovItem(wrap, it); });
-      });
-
-      // ── Tambah barang baru dari dalam LOV ──
-      function resetAddForm() {
-        if (!addForm) return;
-        addForm.style.display = "none";
-        addBtn.style.display = "";
-        newName.value = "";
-        newUnit.value = "kg";
-        newQty.value = "";
-        newPrice.value = "";
-        stockMode = "empty";
-        toggleBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-mode") === "empty"); });
-        stockFields.style.display = "none";
-      }
-      if (addBtn) {
-        addBtn.addEventListener("click", function (e) {
-          e.stopPropagation();
-          addForm.style.display = "flex";
-          addBtn.style.display = "none";
-          newName.value = search.value || "";
-          newName.focus();
-        });
-        newCancel.addEventListener("click", function (e) { e.stopPropagation(); resetAddForm(); });
-        toggleBtns.forEach(function (b) {
-          b.addEventListener("click", function (e) {
-            e.stopPropagation();
-            stockMode = b.getAttribute("data-mode");
-            toggleBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
-            stockFields.style.display = stockMode === "fill" ? "grid" : "none";
-          });
-        });
-        [newName, newUnit, newQty, newPrice].forEach(function (el) {
-          el.addEventListener("click", function (e) { e.stopPropagation(); });
-        });
-        newSubmit.addEventListener("click", function (e) {
-          e.stopPropagation();
-          var name = (newName.value || "").trim();
-          if (!name) { alert("Nama barang wajib diisi."); newName.focus(); return; }
-          var unit = (newUnit.value || "kg").trim() || "kg";
-          var payload = { name: name, unit: unit };
-          if (stockMode === "fill") {
-            payload.init_qty = qtyNum(newQty.value || "0");
-            payload.init_price = qtyNum(newPrice.value || "0");
-            if (payload.init_qty > 0 && payload.init_price <= 0) {
-              alert("Harga beli wajib diisi jika ada stok awal.");
-              return;
-            }
-          }
-          newSubmit.disabled = true;
-          fetch("/nota/materials/quick-add", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload),
-          })
-            .then(function (r) { return r.json(); })
-            .then(function (res) {
-              newSubmit.disabled = false;
-              if (!res.ok) { alert(res.message || "Gagal menambah barang."); return; }
-              var mat = res.material;
-              mat.avg_cost = stockMode === "fill" ? payload.init_price : 0;
-              var selfItem = null;
-              document.querySelectorAll(".lov").forEach(function (otherWrap) {
-                var added = addLovItemToList(otherWrap, mat);
-                if (otherWrap === wrap) selfItem = added;
-              });
-              resetAddForm();
-              if (selfItem) selectLovItem(wrap, selfItem);
-            })
-            .catch(function () {
-              newSubmit.disabled = false;
-              alert("Gagal menambah barang (koneksi bermasalah).");
-            });
-        });
-      }
-    }
-    document.addEventListener("click", function (e) {
-      document.querySelectorAll(".lov.open").forEach(function (w) {
-        if (!w.contains(e.target)) w.classList.remove("open");
-      });
-    });
-
-    function resetLov(wrap) {
-      wrap.setAttribute("data-value", "");
-      wrap.setAttribute("data-stock", "0");
-      wrap.setAttribute("data-unit", "");
-      wrap.classList.remove("open");
-      wrap.querySelector(".lov-btn-text").textContent = "— Pilih Barang Gudang —";
-      wrap.querySelector(".lov-btn").classList.add("placeholder");
-      wrap.querySelector(".lov-search").value = "";
-      wrap.querySelectorAll(".lov-item").forEach(function (it) { it.style.display = ""; });
-      wrap.querySelectorAll(".lov-group-header").forEach(function (h) { h.style.display = ""; });
-      wrap.querySelectorAll(".lov-cat-chip").forEach(function (c) {
-        c.classList.toggle("active", c.getAttribute("data-cat") === "");
-      });
-      var empty = wrap.querySelector(".lov-empty");
-      if (empty) empty.style.display = "none";
-    }
-
-    function bindRow(r) {
-      var s = r.querySelector(".item-material"), q = r.querySelector(".item-qty"),
-        p = r.querySelector(".item-price"), o = r.querySelector(".line-sub"),
-        warn = r.querySelector(".item-warn"), d = r.querySelector(".item-del"),
-        ret = r.querySelector(".item-is-return");
-      initLov(s);
-      function c() {
-        var n = rowQty(r), price = rowPrice(r);
-        var isReturn = rowIsReturn(r);
-        r.classList.toggle("is-return", isReturn);
-        o.textContent = (isReturn ? "− " : "") + rp(price * n);
-        var hasVal = !!s.getAttribute("data-value");
-        var stock = parseFloat(s.getAttribute("data-stock") || "0");
-        // Cek stok cuma relevan kalau baris ini arahnya keluar gudang (OUT):
-        // baris normal di nota Jual, atau baris barang-balik di nota Beli.
-        var typeRadioNow = document.querySelector('input[name="nota_type"]:checked');
-        var notaTypeNow = typeRadioNow ? typeRadioNow.value : "JUAL";
-        var forwardIsOut = notaTypeNow !== "BELI";
-        var rowIsOut = isReturn ? !forwardIsOut : forwardIsOut;
-        warn.style.display = hasVal && rowIsOut && n > stock ? "flex" : "none";
-        grand();
-      }
-      s.addEventListener("lovchange", c);
-      p.addEventListener("input", c);
-      q.addEventListener("input", c);
-      if (ret) ret.addEventListener("change", c);
-      q.addEventListener("blur", function () {
-        var n = qtyNum(q.value || "0");
-        q.value = n > 0 ? fmtQty(n) : "";
-        c();
-      });
-      d.addEventListener("click", function () {
-        if (L.querySelectorAll(".item-row").length > 1) { r.remove(); grand(); }
-      });
-      c();
-    }
-    document.getElementById("btnAdd").addEventListener("click", function () {
-      var f = L.querySelector(".item-row"), c = f.cloneNode(true);
-      resetLov(c.querySelector(".item-material"));
-      c.querySelector(".item-qty").value = "1";
-      c.querySelector(".item-price").value = "";
-      c.querySelector(".item-note").value = "";
-      c.querySelector(".line-sub").textContent = "Rp 0";
-      c.querySelector(".item-warn").style.display = "none";
-      var cRet = c.querySelector(".item-is-return");
-      if (cRet) cRet.checked = false;
-      c.classList.remove("is-return");
-      L.appendChild(c);
-      bindRow(c);
-      grand();
-    });
-    // ── Prefill item rows (edit nota / buka draft) ──
-    function fillRowFromItem(row, it) {
-      var matWrap = row.querySelector(".item-material");
-      var lovItem = matWrap.querySelector('.lov-item[data-id="' + it.material_id + '"]');
-      var name = lovItem ? lovItem.childNodes[0].textContent.trim() : (it.material_name || it.product_name || "Barang");
-      var stock = lovItem ? lovItem.getAttribute("data-stock") : "0";
-      var unit = lovItem ? lovItem.getAttribute("data-unit") : (it.unit || "");
-      var avgCost = lovItem ? lovItem.getAttribute("data-avg-cost") : "0";
-      matWrap.setAttribute("data-value", it.material_id);
-      matWrap.setAttribute("data-stock", stock || "0");
-      matWrap.setAttribute("data-unit", unit || "");
-      matWrap.setAttribute("data-avg-cost", avgCost || "0");
-      matWrap.setAttribute("data-name", name);
-      var btn = matWrap.querySelector(".lov-btn"), btnText = matWrap.querySelector(".lov-btn-text");
-      btnText.textContent = lovLabel(name, stock, unit, avgCost);
-      btn.classList.remove("placeholder");
-      row.querySelector(".item-qty").value = fmtQty(it.qty);
-      row.querySelector(".item-price").value = it.price;
-      var noteInp = row.querySelector(".item-note");
-      if (noteInp) noteInp.value = it.note || "";
-      var retInp = row.querySelector(".item-is-return");
-      if (retInp) retInp.checked = !!it.is_return;
-    }
-    function applyItemsSnapshot(items) {
-      L.querySelectorAll(".item-row").forEach(function (r) { r.remove(); });
-      (items && items.length ? items : [{}]).forEach(function (it) {
-        var row = blankRowTemplate.cloneNode(true);
-        L.appendChild(row);
-        if (it.material_id) fillRowFromItem(row, it);
-        bindRow(row);
-      });
-      grand();
-    }
-
-    var initialEditItems = null;
-    var editDataEl = document.getElementById("editItemsData");
-    if (editDataEl) {
-      try { initialEditItems = JSON.parse(editDataEl.textContent || "[]"); } catch (e) { initialEditItems = null; }
-    }
-    if (initialEditItems && initialEditItems.length) {
-      applyItemsSnapshot(initialEditItems);
-    } else {
-      L.querySelectorAll(".item-row").forEach(bindRow);
-    }
-
-    var initialEditAdjustments = null;
-    var editAdjDataEl = document.getElementById("editAdjustmentsData");
-    if (editAdjDataEl) {
-      try { initialEditAdjustments = JSON.parse(editAdjDataEl.textContent || "[]"); } catch (e) { initialEditAdjustments = null; }
-    }
-    // ── Potongan & Biaya (DP, Ongkir, dst -- bisa tambah berkali-kali) ──
-    function bindAdjRow(row) {
-      var typeSel = row.querySelector(".adj-type");
-      var amountInp = row.querySelector(".adj-amount");
-      var toggleWrap = row.querySelector(".adj-ongkir-toggle");
-      var categoryWrap = row.querySelector(".adj-category-wrap");
-      var dpPartyWrap = row.querySelector(".adj-dp-party-wrap");
-      var dpPartyInp = row.querySelector(".adj-dp-party");
-      var hint = row.querySelector(".adj-hint");
-      var removeBtn = row.querySelector(".adj-remove");
-      function syncType() {
-        var isOngkir = typeSel.value === "ONGKIR";
-        toggleWrap.style.display = isOngkir ? "flex" : "none";
-        hint.style.display = isOngkir ? "block" : "none";
-        categoryWrap.style.display = isOngkir && getAdjMode(row) === "BEBAN" ? "block" : "none";
-        dpPartyWrap.style.display = isOngkir ? "none" : "block";
-        if (isOngkir) hint.textContent = ADJ_ONGKIR_HINTS[getAdjMode(row)];
-        grand();
-      }
-      typeSel.addEventListener("change", syncType);
-      amountInp.addEventListener("input", grand);
-      if (dpPartyInp) {
-        dpPartyInp.addEventListener("change", function () {
-          var name = dpPartyInp.value.trim();
-          if (!name) return;
-          var custNameInp = document.getElementById("custNameInp");
-          if (custNameInp && !custNameInp.value.trim()) {
-            custNameInp.value = name;
-            if (window.checkPartyCredit) window.checkPartyCredit();
-          }
-        });
-      }
-      toggleWrap.querySelectorAll(".lov-new-toggle-btn").forEach(function (b) {
-        b.addEventListener("click", function () {
-          toggleWrap.querySelectorAll(".lov-new-toggle-btn").forEach(function (x) {
-            x.classList.toggle("active", x === b);
-          });
-          hint.textContent = ADJ_ONGKIR_HINTS[getAdjMode(row)];
-          categoryWrap.style.display = getAdjMode(row) === "BEBAN" ? "block" : "none";
-          grand();
-        });
-      });
-      removeBtn.addEventListener("click", function () {
-        row.remove();
-        grand();
-      });
-      syncType();
-    }
-    if (initialEditAdjustments && initialEditAdjustments.length) {
-      applyAdjustmentsSnapshot(initialEditAdjustments);
-    } else {
-      AJ.querySelectorAll(".adj-row").forEach(bindAdjRow);
-    }
-    document.getElementById("btnAddAdj").addEventListener("click", function () {
-      var row = adjBlankTemplate.cloneNode(true);
-      row.querySelector(".adj-amount").value = "";
-      row.querySelector(".adj-type").value = "DP";
-      AJ.appendChild(row);
-      bindAdjRow(row);
-      grand();
-    });
-    grand();
-
-    // ── Toggle Jual / Beli ──
-    var TXT = {
-      JUAL: {
-        heroIco: "🧾", heroTitle: "Buat Nota Jual",
-        heroSub: "Buat nota dari stok gudang, cetak & kirim WhatsApp.",
-        custCardTitle: "👤 Info Pelanggan", custCardSub: "Nama & nomor WhatsApp customer",
-        custNameLbl: "Nama Customer *", custNamePlaceholder: "Wajib diisi…", custNameRequired: true,
-        itemsCardSub: "Barang gudang, qty & harga jual",
-        ptTtl: "Lunas", ptSub: "Pembayaran sudah diterima", ptSubOff: "Tagihan masih berjalan (piutang)",
-      },
-      BELI: {
-        heroIco: "📦", heroTitle: "Buat Nota Beli",
-        heroSub: "Catat pembelian barang masuk ke stok gudang.",
-        custCardTitle: "🚚 Info Pemasok", custCardSub: "Opsional — kosongkan jika pembelian umum",
-        custNameLbl: "Nama Pemasok (opsional)", custNamePlaceholder: "Opsional, kosongkan jika umum…", custNameRequired: false,
-        itemsCardSub: "Barang gudang, qty & harga beli",
-        ptTtl: "Lunas", ptSub: "Sudah dibayar penuh ke pemasok", ptSubOff: "Tagihan masih berjalan (hutang)",
-      },
-    };
-    function applyNotaType(type) {
-      var t = TXT[type] || TXT.JUAL;
-      document.getElementById("heroIco").textContent = t.heroIco;
-      document.getElementById("heroTitle").textContent = t.heroTitle;
-      document.getElementById("heroSub").textContent = t.heroSub;
-      document.getElementById("custCardTitle").textContent = t.custCardTitle;
-      document.getElementById("custCardSub").textContent = t.custCardSub;
-      document.getElementById("custNameLbl").textContent = t.custNameLbl;
-      document.getElementById("itemsCardSub").textContent = t.itemsCardSub;
-      var custNameInp = document.getElementById("custNameInp");
-      custNameInp.required = t.custNameRequired;
-      custNameInp.placeholder = t.custNamePlaceholder;
-      var isPaidNow = document.getElementById("isPaidInp").value === "1";
-      document.getElementById("ptTtl").textContent = t.ptTtl;
-      document.getElementById("ptSub").textContent = isPaidNow ? t.ptSub : t.ptSubOff;
-      var pBeli = document.getElementById("partyPickerBeli"), pJual = document.getElementById("partyPickerJual");
-      if (pBeli) pBeli.style.display = type === "BELI" ? "block" : "none";
-      if (pJual) pJual.style.display = type === "BELI" ? "none" : "block";
-      // Arah OUT/IN tiap baris tergantung nota_type (lihat bindRow) --
-      // pindah Jual/Beli perlu re-cek warning stok tiap baris.
-      L.querySelectorAll(".item-qty").forEach(function (q) {
-        q.dispatchEvent(new Event("input"));
-      });
-    }
-    document.querySelectorAll('input[name="nota_type"]').forEach(function (r) {
-      r.addEventListener("change", function () { applyNotaType(r.value); checkPartyCredit(); });
-    });
-
-    // ── Pilih nama dari daftar Piutang/Hutang terbuka (klik chip) --
-    // menghindari salah ketik nama yang bikin saldo tidak ketemu/kepotong
-    // (mis. "Pak Bagas" vs "Pak Bagas Sulawesi" dianggap 2 pihak berbeda).
-    document.querySelectorAll(".party-chip").forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        var name = chip.getAttribute("data-name");
-        document.getElementById("custNameInp").value = name;
-        chip.parentElement.querySelectorAll(".party-chip").forEach(function (c) {
-          c.classList.toggle("active", c === chip);
-        });
-        if (window.checkPartyCredit) window.checkPartyCredit();
-        grand();
-      });
-    });
-
-    // ── Saldo Piutang/Hutang: DP yg sudah dibayar ke pemasok (dicatat sbg
-    // PIUTANG kita ke dia) ditawarkan dipotong otomatis saat bikin nota Beli
-    // baru ke pemasok yang sama, supaya tidak perlu manual sesuaikan hutang.
-    (function () {
-      var creditBox = document.getElementById("creditHintBox");
-      var creditText = document.getElementById("creditHintText");
-      var creditApplyInp = document.getElementById("creditApplyInp");
-      var creditAppliedInput = document.getElementById("creditAppliedInput");
-      var lastAvailable = 0;
-      var userEditedCredit = false;
-
-      function syncCreditApplied() {
-        var v = qtyNum(creditApplyInp.value || "0");
-        if (v > lastAvailable) v = lastAvailable;
-        if (v < 0) v = 0;
-        creditAppliedInput.value = v;
-      }
-      creditApplyInp.addEventListener("input", function () { userEditedCredit = true; });
-
-      // Dipanggil dari grand() setiap kali subtotal/DP/ongkir berubah --
-      // supaya angka saldo yang dipakai TETAP NGIKUTIN nilai nota terkini
-      // (mis. kalau nama/saldo dipilih SEBELUM barang diisi, jangan beku
-      // di 0). Berhenti auto-ngikutin begitu admin ubah manual angkanya.
-      window.autoSyncCreditToTotal = function (baseTotal) {
-        if (creditBox.style.display !== "block" || userEditedCredit) return;
-        creditApplyInp.value = Math.round(Math.min(lastAvailable, baseTotal));
-        syncCreditApplied();
-      };
-      creditApplyInp.addEventListener("input", syncCreditApplied);
-
-      window.checkPartyCredit = function () {
-        var typeRadio = document.querySelector('input[name="nota_type"]:checked');
-        var notaType = typeRadio ? typeRadio.value : "JUAL";
-        var name = (document.getElementById("custNameInp").value || "").trim();
-        // BELI: saldo PIUTANG kita ke pemasok (dulu kita DP ke dia).
-        // JUAL: saldo HUTANG kita ke customer (dulu dia titip dana/DP ke kita).
-        var creditType = notaType === "BELI" ? "PIUTANG" : "HUTANG";
-        if (!name) {
-          creditBox.style.display = "none";
-          creditAppliedInput.value = "0";
-          lastAvailable = 0;
-          userEditedCredit = false;
-          grand();
+      var groupHeader = null;
+      var groupHasMatch = false;
+      Array.prototype.forEach.call(list.children, function (el) {
+        if (el.classList.contains("lov-group-header")) {
+          if (groupHeader) groupHeader.style.display = (!activeCat && groupHasMatch) ? "" : "none";
+          groupHeader = el;
+          groupHasMatch = false;
           return;
         }
-        fetch("/nota/check-credit?type=" + creditType + "&party_name=" + encodeURIComponent(name))
-          .then(function (r) { return r.json(); })
-          .then(function (res) {
-            if (!res.ok || !res.available || res.available <= 0) {
-              creditBox.style.display = "none";
-              creditAppliedInput.value = "0";
-              lastAvailable = 0;
-              userEditedCredit = false;
-              grand();
-              return;
-            }
-            lastAvailable = res.available;
-            userEditedCredit = false;
-            creditApplyInp.value = "";
-            var pn = res.party_name || name;
-            // Arah kalimat harus jelas: BELI = saldo KITA (nagih ke pemasok),
-            // JUAL = saldo milik pelanggan (titipan dia di kita) -- jangan
-            // sampai "saldo Pak X" dikira uang milik Pak X sendiri.
-            creditText.innerHTML = (notaType === "BELI"
-              ? "💰 Kita punya saldo Rp " + Math.round(res.available).toLocaleString("id-ID") +
-                " di " + escapeHtml(pn) + " (dari DP/kelebihan pembayaran sebelumnya)."
-              : "💰 " + escapeHtml(pn) + " punya saldo Rp " + Math.round(res.available).toLocaleString("id-ID") +
-                " di kita (dari titipan dana/DP dia sebelumnya).") +
-              "<br><span style='font-weight:700'>Ini PENGGANTI DP -- kalau DP-nya sama, jangan isi baris DP baru di bawah lagi.</span>";
-            creditApplyInp.max = res.available;
-            creditBox.style.display = "block";
-            // Isi otomatis (& terus ngikutin subtotal) ditangani grand() lewat
-            // window.autoSyncCreditToTotal -- supaya benar walau saldo dipilih
-            // SEBELUM barang diisi (subtotal masih 0 saat itu).
-            grand();
-          })
-          .catch(function () {});
-      };
-      document.getElementById("custNameInp").addEventListener("blur", checkPartyCredit);
-      document.getElementById("custNameInp").addEventListener("input", grand);
-    })();
-
-    document.getElementById("invForm").addEventListener("submit", function (e) {
-      var items = [];
-      L.querySelectorAll(".item-row").forEach(function (r) {
-        var s = r.querySelector(".item-material");
-        var val = s.getAttribute("data-value");
-        if (!val) return;
-        var noteInp = r.querySelector(".item-note");
-        items.push({
-          material_id: parseInt(val, 10), qty: rowQty(r), price: rowPrice(r),
-          note: noteInp ? noteInp.value.trim() : "",
-          is_return: rowIsReturn(r),
-        });
+        if (!el.classList.contains("lov-item")) return;
+        var matchCat = !activeCat || el.getAttribute("data-category") === activeCat;
+        var matchQ = !q || (el.getAttribute("data-search") || "").indexOf(q) !== -1;
+        var match = matchCat && matchQ;
+        el.style.display = match ? "" : "none";
+        if (match) { any = true; groupHasMatch = true; }
       });
-      if (!items.length) {
-        e.preventDefault();
-        alert("Pilih minimal 1 barang.");
-        return;
-      }
-      var notaDateInp = document.getElementById("notaDateInp");
-      if (notaDateInp && notaDateInp.style.display !== "none" && !notaDateInp.value) {
-        e.preventDefault();
-        alert("Pilih tanggal nota dulu, atau pakai mode Otomatis.");
-        return;
-      }
-      document.getElementById("itemsJsonInput").value = JSON.stringify(items);
-      document.getElementById("adjustmentsJsonInput").value = JSON.stringify(collectAdjustments());
+      if (groupHeader) groupHeader.style.display = (!activeCat && groupHasMatch) ? "" : "none";
+      if (empty) empty.style.display = any ? "none" : "block";
+    }
+    btn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      if (wrap.classList.contains("open")) closePanel(); else openPanel();
+    });
+    search.addEventListener("input", function () { filter(search.value); });
+    search.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") e.preventDefault();
+      if (e.key === "Escape") closePanel();
+    });
+    catChips.forEach(function (chip) {
+      chip.addEventListener("click", function (e) {
+        e.stopPropagation();
+        activeCat = chip.getAttribute("data-cat") || "";
+        catChips.forEach(function (c) { c.classList.toggle("active", c === chip); });
+        filter(search.value);
+      });
+    });
+    items().forEach(function (it) {
+      it.addEventListener("click", function () { selectLovItem(wrap, it); });
     });
 
-    // ── Tanggal Nota: Otomatis (hari ini) / Atur Manual ──
-    (function () {
-      var notaDateInp = document.getElementById("notaDateInp");
-      if (!notaDateInp) return;
-      var today = new Date(),
-        p = function (n) { return String(n).padStart(2, "0"); },
-        todayStr = today.getFullYear() + "-" + p(today.getMonth() + 1) + "-" + p(today.getDate());
-      notaDateInp.max = todayStr;
-      window.setNotaDateMode = function (mode) {
-        document.querySelectorAll('.lov-new-toggle-btn[data-mode="auto"], .lov-new-toggle-btn[data-mode="manual"]').forEach(function (b) {
-          b.classList.toggle("active", b.dataset.mode === mode);
-        });
-        if (mode === "manual") {
-          notaDateInp.style.display = "block";
-          if (!notaDateInp.value) notaDateInp.value = todayStr;
-        } else {
-          notaDateInp.style.display = "none";
-          notaDateInp.value = "";
-        }
-        grand();
-      };
-    })();
-
-    var isPaid = document.getElementById("isPaidInp").value === "1";
-    window.togglePaid = function () {
-      isPaid = !isPaid;
-      var checked = document.querySelector('input[name="nota_type"]:checked');
-      var t = TXT[checked ? checked.value : "JUAL"] || TXT.JUAL;
-      var el = document.getElementById("ptog");
-      el.className = "pay-switch" + (isPaid ? "" : " off");
-      document.getElementById("ptIco").textContent = isPaid ? "✅" : "⏳";
-      document.getElementById("ptTtl").textContent = isPaid ? t.ptTtl : "Belum Lunas";
-      document.getElementById("ptSub").textContent = isPaid ? t.ptSub : t.ptSubOff;
-      document.getElementById("isPaidInp").value = isPaid ? "1" : "0";
-    };
-
-    // ── Draft: simpan, buka, hapus ──
-    function applyAdjustmentsSnapshot(adjustments) {
-      AJ.querySelectorAll(".adj-row").forEach(function (r) { r.remove(); });
-      (adjustments || []).forEach(function (a) {
-        var row = adjBlankTemplate.cloneNode(true);
-        var type = a.type === "ONGKIR" ? "ONGKIR" : "DP";
-        row.querySelector(".adj-type").value = type;
-        row.querySelector(".adj-amount").value = a.amount || "";
-        if (type === "ONGKIR" && a.mode === "POTONGAN") {
-          row.querySelectorAll(".adj-ongkir-toggle .lov-new-toggle-btn").forEach(function (b) {
-            b.classList.toggle("active", b.getAttribute("data-mode") === "POTONGAN");
-          });
-        }
-        if (type === "ONGKIR" && a.category) {
-          row.querySelector(".adj-category").value = a.category;
-        }
-        AJ.appendChild(row);
-        bindAdjRow(row);
+    // ── Tambah barang baru dari dalam LOV ──
+    function resetAddForm() {
+      if (!addForm) return;
+      addForm.style.display = "none";
+      addBtn.style.display = "";
+      newName.value = "";
+      newUnit.value = "kg";
+      newQty.value = "";
+      newPrice.value = "";
+      stockMode = "empty";
+      toggleBtns.forEach(function (b) { b.classList.toggle("active", b.getAttribute("data-mode") === "empty"); });
+      stockFields.style.display = "none";
+    }
+    if (addBtn) {
+      addBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        addForm.style.display = "flex";
+        addBtn.style.display = "none";
+        newName.value = search.value || "";
+        newName.focus();
       });
-      if (!AJ.querySelector(".adj-row")) {
-        var row = adjBlankTemplate.cloneNode(true);
-        AJ.appendChild(row);
-        bindAdjRow(row);
-      }
-    }
-    function applyFormFieldsSnapshot(data) {
-      document.querySelector('input[name="customer_name"]').value = data.customer_name || "";
-      document.querySelector('input[name="customer_phone"]').value = data.customer_phone || "";
-      applyAdjustmentsSnapshot(data.adjustments || []);
-      document.querySelector('textarea[name="notes"]').value = data.notes || "";
-      var pmRadio = document.querySelector('input[name="payment_method"][value="' + (data.payment_method || "CASH") + '"]');
-      if (pmRadio) pmRadio.checked = true;
-      var typeRadio = document.querySelector('input[name="nota_type"][value="' + (data.nota_type || "JUAL") + '"]');
-      if (typeRadio && !typeRadio.disabled) {
-        typeRadio.checked = true;
-        applyNotaType(typeRadio.value);
-      }
-      isPaid = data.is_paid !== false;
-      document.getElementById("isPaidInp").value = isPaid ? "1" : "0";
-      var checked = document.querySelector('input[name="nota_type"]:checked');
-      var t = TXT[checked ? checked.value : "JUAL"] || TXT.JUAL;
-      var el = document.getElementById("ptog");
-      el.className = "pay-switch" + (isPaid ? "" : " off");
-      document.getElementById("ptIco").textContent = isPaid ? "✅" : "⏳";
-      document.getElementById("ptTtl").textContent = isPaid ? t.ptTtl : "Belum Lunas";
-      document.getElementById("ptSub").textContent = isPaid ? t.ptSub : t.ptSubOff;
-      grand();
-    }
-
-    var DRAFTS = [];
-    var draftsDataEl = document.getElementById("draftsData");
-    if (draftsDataEl) {
-      try { DRAFTS = JSON.parse(draftsDataEl.textContent || "[]"); } catch (e) { DRAFTS = []; }
-    }
-    window.loadDraft = function (id) {
-      var found = DRAFTS.filter(function (x) { return x.id === id; });
-      var d = found[0];
-      if (!d || !d.form_data) return;
-      applyFormFieldsSnapshot(d.form_data);
-      applyItemsSnapshot(d.form_data.items || []);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    };
-
-    var btnSaveDraft = document.getElementById("btnSaveDraft");
-    if (btnSaveDraft) {
-      btnSaveDraft.addEventListener("click", function () {
-        var items = [];
-        L.querySelectorAll(".item-row").forEach(function (r) {
-          var s = r.querySelector(".item-material");
-          var val = s.getAttribute("data-value");
-          if (!val) return;
-          var noteInp = r.querySelector(".item-note");
-          items.push({
-            material_id: parseInt(val, 10),
-            qty: rowQty(r),
-            price: rowPrice(r),
-            material_name: (s.querySelector(".lov-btn-text").textContent || "").split(" · ")[0],
-            unit: s.getAttribute("data-unit") || "",
-            note: noteInp ? noteInp.value.trim() : "",
-            is_return: rowIsReturn(r),
-          });
+      newCancel.addEventListener("click", function (e) { e.stopPropagation(); resetAddForm(); });
+      toggleBtns.forEach(function (b) {
+        b.addEventListener("click", function (e) {
+          e.stopPropagation();
+          stockMode = b.getAttribute("data-mode");
+          toggleBtns.forEach(function (x) { x.classList.toggle("active", x === b); });
+          stockFields.style.display = stockMode === "fill" ? "grid" : "none";
         });
-        var checkedType = document.querySelector('input[name="nota_type"]:checked');
-        var payload = {
-          nota_type: checkedType ? checkedType.value : "JUAL",
-          form_data: {
-            nota_type: checkedType ? checkedType.value : "JUAL",
-            customer_name: document.querySelector('input[name="customer_name"]').value || "",
-            customer_phone: document.querySelector('input[name="customer_phone"]').value || "",
-            payment_method: (document.querySelector('input[name="payment_method"]:checked') || {}).value || "CASH",
-            is_paid: isPaid,
-            adjustments: collectAdjustments(),
-            notes: document.querySelector('textarea[name="notes"]').value || "",
-            items: items,
-          },
-        };
-        var origText = btnSaveDraft.textContent;
-        btnSaveDraft.disabled = true;
-        fetch("/nota/drafts", {
+      });
+      [newName, newUnit, newQty, newPrice].forEach(function (el) {
+        el.addEventListener("click", function (e) { e.stopPropagation(); });
+      });
+      newSubmit.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var name = (newName.value || "").trim();
+        if (!name) { alert("Nama barang wajib diisi."); newName.focus(); return; }
+        var unit = (newUnit.value || "kg").trim() || "kg";
+        var payload = { name: name, unit: unit };
+        if (stockMode === "fill") {
+          payload.init_qty = qtyNum(newQty.value || "0");
+          payload.init_price = qtyNum(newPrice.value || "0");
+          if (payload.init_qty > 0 && payload.init_price <= 0) {
+            alert("Harga beli wajib diisi jika ada stok awal.");
+            return;
+          }
+        }
+        newSubmit.disabled = true;
+        fetch("/nota/materials/quick-add", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         })
           .then(function (r) { return r.json(); })
           .then(function (res) {
-            btnSaveDraft.disabled = false;
-            if (res.ok) {
-              btnSaveDraft.textContent = "✓ Tersimpan";
-              setTimeout(function () { btnSaveDraft.textContent = origText; }, 1800);
-            } else {
-              alert(res.message || "Gagal menyimpan draft.");
-              btnSaveDraft.textContent = origText;
-            }
+            newSubmit.disabled = false;
+            if (!res.ok) { alert(res.message || "Gagal menambah barang."); return; }
+            var mat = res.material;
+            mat.avg_cost = stockMode === "fill" ? payload.init_price : 0;
+            var selfItem = null;
+            document.querySelectorAll(".lov").forEach(function (otherWrap) {
+              var added = addLovItemToList(otherWrap, mat);
+              if (otherWrap === wrap) selfItem = added;
+            });
+            resetAddForm();
+            if (selfItem) selectLovItem(wrap, selfItem);
           })
           .catch(function () {
-            btnSaveDraft.disabled = false;
-            btnSaveDraft.textContent = origText;
-            alert("Gagal menyimpan draft (koneksi bermasalah).");
+            newSubmit.disabled = false;
+            alert("Gagal menambah barang (koneksi bermasalah).");
           });
       });
     }
-
-    // ── Modal "+ Tambah Stok" cepat (qty jual melebihi stok tercatat) ──
-    var quickStockOverlay = document.getElementById("quickStockModalOverlay");
-    var quickStockName = document.getElementById("quickStockModalName");
-    var quickStockQty = document.getElementById("quickStockQty");
-    var quickStockPrice = document.getElementById("quickStockPrice");
-    var quickStockSubmitBtn = document.getElementById("quickStockSubmitBtn");
-    var quickStockRow = null;
-
-    window.closeQuickStockModal = function () {
-      quickStockOverlay.classList.remove("open");
-      quickStockRow = null;
-    };
-    quickStockOverlay.addEventListener("click", function (e) {
-      if (e.target === quickStockOverlay) closeQuickStockModal();
+  }
+  document.addEventListener("click", function (e) {
+    document.querySelectorAll(".lov.open").forEach(function (w) {
+      if (!w.contains(e.target)) w.classList.remove("open");
     });
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") closeQuickStockModal();
-    });
+  });
 
-    function syncMaterialStock(materialId, newStock, newAvgCost) {
-      document.querySelectorAll('.lov-item[data-id="' + materialId + '"]').forEach(function (it) {
-        it.setAttribute("data-stock", newStock);
-        it.setAttribute("data-avg-cost", newAvgCost);
-        var stk = it.querySelector(".stk");
-        if (stk) {
-          var stkText = "stok " + parseFloat(newStock).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " " + (it.getAttribute("data-unit") || "");
-          if (newAvgCost > 0) stkText += " · HPP " + rp(newAvgCost);
-          stk.textContent = stkText;
+  function resetLov(wrap) {
+    wrap.setAttribute("data-value", "");
+    wrap.setAttribute("data-stock", "0");
+    wrap.setAttribute("data-unit", "");
+    wrap.classList.remove("open");
+    wrap.querySelector(".lov-btn-text").textContent = "Pilih barang gudang";
+    wrap.querySelector(".lov-btn").classList.add("placeholder");
+    wrap.querySelector(".lov-search").value = "";
+    wrap.querySelectorAll(".lov-item").forEach(function (it) { it.style.display = ""; });
+    wrap.querySelectorAll(".lov-group-header").forEach(function (h) { h.style.display = ""; });
+    wrap.querySelectorAll(".lov-cat-chip").forEach(function (c) {
+      c.classList.toggle("active", c.getAttribute("data-cat") === "");
+    });
+    var empty = wrap.querySelector(".lov-empty");
+    if (empty) empty.style.display = "none";
+  }
+
+  function bindRow(r) {
+    var s = r.querySelector(".item-material"), q = r.querySelector(".item-qty"),
+      p = r.querySelector(".item-price"), o = r.querySelector(".line-sub"),
+      warn = r.querySelector(".item-warn"), d = r.querySelector(".item-del"),
+      ret = r.querySelector(".item-is-return");
+    initLov(s);
+    function c() {
+      var n = rowQty(r), price = rowPrice(r);
+      var isReturn = rowIsReturn(r);
+      r.classList.toggle("is-return", isReturn);
+      o.textContent = (isReturn ? "− " : "") + rp(price * n);
+      var hasVal = !!s.getAttribute("data-value");
+      var stock = parseFloat(s.getAttribute("data-stock") || "0");
+      // Cek stok cuma relevan kalau baris ini arahnya keluar gudang (OUT):
+      // baris normal di nota Jual, atau baris barang-balik di nota Beli.
+      var typeRadioNow = document.querySelector('input[name="nota_type"]:checked');
+      var notaTypeNow = typeRadioNow ? typeRadioNow.value : "JUAL";
+      var forwardIsOut = notaTypeNow !== "BELI";
+      var rowIsOut = isReturn ? !forwardIsOut : forwardIsOut;
+      warn.style.display = hasVal && rowIsOut && n > stock ? "flex" : "none";
+      grand();
+    }
+    s.addEventListener("lovchange", c);
+    p.addEventListener("input", c);
+    q.addEventListener("input", c);
+    if (ret) ret.addEventListener("change", c);
+    q.addEventListener("blur", function () {
+      var n = qtyNum(q.value || "0");
+      q.value = n > 0 ? fmtQty(n) : "";
+      c();
+    });
+    d.addEventListener("click", function () {
+      if (L.querySelectorAll(".item-row").length > 1) { r.remove(); grand(); }
+    });
+    c();
+  }
+  document.getElementById("btnAdd").addEventListener("click", function () {
+    var f = L.querySelector(".item-row"), c = f.cloneNode(true);
+    resetLov(c.querySelector(".item-material"));
+    c.querySelector(".item-qty").value = "1";
+    c.querySelector(".item-price").value = "";
+    c.querySelector(".item-note").value = "";
+    c.querySelector(".line-sub").textContent = "Rp 0";
+    c.querySelector(".item-warn").style.display = "none";
+    var cRet = c.querySelector(".item-is-return");
+    if (cRet) cRet.checked = false;
+    c.classList.remove("is-return");
+    L.appendChild(c);
+    bindRow(c);
+    grand();
+  });
+  // ── Prefill item rows (edit nota / buka draft) ──
+  function fillRowFromItem(row, it) {
+    var matWrap = row.querySelector(".item-material");
+    var lovItem = matWrap.querySelector('.lov-item[data-id="' + it.material_id + '"]');
+    var name = lovItem ? lovItem.childNodes[0].textContent.trim() : (it.material_name || it.product_name || "Barang");
+    var stock = lovItem ? lovItem.getAttribute("data-stock") : "0";
+    var unit = lovItem ? lovItem.getAttribute("data-unit") : (it.unit || "");
+    var avgCost = lovItem ? lovItem.getAttribute("data-avg-cost") : "0";
+    matWrap.setAttribute("data-value", it.material_id);
+    matWrap.setAttribute("data-stock", stock || "0");
+    matWrap.setAttribute("data-unit", unit || "");
+    matWrap.setAttribute("data-avg-cost", avgCost || "0");
+    matWrap.setAttribute("data-name", name);
+    var btn = matWrap.querySelector(".lov-btn"), btnText = matWrap.querySelector(".lov-btn-text");
+    btnText.textContent = lovLabel(name, stock, unit, avgCost);
+    btn.classList.remove("placeholder");
+    row.querySelector(".item-qty").value = fmtQty(it.qty);
+    row.querySelector(".item-price").value = it.price;
+    var noteInp = row.querySelector(".item-note");
+    if (noteInp) noteInp.value = it.note || "";
+    var retInp = row.querySelector(".item-is-return");
+    if (retInp) retInp.checked = !!it.is_return;
+  }
+  function applyItemsSnapshot(items) {
+    L.querySelectorAll(".item-row").forEach(function (r) { r.remove(); });
+    (items && items.length ? items : [{}]).forEach(function (it) {
+      var row = blankRowTemplate.cloneNode(true);
+      L.appendChild(row);
+      if (it.material_id) fillRowFromItem(row, it);
+      bindRow(row);
+    });
+    grand();
+  }
+
+  var initialEditItems = null;
+  var editDataEl = document.getElementById("editItemsData");
+  if (editDataEl) {
+    try { initialEditItems = JSON.parse(editDataEl.textContent || "[]"); } catch (e) { initialEditItems = null; }
+  }
+  if (initialEditItems && initialEditItems.length) {
+    applyItemsSnapshot(initialEditItems);
+  } else {
+    L.querySelectorAll(".item-row").forEach(bindRow);
+  }
+
+  var initialEditAdjustments = null;
+  var editAdjDataEl = document.getElementById("editAdjustmentsData");
+  if (editAdjDataEl) {
+    try { initialEditAdjustments = JSON.parse(editAdjDataEl.textContent || "[]"); } catch (e) { initialEditAdjustments = null; }
+  }
+  // ── Potongan & Biaya (DP, Ongkir, dst -- bisa tambah berkali-kali) ──
+  function bindAdjRow(row) {
+    var typeSel = row.querySelector(".adj-type");
+    var amountInp = row.querySelector(".adj-amount");
+    var toggleWrap = row.querySelector(".adj-ongkir-toggle");
+    var categoryWrap = row.querySelector(".adj-category-wrap");
+    var dpPartyWrap = row.querySelector(".adj-dp-party-wrap");
+    var dpPartyInp = row.querySelector(".adj-dp-party");
+    var hint = row.querySelector(".adj-hint");
+    var removeBtn = row.querySelector(".adj-remove");
+    function syncType() {
+      var isOngkir = typeSel.value === "ONGKIR";
+      toggleWrap.style.display = isOngkir ? "" : "none";
+      hint.style.display = isOngkir ? "block" : "none";
+      categoryWrap.style.display = isOngkir && getAdjMode(row) === "BEBAN" ? "" : "none";
+      dpPartyWrap.style.display = isOngkir ? "none" : "";
+      if (isOngkir) hint.textContent = ADJ_ONGKIR_HINTS[getAdjMode(row)];
+      grand();
+    }
+    typeSel.addEventListener("change", syncType);
+    amountInp.addEventListener("input", grand);
+    if (dpPartyInp) {
+      dpPartyInp.addEventListener("change", function () {
+        var name = dpPartyInp.value.trim();
+        if (!name) return;
+        var custNameInp = document.getElementById("custNameInp");
+        if (custNameInp && !custNameInp.value.trim()) {
+          custNameInp.value = name;
+          if (window.checkPartyCredit) window.checkPartyCredit();
         }
       });
-      document.querySelectorAll('.lov[data-value="' + materialId + '"]').forEach(function (wrap) {
-        wrap.setAttribute("data-stock", newStock);
-        wrap.setAttribute("data-avg-cost", newAvgCost);
-        var btnText = wrap.querySelector(".lov-btn-text");
-        var unit = wrap.getAttribute("data-unit") || "";
-        var name = wrap.getAttribute("data-name") || btnText.textContent.split(" · stok ")[0];
-        btnText.textContent = lovLabel(name, newStock, unit, newAvgCost);
-        wrap.dispatchEvent(new Event("lovchange"));
-      });
     }
-
-    document.addEventListener("click", function (e) {
-      var btn = e.target.closest(".item-addstock-btn");
-      if (!btn) return;
-      var row = btn.closest(".item-row");
-      var matWrap = row.querySelector(".item-material");
-      var materialId = matWrap.getAttribute("data-value");
-      if (!materialId) return;
-      quickStockRow = row;
-      quickStockName.textContent = matWrap.getAttribute("data-name") || "";
-      quickStockQty.value = "";
-      var avgCost = parseFloat(matWrap.getAttribute("data-avg-cost") || "0");
-      quickStockPrice.value = avgCost > 0 ? Math.round(avgCost) : "";
-      quickStockOverlay.classList.add("open");
-      setTimeout(function () { quickStockQty.focus(); }, 0);
+    toggleWrap.querySelectorAll(".lov-new-toggle-btn").forEach(function (b) {
+      b.addEventListener("click", function () {
+        toggleWrap.querySelectorAll(".lov-new-toggle-btn").forEach(function (x) {
+          x.classList.toggle("active", x === b);
+        });
+        hint.textContent = ADJ_ONGKIR_HINTS[getAdjMode(row)];
+        categoryWrap.style.display = getAdjMode(row) === "BEBAN" ? "" : "none";
+        grand();
+      });
     });
+    removeBtn.addEventListener("click", function () {
+      row.remove();
+      grand();
+    });
+    syncType();
+  }
+  if (initialEditAdjustments && initialEditAdjustments.length) {
+    applyAdjustmentsSnapshot(initialEditAdjustments);
+  } else {
+    AJ.querySelectorAll(".adj-row").forEach(bindAdjRow);
+  }
+  document.getElementById("btnAddAdj").addEventListener("click", function () {
+    var row = adjBlankTemplate.cloneNode(true);
+    row.querySelector(".adj-amount").value = "";
+    row.querySelector(".adj-type").value = "DP";
+    AJ.appendChild(row);
+    bindAdjRow(row);
+    grand();
+  });
+  grand();
 
-    quickStockSubmitBtn.addEventListener("click", function () {
-      if (!quickStockRow) return;
-      var matWrap = quickStockRow.querySelector(".item-material");
-      var materialId = matWrap.getAttribute("data-value");
-      var qty = qtyNum(quickStockQty.value || "0");
-      var price = qtyNum(quickStockPrice.value || "0");
-      if (qty <= 0) { alert("Jumlah tambahan harus lebih dari 0."); return; }
-      if (price <= 0) { alert("Harga/satuan wajib diisi."); return; }
+  // ── Toggle Jual / Beli ──
+  var TXT = {
+    JUAL: {
+      custCardTitle: "Info pelanggan", custCardSub: "Nama dan nomor WhatsApp pelanggan",
+      custNameLbl: "Nama pelanggan *", custNamePlaceholder: "Wajib diisi", custNameRequired: true,
+      itemsCardSub: "Barang gudang, jumlah, dan harga jual",
+      ptTtl: "Lunas", ptSub: "Pembayaran sudah diterima", ptSubOff: "Tagihan masih berjalan (piutang)",
+    },
+    BELI: {
+      custCardTitle: "Info pemasok", custCardSub: "Boleh dikosongkan untuk pembelian umum",
+      custNameLbl: "Nama pemasok (opsional)", custNamePlaceholder: "Kosongkan jika umum", custNameRequired: false,
+      itemsCardSub: "Barang gudang, jumlah, dan harga beli",
+      ptTtl: "Lunas", ptSub: "Sudah dibayar penuh ke pemasok", ptSubOff: "Tagihan masih berjalan (hutang)",
+    },
+  };
+  function applyNotaType(type) {
+    var t = TXT[type] || TXT.JUAL;
+    document.getElementById("custCardTitle").textContent = t.custCardTitle;
+    document.getElementById("custCardSub").textContent = t.custCardSub;
+    document.getElementById("custNameLbl").textContent = t.custNameLbl;
+    document.getElementById("itemsCardSub").textContent = t.itemsCardSub;
+    var custNameInp = document.getElementById("custNameInp");
+    custNameInp.required = t.custNameRequired;
+    custNameInp.placeholder = t.custNamePlaceholder;
+    var isPaidNow = document.getElementById("isPaidInp").value === "1";
+    document.getElementById("ptTtl").textContent = isPaidNow ? t.ptTtl : "Belum lunas";
+    document.getElementById("ptSub").textContent = isPaidNow ? t.ptSub : t.ptSubOff;
+    var pBeli = document.getElementById("partyPickerBeli"), pJual = document.getElementById("partyPickerJual");
+    if (pBeli) pBeli.style.display = type === "BELI" ? "block" : "none";
+    if (pJual) pJual.style.display = type === "BELI" ? "none" : "block";
+    // Arah OUT/IN tiap baris tergantung nota_type (lihat bindRow) --
+    // pindah Jual/Beli perlu re-cek warning stok tiap baris.
+    L.querySelectorAll(".item-qty").forEach(function (q) {
+      q.dispatchEvent(new Event("input"));
+    });
+  }
+  document.querySelectorAll('input[name="nota_type"]').forEach(function (r) {
+    r.addEventListener("change", function () { applyNotaType(r.value); checkPartyCredit(); });
+  });
 
-      quickStockSubmitBtn.disabled = true;
-      fetch("/nota/materials/" + materialId + "/quick-add-stock", {
+  // ── Pilih nama dari daftar Piutang/Hutang terbuka (klik chip) --
+  // menghindari salah ketik nama yang bikin saldo tidak ketemu/kepotong
+  // (mis. "Pak Bagas" vs "Pak Bagas Sulawesi" dianggap 2 pihak berbeda).
+  document.querySelectorAll(".party-chip").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var name = chip.getAttribute("data-name");
+      document.getElementById("custNameInp").value = name;
+      chip.parentElement.querySelectorAll(".party-chip").forEach(function (c) {
+        c.classList.toggle("active", c === chip);
+      });
+      if (window.checkPartyCredit) window.checkPartyCredit();
+      grand();
+    });
+  });
+
+  // ── Saldo Piutang/Hutang: DP yg sudah dibayar ke pemasok (dicatat sbg
+  // PIUTANG kita ke dia) ditawarkan dipotong otomatis saat bikin nota Beli
+  // baru ke pemasok yang sama, supaya tidak perlu manual sesuaikan hutang.
+  (function () {
+    var creditBox = document.getElementById("creditHintBox");
+    var creditText = document.getElementById("creditHintText");
+    var creditApplyInp = document.getElementById("creditApplyInp");
+    var creditAppliedInput = document.getElementById("creditAppliedInput");
+    var lastAvailable = 0;
+    var userEditedCredit = false;
+
+    function syncCreditApplied() {
+      var v = qtyNum(creditApplyInp.value || "0");
+      if (v > lastAvailable) v = lastAvailable;
+      if (v < 0) v = 0;
+      creditAppliedInput.value = v;
+    }
+    creditApplyInp.addEventListener("input", function () { userEditedCredit = true; });
+
+    // Dipanggil dari grand() setiap kali subtotal/DP/ongkir berubah --
+    // supaya angka saldo yang dipakai TETAP NGIKUTIN nilai nota terkini
+    // (mis. kalau nama/saldo dipilih SEBELUM barang diisi, jangan beku
+    // di 0). Berhenti auto-ngikutin begitu admin ubah manual angkanya.
+    window.autoSyncCreditToTotal = function (baseTotal) {
+      if (creditBox.style.display !== "block" || userEditedCredit) return;
+      creditApplyInp.value = Math.round(Math.min(lastAvailable, baseTotal));
+      syncCreditApplied();
+    };
+    creditApplyInp.addEventListener("input", syncCreditApplied);
+
+    window.checkPartyCredit = function () {
+      var typeRadio = document.querySelector('input[name="nota_type"]:checked');
+      var notaType = typeRadio ? typeRadio.value : "JUAL";
+      var name = (document.getElementById("custNameInp").value || "").trim();
+      // BELI: saldo PIUTANG kita ke pemasok (dulu kita DP ke dia).
+      // JUAL: saldo HUTANG kita ke customer (dulu dia titip dana/DP ke kita).
+      var creditType = notaType === "BELI" ? "PIUTANG" : "HUTANG";
+      if (!name) {
+        creditBox.style.display = "none";
+        creditAppliedInput.value = "0";
+        lastAvailable = 0;
+        userEditedCredit = false;
+        grand();
+        return;
+      }
+      fetch("/nota/check-credit?type=" + creditType + "&party_name=" + encodeURIComponent(name))
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res.ok || !res.available || res.available <= 0) {
+            creditBox.style.display = "none";
+            creditAppliedInput.value = "0";
+            lastAvailable = 0;
+            userEditedCredit = false;
+            grand();
+            return;
+          }
+          lastAvailable = res.available;
+          userEditedCredit = false;
+          creditApplyInp.value = "";
+          var pn = res.party_name || name;
+          // Arah kalimat harus jelas: BELI = saldo KITA (nagih ke pemasok),
+          // JUAL = saldo milik pelanggan (titipan dia di kita) -- jangan
+          // sampai "saldo Pak X" dikira uang milik Pak X sendiri.
+          creditText.innerHTML = (notaType === "BELI"
+            ? "Kita punya saldo Rp " + Math.round(res.available).toLocaleString("id-ID") +
+              " di " + escapeHtml(pn) + " (dari DP/kelebihan pembayaran sebelumnya)."
+            : escapeHtml(pn) + " punya saldo Rp " + Math.round(res.available).toLocaleString("id-ID") +
+              " di kita (dari titipan dana/DP dia sebelumnya).") +
+            "<br><b>Ini pengganti DP. Kalau DP-nya sama, jangan isi baris DP lagi.</b>";
+          creditApplyInp.max = res.available;
+          creditBox.style.display = "block";
+          // Isi otomatis (& terus ngikutin subtotal) ditangani grand() lewat
+          // window.autoSyncCreditToTotal -- supaya benar walau saldo dipilih
+          // SEBELUM barang diisi (subtotal masih 0 saat itu).
+          grand();
+        })
+        .catch(function () {});
+    };
+    document.getElementById("custNameInp").addEventListener("blur", checkPartyCredit);
+    document.getElementById("custNameInp").addEventListener("input", grand);
+  })();
+
+  document.getElementById("invForm").addEventListener("submit", function (e) {
+    var items = [];
+    L.querySelectorAll(".item-row").forEach(function (r) {
+      var s = r.querySelector(".item-material");
+      var val = s.getAttribute("data-value");
+      if (!val) return;
+      var noteInp = r.querySelector(".item-note");
+      items.push({
+        material_id: parseInt(val, 10), qty: rowQty(r), price: rowPrice(r),
+        note: noteInp ? noteInp.value.trim() : "",
+        is_return: rowIsReturn(r),
+      });
+    });
+    if (!items.length) {
+      e.preventDefault();
+      alert("Pilih minimal 1 barang.");
+      return;
+    }
+    var notaDateInp = document.getElementById("notaDateInp");
+    if (notaDateInp && notaDateInp.style.display !== "none" && !notaDateInp.value) {
+      e.preventDefault();
+      alert("Pilih tanggal nota dulu, atau pakai mode Otomatis.");
+      return;
+    }
+    document.getElementById("itemsJsonInput").value = JSON.stringify(items);
+    document.getElementById("adjustmentsJsonInput").value = JSON.stringify(collectAdjustments());
+  });
+
+  // ── Tanggal Nota: Otomatis (hari ini) / Atur Manual ──
+  (function () {
+    var notaDateInp = document.getElementById("notaDateInp");
+    if (!notaDateInp) return;
+    var today = new Date(),
+      p = function (n) { return String(n).padStart(2, "0"); },
+      todayStr = today.getFullYear() + "-" + p(today.getMonth() + 1) + "-" + p(today.getDate());
+    notaDateInp.max = todayStr;
+    window.setNotaDateMode = function (mode) {
+      document.querySelectorAll('.lov-new-toggle-btn[data-mode="auto"], .lov-new-toggle-btn[data-mode="manual"]').forEach(function (b) {
+        b.classList.toggle("active", b.dataset.mode === mode);
+      });
+      if (mode === "manual") {
+        notaDateInp.style.display = "block";
+        if (!notaDateInp.value) notaDateInp.value = todayStr;
+      } else {
+        notaDateInp.style.display = "none";
+        notaDateInp.value = "";
+      }
+      grand();
+    };
+  })();
+
+  var isPaid = document.getElementById("isPaidInp").value === "1";
+  window.togglePaid = function () {
+    isPaid = !isPaid;
+    var checked = document.querySelector('input[name="nota_type"]:checked');
+    var t = TXT[checked ? checked.value : "JUAL"] || TXT.JUAL;
+    var el = document.getElementById("ptog");
+    el.className = "pay-switch" + (isPaid ? "" : " off");
+    document.getElementById("ptIco").innerHTML = U.icon(isPaid ? "circle-check" : "hourglass");
+    el.setAttribute("aria-checked", String(isPaid));
+    document.getElementById("ptTtl").textContent = isPaid ? t.ptTtl : "Belum lunas";
+    document.getElementById("ptSub").textContent = isPaid ? t.ptSub : t.ptSubOff;
+    document.getElementById("isPaidInp").value = isPaid ? "1" : "0";
+  };
+
+  // ── Draft: simpan, buka, hapus ──
+  function applyAdjustmentsSnapshot(adjustments) {
+    AJ.querySelectorAll(".adj-row").forEach(function (r) { r.remove(); });
+    (adjustments || []).forEach(function (a) {
+      var row = adjBlankTemplate.cloneNode(true);
+      var type = a.type === "ONGKIR" ? "ONGKIR" : "DP";
+      row.querySelector(".adj-type").value = type;
+      row.querySelector(".adj-amount").value = a.amount || "";
+      if (type === "ONGKIR" && a.mode === "POTONGAN") {
+        row.querySelectorAll(".adj-ongkir-toggle .lov-new-toggle-btn").forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-mode") === "POTONGAN");
+        });
+      }
+      if (type === "ONGKIR" && a.category) {
+        row.querySelector(".adj-category").value = a.category;
+      }
+      AJ.appendChild(row);
+      bindAdjRow(row);
+    });
+    if (!AJ.querySelector(".adj-row")) {
+      var row = adjBlankTemplate.cloneNode(true);
+      AJ.appendChild(row);
+      bindAdjRow(row);
+    }
+  }
+  function applyFormFieldsSnapshot(data) {
+    document.querySelector('input[name="customer_name"]').value = data.customer_name || "";
+    document.querySelector('input[name="customer_phone"]').value = data.customer_phone || "";
+    applyAdjustmentsSnapshot(data.adjustments || []);
+    document.querySelector('textarea[name="notes"]').value = data.notes || "";
+    var pmRadio = document.querySelector('input[name="payment_method"][value="' + (data.payment_method || "CASH") + '"]');
+    if (pmRadio) pmRadio.checked = true;
+    var typeRadio = document.querySelector('input[name="nota_type"][value="' + (data.nota_type || "JUAL") + '"]');
+    if (typeRadio && !typeRadio.disabled) {
+      typeRadio.checked = true;
+      applyNotaType(typeRadio.value);
+    }
+    isPaid = data.is_paid !== false;
+    document.getElementById("isPaidInp").value = isPaid ? "1" : "0";
+    var checked = document.querySelector('input[name="nota_type"]:checked');
+    var t = TXT[checked ? checked.value : "JUAL"] || TXT.JUAL;
+    var el = document.getElementById("ptog");
+    el.className = "pay-switch" + (isPaid ? "" : " off");
+    document.getElementById("ptIco").innerHTML = U.icon(isPaid ? "circle-check" : "hourglass");
+    el.setAttribute("aria-checked", String(isPaid));
+    document.getElementById("ptTtl").textContent = isPaid ? t.ptTtl : "Belum lunas";
+    document.getElementById("ptSub").textContent = isPaid ? t.ptSub : t.ptSubOff;
+    grand();
+  }
+
+  var DRAFTS = [];
+  var draftsDataEl = document.getElementById("draftsData");
+  if (draftsDataEl) {
+    try { DRAFTS = JSON.parse(draftsDataEl.textContent || "[]"); } catch (e) { DRAFTS = []; }
+  }
+  window.loadDraft = function (id) {
+    var found = DRAFTS.filter(function (x) { return x.id === id; });
+    var d = found[0];
+    if (!d || !d.form_data) return;
+    applyFormFieldsSnapshot(d.form_data);
+    applyItemsSnapshot(d.form_data.items || []);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  var btnSaveDraft = document.getElementById("btnSaveDraft");
+  if (btnSaveDraft) {
+    btnSaveDraft.addEventListener("click", function () {
+      var items = [];
+      L.querySelectorAll(".item-row").forEach(function (r) {
+        var s = r.querySelector(".item-material");
+        var val = s.getAttribute("data-value");
+        if (!val) return;
+        var noteInp = r.querySelector(".item-note");
+        items.push({
+          material_id: parseInt(val, 10),
+          qty: rowQty(r),
+          price: rowPrice(r),
+          material_name: (s.querySelector(".lov-btn-text").textContent || "").split(" · ")[0],
+          unit: s.getAttribute("data-unit") || "",
+          note: noteInp ? noteInp.value.trim() : "",
+          is_return: rowIsReturn(r),
+        });
+      });
+      var checkedType = document.querySelector('input[name="nota_type"]:checked');
+      var payload = {
+        nota_type: checkedType ? checkedType.value : "JUAL",
+        form_data: {
+          nota_type: checkedType ? checkedType.value : "JUAL",
+          customer_name: document.querySelector('input[name="customer_name"]').value || "",
+          customer_phone: document.querySelector('input[name="customer_phone"]').value || "",
+          payment_method: (document.querySelector('input[name="payment_method"]:checked') || {}).value || "CASH",
+          is_paid: isPaid,
+          adjustments: collectAdjustments(),
+          notes: document.querySelector('textarea[name="notes"]').value || "",
+          items: items,
+        },
+      };
+      var origText = btnSaveDraft.textContent;
+      btnSaveDraft.disabled = true;
+      fetch("/nota/drafts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ qty: qty, price: price }),
+        body: JSON.stringify(payload),
       })
         .then(function (r) { return r.json(); })
         .then(function (res) {
-          quickStockSubmitBtn.disabled = false;
-          if (!res.ok) { alert(res.message || "Gagal menambah stok."); return; }
-          syncMaterialStock(materialId, res.material.qty_kg, res.material.avg_cost_per_kg);
-          closeQuickStockModal();
+          btnSaveDraft.disabled = false;
+          if (res.ok) {
+            btnSaveDraft.textContent = "Tersimpan";
+            setTimeout(function () { btnSaveDraft.textContent = origText; }, 1800);
+          } else {
+            alert(res.message || "Gagal menyimpan draft.");
+            btnSaveDraft.textContent = origText;
+          }
         })
         .catch(function () {
-          quickStockSubmitBtn.disabled = false;
-          alert("Gagal menambah stok (koneksi bermasalah).");
+          btnSaveDraft.disabled = false;
+          btnSaveDraft.textContent = origText;
+          alert("Gagal menyimpan draft (koneksi bermasalah).");
         });
     });
-  })();
+  }
+
+  // ── Modal "+ Tambah Stok" cepat (qty jual melebihi stok tercatat) ──
+  var quickStockOverlay = document.getElementById("quickStockModalOverlay");
+  var quickStockName = document.getElementById("quickStockModalName");
+  var quickStockQty = document.getElementById("quickStockQty");
+  var quickStockPrice = document.getElementById("quickStockPrice");
+  var quickStockSubmitBtn = document.getElementById("quickStockSubmitBtn");
+  var quickStockRow = null;
+
+  window.closeQuickStockModal = function () {
+    quickStockOverlay.classList.remove("open");
+    quickStockRow = null;
+  };
+  quickStockOverlay.addEventListener("click", function (e) {
+    if (e.target === quickStockOverlay) closeQuickStockModal();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") closeQuickStockModal();
+  });
+
+  function syncMaterialStock(materialId, newStock, newAvgCost) {
+    document.querySelectorAll('.lov-item[data-id="' + materialId + '"]').forEach(function (it) {
+      it.setAttribute("data-stock", newStock);
+      it.setAttribute("data-avg-cost", newAvgCost);
+      var stk = it.querySelector(".stk");
+      if (stk) {
+        var stkText = "stok " + parseFloat(newStock).toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " " + (it.getAttribute("data-unit") || "");
+        if (newAvgCost > 0) stkText += " · HPP " + rp(newAvgCost);
+        stk.textContent = stkText;
+      }
+    });
+    document.querySelectorAll('.lov[data-value="' + materialId + '"]').forEach(function (wrap) {
+      wrap.setAttribute("data-stock", newStock);
+      wrap.setAttribute("data-avg-cost", newAvgCost);
+      var btnText = wrap.querySelector(".lov-btn-text");
+      var unit = wrap.getAttribute("data-unit") || "";
+      var name = wrap.getAttribute("data-name") || btnText.textContent.split(" · stok ")[0];
+      btnText.textContent = lovLabel(name, newStock, unit, newAvgCost);
+      wrap.dispatchEvent(new Event("lovchange"));
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest(".item-addstock-btn");
+    if (!btn) return;
+    var row = btn.closest(".item-row");
+    var matWrap = row.querySelector(".item-material");
+    var materialId = matWrap.getAttribute("data-value");
+    if (!materialId) return;
+    quickStockRow = row;
+    quickStockName.textContent = matWrap.getAttribute("data-name") || "";
+    quickStockQty.value = "";
+    var avgCost = parseFloat(matWrap.getAttribute("data-avg-cost") || "0");
+    quickStockPrice.value = avgCost > 0 ? Math.round(avgCost) : "";
+    quickStockOverlay.classList.add("open");
+    setTimeout(function () { quickStockQty.focus(); }, 0);
+  });
+
+  quickStockSubmitBtn.addEventListener("click", function () {
+    if (!quickStockRow) return;
+    var matWrap = quickStockRow.querySelector(".item-material");
+    var materialId = matWrap.getAttribute("data-value");
+    var qty = qtyNum(quickStockQty.value || "0");
+    var price = qtyNum(quickStockPrice.value || "0");
+    if (qty <= 0) { alert("Jumlah tambahan harus lebih dari 0."); return; }
+    if (price <= 0) { alert("Harga/satuan wajib diisi."); return; }
+
+    quickStockSubmitBtn.disabled = true;
+    fetch("/nota/materials/" + materialId + "/quick-add-stock", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ qty: qty, price: price }),
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        quickStockSubmitBtn.disabled = false;
+        if (!res.ok) { alert(res.message || "Gagal menambah stok."); return; }
+        syncMaterialStock(materialId, res.material.qty_kg, res.material.avg_cost_per_kg);
+        closeQuickStockModal();
+      })
+      .catch(function () {
+        quickStockSubmitBtn.disabled = false;
+        alert("Gagal menambah stok (koneksi bermasalah).");
+      });
+  });
+})();
 </script>
-{% endblock %} {% block bottom_nav %}
-<style>
-  .bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0;
-    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    background: rgba(238, 241, 247, 0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 99;
-  }
-  .nav-bar {
-    max-width: 430px; margin: 0 auto; background: #fff; border-radius: 18px;
-    box-shadow: 0 18px 35px rgba(18, 32, 62, 0.1); padding: 8px; display: flex; gap: 6px;
-  }
-  .nav-item {
-    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
-    padding: 10px 6px; border-radius: 14px; color: #9fb1d6; font-weight: 800;
-    text-decoration: none; font-size: 12px; border: none; background: none; cursor: pointer;
-    font-family: inherit; transition: all 0.15s;
-  }
-  .nav-item.is-active {
-    color: #2563eb; background: #f2f5fb;
-    box-shadow: inset 6px 6px 12px rgba(20, 40, 80, 0.1), inset -6px -6px 12px rgba(255, 255, 255, 0.94);
-  }
-  .nav-ico { width: 20px; height: 20px; flex: 0 0 20px; }
-  .nav-ico svg { width: 100%; height: 100%; display: block; }
-  .stroke { stroke: currentColor; fill: none; }
-  .fill { fill: currentColor; }
-  @media (max-width: 360px) { .nav-item span { display: none; } }
-</style>
-<div class="bottom-nav" data-bottom-nav>
-  <div class="nav-bar" role="navigation" aria-label="Bottom navigation">
-    <a class="nav-item" href="{{ home_url() }}">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <rect class="fill" x="3" y="3" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="13" y="3" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="3" y="13" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="13" y="13" width="8" height="8" rx="1.6"></rect>
-      </svg></span>
-      <span>Dashboard</span>
-    </a>
-    <a class="nav-item is-active" href="/finance">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <rect class="stroke" x="3" y="4" width="18" height="18" rx="2" stroke-width="2.2" stroke-linecap="round"></rect>
-        <line class="stroke" x1="8" y1="9" x2="16" y2="9" stroke-width="2.2" stroke-linecap="round"></line>
-        <line class="stroke" x1="8" y1="13" x2="13" y2="13" stroke-width="2.2" stroke-linecap="round"></line>
-      </svg></span>
-      <span>Nota</span>
-    </a>
-    <a class="nav-item" href="/nota">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <path class="stroke" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
-        <rect class="stroke" x="9" y="3" width="6" height="4" rx="1" stroke-width="2.2"></rect>
-      </svg></span>
-      <span>Riwayat</span>
-    </a>
-  </div>
-</div>
 {% endblock %}

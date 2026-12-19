@@ -1,646 +1,240 @@
-{% extends "base.html" %}{% block topbar %}{% endblock %}{% block content %}
-<style>
-  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  :root {
-    --bg: #f6f8fc; --card: #ffffff; --text: #0f172a; --muted: #64748b;
-    --shadow-out: 0 20px 42px rgba(18, 32, 62, 0.11);
-    --shadow-in: inset 10px 10px 20px rgba(20, 40, 80, 0.13), inset -10px -10px 20px rgba(255, 255, 255, 0.92);
-    --soft-in: inset 6px 6px 12px rgba(20, 40, 80, 0.1), inset -6px -6px 12px rgba(255, 255, 255, 0.94);
-    --radius: 24px; --pill: 999px; --blue: #2563eb; --good: #15803d; --bad: #b91c1c; --nav-h: 92px;
-  }
-  body {
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: var(--bg); color: var(--text); min-height: 100svh;
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
-  }
-  .screen { min-height: 100svh; display: flex; justify-content: center; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); }
-  .wrap { width: 100%; max-width: 480px; }
-  @media (min-width: 600px) { .wrap { max-width: 720px; } }
-  @media (min-width: 960px) { .wrap { max-width: 1060px; } }
-
-  @keyframes fadeInUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: translateY(0); } }
-  .fade-up { opacity: 0; animation: fadeInUp 0.55s ease-out forwards; }
-  @keyframes barPan { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
-
-  .head-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-out); padding: 12px; position: relative; overflow: hidden; }
-  .head-card::before {
-    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-    background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899, #f59e0b, #3b82f6);
-    background-size: 200% 100%; animation: barPan 6s ease-in-out infinite;
-  }
-  .head-top { display: flex; align-items: center; gap: 10px; }
-  .logo { width: 46px; height: 46px; border-radius: 14px; background: #fff; box-shadow: 0 10px 20px rgba(18, 32, 62, 0.13); display: flex; align-items: center; justify-content: center; overflow: hidden; flex: 0 0 auto; }
-  .logo img { width: 100%; height: 100%; object-fit: contain; }
-  .head-title { min-width: 0; }
-  .head-title h1 { font-size: 15px; font-weight: 1000; color: #1e3252; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .head-title p { font-size: 11px; color: var(--muted); margin-top: 1px; }
-  .hdr-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-  .action-btn {
-    position: relative; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 14px; background: #f3f6fc;
-    box-shadow: 0 10px 22px rgba(28, 55, 90, 0.16), inset 4px 4px 10px rgba(255, 255, 255, 0.92), inset -4px -4px 10px rgba(28, 55, 90, 0.08);
-    display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; text-decoration: none;
-  }
-  .action-btn svg { width: 20px; height: 20px; stroke: #7b93c7; stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .rgb { height: 3px; border-radius: 999px; margin-top: 10px; background: linear-gradient(90deg, #f00 0%, #ff7a00 18%, #ffd500 36%, #00c853 58%, #00b0ff 78%, #8a2be2 100%); }
-
-  .status-badge { font-size: 10px; font-weight: 900; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
-  .status-badge.OPEN { background: rgba(21, 128, 61, 0.1); color: var(--good); }
-  .status-badge.CLOSED { background: rgba(100, 116, 139, 0.12); color: var(--muted); }
-  .status-badge.CANCELLED { background: rgba(185, 28, 28, 0.09); color: var(--bad); }
-
-  .hero-strip {
-    margin-top: 14px; background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 55%, #4f8fbf 100%);
-    border-radius: var(--radius); box-shadow: 0 16px 38px rgba(30, 58, 95, 0.26); padding: 18px 20px; position: relative; overflow: hidden;
-  }
-  .hero-title { font-size: 16px; font-weight: 900; color: #fff; }
-  .hero-sub { font-size: 11px; color: rgba(255, 255, 255, 0.6); margin-top: 4px; }
-  .hero-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 16px; }
-  @media (max-width: 700px) { .hero-stats { grid-template-columns: repeat(3, 1fr); } }
-  @media (max-width: 460px) { .hero-stats { grid-template-columns: repeat(2, 1fr); } }
-  .hero-stat-lbl { font-size: 10px; color: rgba(255, 255, 255, 0.55); font-weight: 900; text-transform: uppercase; letter-spacing: 0.4px; }
-  .hero-stat-val { font-size: 15px; font-weight: 1000; color: #fff; margin-top: 3px; }
-  .profit-pos { color: #86efac !important; }
-  .profit-neg { color: #fca5a5 !important; }
-
-  .action-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
-
-  .main-card { margin-top: 14px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-out); padding: 16px 14px 18px; position: relative; z-index: 1; }
-  /* .fade-up punya animation aktif yg (per spec) bikin tiap .main-card jadi
-     stacking context sendiri -- z-index .lov-panel jadi kejebak lokal &
-     ketutup card lain di bawahnya waktu dibuka. Naikkan sementara pas ada
-     .lov yg terbuka di dalamnya (lihat initLov openPanel/closePanel). */
-  .main-card.lov-boost { z-index: 999; }
-  .inner { border-radius: 20px; background: #f3f5f9; box-shadow: var(--shadow-in); padding: 18px 14px 16px; }
-  .sec-title { font-size: 16px; font-weight: 1000; color: #1e3252; display: flex; align-items: center; gap: 8px; }
-  .sec-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
-  .divider { height: 1px; background: rgba(125, 138, 166, 0.18); border-radius: 999px; margin: 14px 0; }
-
-  label { display: block; margin: 0 0 6px; font-size: 10px; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
-  .field { margin-bottom: 12px; }
-  input[type="text"], input[type="number"], select {
-    width: 100%; border: none; outline: none; border-radius: 13px; background: #f2f5fb; box-shadow: var(--soft-in);
-    padding: 13px 14px; font-size: 14px; color: var(--text); -webkit-appearance: none; appearance: none; font-family: inherit;
-  }
-  input::placeholder { color: var(--muted); font-size: 13px; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-  @media (max-width: 420px) { .row2, .row3 { grid-template-columns: 1fr; } }
-
-  .btn-submit {
-    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; border: none;
-    border-radius: 15px; cursor: pointer; font-weight: 900; font-size: 14px;
-    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #fff;
-    box-shadow: 0 12px 22px rgba(37, 99, 235, 0.24); font-family: inherit; margin-top: 6px;
-  }
-  .pill-btn { border: none; border-radius: 12px; padding: 9px 14px; font-weight: 900; font-size: 12px; cursor: pointer; font-family: inherit; background: #eef2ff; color: var(--blue); white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; }
-  .pill-btn.primary { background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #fff; box-shadow: 0 8px 16px rgba(37, 99, 235, 0.24); }
-  .pill-btn.ghost { background: rgba(100,116,139,0.12); color: var(--muted); }
-  .pill-btn.danger { background: rgba(185, 28, 28, 0.09); color: var(--bad); }
-
-  .item-list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
-  .item-row { background: #fff; border-radius: 16px; box-shadow: var(--shadow-out); padding: 14px; position: relative; overflow: hidden; }
-  .item-row::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--blue); }
-  .item-row.red::before { background: var(--bad); }
-  .item-row.green::before { background: var(--good); }
-  .item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-  .item-name { font-size: 14px; font-weight: 900; color: var(--text); }
-  .item-meta { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
-  .item-val { font-size: 14px; font-weight: 1000; color: var(--blue); text-align: right; white-space: nowrap; }
-  .item-row.red .item-val { color: var(--bad); }
-  .item-row.green .item-val { color: var(--good); }
-  .item-note { font-size: 11px; color: var(--muted); margin-top: 4px; font-style: italic; }
-  .type-badge { font-size: 10px; font-weight: 900; padding: 3px 9px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.4px; white-space: nowrap; }
-  .type-badge.JUAL { background: rgba(21, 128, 61, 0.1); color: var(--good); }
-  .type-badge.BELI { background: rgba(37, 99, 235, 0.1); color: var(--blue); }
-  .type-badge.EXPENSE { background: rgba(185, 28, 28, 0.09); color: var(--bad); }
-  .type-badge.SUSUT { background: rgba(217, 119, 6, 0.12); color: #b45309; }
-  .item-actions { display: flex; gap: 6px; margin-top: 8px; }
-  .item-act-btn { border: none; border-radius: 10px; padding: 6px 10px; font-size: 11px; font-weight: 800; cursor: pointer; font-family: inherit; background: #f2f5fb; color: var(--muted); }
-  .item-act-btn.edit { background: rgba(37,99,235,0.1); color: var(--blue); }
-  .item-act-btn.del { background: rgba(185,28,28,0.09); color: var(--bad); }
-  .empty-hint { text-align: center; padding: 24px 0; color: var(--muted); font-size: 13px; }
-  .closed-hint { text-align: center; padding: 14px; color: var(--muted); font-size: 12.5px; background: #f2f5fb; border-radius: 14px; }
-
-  .mobile-only { display: block; } .desktop-only { display: none; }
-  @media (min-width: 901px) { .mobile-only { display: none; } .desktop-only { display: block; } }
-  .table-wrap { margin-top: 14px; overflow-x: auto; border-radius: 16px; box-shadow: var(--shadow-out); }
-  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 16px; overflow: hidden; }
-  thead th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); font-weight: 900; padding: 12px 14px; background: #f7f9fc; }
-  tbody td { padding: 12px 14px; font-size: 13px; border-top: 1px solid rgba(125, 138, 166, 0.14); vertical-align: middle; }
-  tbody tr:hover { background: #f7f9ff; }
-  td .muted { color: var(--muted); }
-
-  /* ── Form entri Jual/Beli/Beban (cart), pola sama persis dgn
-     pembuat nota (templates/invoice_form.html) -- search+kategori
-     picker barang, banyak baris sekaligus, satu tombol simpan. ── */
-  .tf-row { background: #fff; border-radius: 16px; box-shadow: var(--shadow-out); padding: 12px; margin-bottom: 10px; position: relative; }
-  .tf-top { display: grid; grid-template-columns: 1fr 40px; gap: 8px; align-items: start; margin-bottom: 8px; }
-  .tf-del { width: 40px; height: 40px; border: none; border-radius: 12px; background: rgba(185,28,28,0.09); color: var(--bad); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; transition: all 0.15s; }
-  .tf-del:hover { background: rgba(185,28,28,0.18); transform: scale(1.05); }
-  .tf-bot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .tf-sub { grid-column: 1 / -1; background: #eef2ff; color: var(--blue); border-radius: 10px; padding: 8px 12px; font-size: 13px; font-weight: 900; text-align: center; margin-top: 8px; }
-  .tf-note { width: 100%; margin-top: 8px; border: none; border-radius: 10px; background: #eef1f7; padding: 8px 10px; font-size: 12px; font-family: inherit; color: #33415c; }
-  .tf-note::placeholder { color: var(--muted); }
-  .tf-add-btn { width: 100%; height: 44px; border: 2px dashed rgba(37,99,235,0.3); border-radius: 14px; background: rgba(37,99,235,0.06); color: var(--blue); font-weight: 900; font-size: 13px; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.15s; margin-top: 2px; }
-  .tf-add-btn:hover { background: rgba(37,99,235,0.12); }
-  .tf-row.beli .tf-sub { background: #eef6ff; color: #1d4ed8; }
-  .tf-row.expense { padding-bottom: 14px; }
-
-  /* list-of-value: searchable item picker (copy dari invoice_form.html) */
-  .lov { position: relative; }
-  .lov-btn { width: 100%; border: none; outline: none; border-radius: 13px; background: #f2f5fb; box-shadow: var(--soft-in); padding: 13px 14px; font-size: 13px; color: var(--text); font-family: inherit; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
-  .lov-btn.placeholder { color: var(--muted); }
-  .lov-btn-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-  .lov-btn .care { font-size: 10px; color: var(--muted); flex: 0 0 auto; transition: transform 0.15s; }
-  .lov.open .lov-btn .care { transform: rotate(180deg); }
-  .lov-panel { display: none; position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 40; background: #fff; border-radius: 14px; box-shadow: var(--shadow-out); border: 1px solid rgba(37, 99, 235, 0.08); overflow: hidden; }
-  .lov.open .lov-panel { display: block; }
-  .lov-search-wrap { padding: 8px; border-bottom: 1px solid rgba(125, 138, 166, 0.14); }
-  .lov-search { width: 100%; border: none; outline: none; border-radius: 10px; background: #f2f5fb; padding: 9px 12px; font-size: 13px; color: var(--text); font-family: inherit; }
-  .lov-cat-chips { display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding-bottom: 2px; scrollbar-width: none; }
-  .lov-cat-chips::-webkit-scrollbar { display: none; }
-  .lov-cat-chip { flex: 0 0 auto; border: none; border-radius: 999px; padding: 6px 12px; font-size: 11px; font-weight: 800; background: #f2f5fb; color: var(--muted); cursor: pointer; font-family: inherit; white-space: nowrap; transition: all 0.15s; }
-  .lov-cat-chip.active { background: var(--blue); color: #fff; }
-  .lov-list { max-height: 280px; overflow-y: auto; }
-  .lov-group-header { position: sticky; top: 0; z-index: 1; padding: 7px 14px; font-size: 10.5px; font-weight: 900; color: #fff; text-transform: uppercase; letter-spacing: 0.5px; background: #64748b; }
-  .lov-item { padding: 11px 14px; font-size: 13px; color: var(--text); cursor: pointer; transition: background 0.12s; border-bottom: 1px solid rgba(125, 138, 166, 0.1); }
-  .lov-item:last-child { border-bottom: none; }
-  .lov-item:hover { background: #eef2ff; }
-  .lov-item .stk { font-size: 11px; color: var(--muted); display: block; margin-top: 1px; }
-  .lov-empty { padding: 16px 14px; text-align: center; font-size: 12px; color: var(--muted); }
-
-  /* tambah barang baru dari dalam LOV (copy dari invoice_form.html) */
-  .lov-addnew { border-top: 1px solid rgba(125, 138, 166, 0.14); padding: 8px; }
-  .lov-addnew-btn { width: 100%; height: 38px; border: 2px dashed rgba(37,99,235,0.3); border-radius: 12px; background: rgba(37,99,235,0.06); color: var(--blue); font-weight: 900; font-size: 12px; cursor: pointer; font-family: inherit; display: flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s; }
-  .lov-addnew-btn:hover { background: rgba(37,99,235,0.12); }
-  .lov-addnew-form { display: flex; flex-direction: column; gap: 8px; padding: 4px 2px; }
-  .lov-addnew-form input { font-size: 13px; }
-  .lov-new-toggle { display: flex; gap: 6px; }
-  .lov-new-toggle-btn { flex: 1; border: none; border-radius: 10px; padding: 9px 8px; font-size: 11px; font-weight: 900; background: #f2f5fb; color: var(--muted); cursor: pointer; font-family: inherit; transition: all 0.15s; }
-  .lov-new-toggle-btn.active { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: #fff; }
-  .lov-new-stock-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .lov-new-actions { display: flex; gap: 8px; }
-  .lov-new-cancel { flex: 1; border: none; border-radius: 10px; padding: 10px; font-size: 12px; font-weight: 800; background: #f2f5fb; color: var(--muted); cursor: pointer; font-family: inherit; }
-  .lov-new-submit { flex: 2; border: none; border-radius: 10px; padding: 10px; font-size: 12px; font-weight: 900; background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #fff; cursor: pointer; font-family: inherit; }
-
-  /* modal edit item riwayat */
-  .modal-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 500; display: none; align-items: center; justify-content: center; padding: 16px; }
-  .modal-overlay.open { display: flex; }
-  .modal-box { background: #fff; border-radius: 20px; box-shadow: var(--shadow-out); padding: 18px; max-width: 380px; width: 100%; max-height: 85vh; overflow-y: auto; }
-  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
-  .modal-title { font-size: 15px; font-weight: 1000; color: #1e3252; }
-  .modal-close { width: 32px; height: 32px; flex: 0 0 32px; border: none; border-radius: 10px; background: #f2f5fb; color: var(--muted); font-size: 14px; cursor: pointer; font-family: inherit; }
-  .modal-box .field { margin-top: 10px; margin-bottom: 0; }
-</style>
-
-<div class="screen">
-  <div class="wrap">
-    <div class="head-card">
-      <div class="head-top">
-        <div class="logo"><img src="{{ url_for('static', filename='UMGAP (1).png') }}" alt="UMGAP" /></div>
-        <div class="head-title">
-          <h1>{{ trip.note or ("Perjalanan #" ~ trip.id) }}</h1>
-          <p>{{ trip.trip_date }} &bull; oleh {{ trip.created_by_name or "?" }}</p>
-        </div>
-        <div class="hdr-right">
-          <span class="status-badge {{ trip.status }}">{{ trip.status }}</span>
-          <a href="/finance/trips" class="action-btn" aria-label="Kembali">
-            <svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"></path></svg>
-          </a>
-        </div>
-      </div>
-      <div class="rgb"></div>
-    </div>
-
-    <div class="hero-strip fade-up">
-      <div class="hero-title">🚚 Ringkasan Perjalanan</div>
-      <div class="hero-stats">
-        <div><div class="hero-stat-lbl">Jual</div><div class="hero-stat-val">Rp {{ "{:,}".format(trip.total_jual | round | int).replace(",", ".") }}</div></div>
-        <div><div class="hero-stat-lbl">Beli</div><div class="hero-stat-val">Rp {{ "{:,}".format(trip.total_beli | round | int).replace(",", ".") }}</div></div>
-        <div><div class="hero-stat-lbl">Beban</div><div class="hero-stat-val">Rp {{ "{:,}".format(trip.total_beban | round | int).replace(",", ".") }}</div></div>
-        <div><div class="hero-stat-lbl">Susut</div><div class="hero-stat-val">Rp {{ "{:,}".format(trip.total_susut | round | int).replace(",", ".") }}</div></div>
-        <div><div class="hero-stat-lbl">Untung/Rugi</div><div class="hero-stat-val {{ 'profit-pos' if trip.profit >= 0 else 'profit-neg' }}">Rp {{ "{:,}".format(trip.profit | round | int).replace(",", ".") }}</div></div>
-      </div>
-    </div>
-
-    <div class="action-row">
-      {% if trip.status == 'OPEN' %}
-      <form method="post" action="/finance/trips/{{ trip.id }}/close" onsubmit="return confirm('Tutup perjalanan ini? Ringkasan akhir akan disimpan.');">
-        <button type="submit" class="pill-btn primary">✅ Tutup Perjalanan</button>
-      </form>
-      <form method="post" action="/finance/trips/{{ trip.id }}/cancel" onsubmit="return confirm('Batalkan perjalanan ini?');">
-        <button type="submit" class="pill-btn ghost">Batalkan</button>
-      </form>
-      {% endif %}
-      <form method="post" action="/finance/trips/{{ trip.id }}/delete" onsubmit="return confirm('Hapus perjalanan ini beserta semua catatan jual/beli/beban/susut di dalamnya? Tidak bisa dibatalkan.');">
-        <button type="submit" class="pill-btn danger">Hapus Perjalanan</button>
-      </form>
-    </div>
-
-    {% if trip.status != 'OPEN' %}
-    <div class="main-card fade-up">
-      <p class="closed-hint">Perjalanan ini sudah {{ 'ditutup' if trip.status == 'CLOSED' else 'dibatalkan' }} -- tidak bisa tambah jual/beli/beban baru.</p>
-    </div>
-    {% else %}
-
-    <!-- LAPAK -->
-    <div class="main-card fade-up">
-      <div class="inner">
-        <div class="sec-title">🏪 Lapak</div>
-        <div class="sec-desc">Mitra jual/beli di perjalanan ini (opsional -- bisa juga isi nama langsung saat Jual)</div>
-        <div class="divider"></div>
-        <form method="post" action="/finance/trips/{{ trip.id }}/party" class="row2" style="align-items:end">
-          <div class="field" style="margin-bottom:0"><label>Nama Lapak</label><input type="text" name="name" placeholder="mis. Lapak Pak Budi" required /></div>
-          <button type="submit" class="btn-submit" style="margin-top:0">+ Tambah Lapak</button>
-        </form>
-      </div>
-      <div class="item-list">
-        {% for p in trip.parties %}
-        <div class="item-row">
-          <div class="item-name">{{ p.name }}</div>
-          {% if p.note %}<div class="item-note">{{ p.note }}</div>{% endif %}
-        </div>
-        {% else %}
-        <p class="empty-hint">Belum ada lapak. Bisa juga langsung isi nama baru saat mencatat Jual.</p>
-        {% endfor %}
-      </div>
-    </div>
-
-    <!-- JUAL -->
-    <div class="main-card fade-up">
-      <div class="inner">
-        <div class="sec-title" style="color: var(--good)">🟢 Jual</div>
-        <div class="sec-desc">Jual barang gudang ke lapak/pembeli -- stok otomatis berkurang. Tambah beberapa barang dulu, baru simpan sekaligus (seperti buat nota).</div>
-        <div class="divider"></div>
-
-        <div id="sellList">
-          <div class="tf-row">
-            <div class="tf-top">
-              <div style="min-width:0">
-                <label style="margin-bottom:5px">Barang</label>
-                <div class="lov item-material" data-value="" data-stock="0" data-unit="" data-avg-cost="0">
-                  <button type="button" class="lov-btn placeholder">
-                    <span class="lov-btn-text">— Pilih Barang —</span>
-                    <span class="care">▾</span>
-                  </button>
-                  <div class="lov-panel">
-                    <div class="lov-search-wrap">
-                      <input type="text" class="lov-search" placeholder="Cari nama barang…" autocomplete="off" />
-                      <div class="lov-cat-chips">
-                        <button type="button" class="lov-cat-chip active" data-cat="">Semua</button>
-                        {% for cat, group in materials|groupby('category') %}
-                        <button type="button" class="lov-cat-chip" data-cat="{{ cat }}">{{ cat }}</button>
-                        {% endfor %}
-                      </div>
-                    </div>
-                    <div class="lov-list">
-                      {% for cat, group in materials|groupby('category') %}
-                      <div class="lov-group-header" data-cat="{{ cat }}">🏷️ {{ cat }}</div>
-                      {% for m in group %}
-                      <div class="lov-item" data-id="{{ m.id }}" data-stock="{{ m.qty_kg }}" data-category="{{ cat }}"
-                           data-unit="{{ m.unit }}" data-avg-cost="{{ m.avg_cost_per_kg }}" data-search="{{ m.name|lower }}">
-                        {{ m.name }}
-                        <span class="stk">stok {{ "%.1f"|format(m.qty_kg) }} {{ m.unit }} &middot; HPP Rp {{ "{:,}".format(m.avg_cost_per_kg | round | int).replace(",", ".") }}</span>
-                      </div>
-                      {% endfor %}
-                      {% endfor %}
-                      <div class="lov-empty" style="display:none">Barang tidak ditemukan</div>
-                    </div>
-                    <div class="lov-addnew">
-                      <button type="button" class="lov-addnew-btn">
-                        <span>+</span> Tambah Barang Baru
-                      </button>
-                      <div class="lov-addnew-form" style="display:none">
-                        <input type="text" class="lov-new-name" placeholder="Nama barang baru" />
-                        <input type="text" class="lov-new-unit" placeholder="Satuan" value="kg" />
-                        <div class="lov-new-toggle">
-                          <button type="button" class="lov-new-toggle-btn active" data-mode="empty">Kosongkan (0 stok)</button>
-                          <button type="button" class="lov-new-toggle-btn" data-mode="fill">Isi Stok Awal</button>
-                        </div>
-                        <div class="lov-new-stock-fields" style="display:none">
-                          <input type="number" class="lov-new-qty" placeholder="Jumlah" step="0.01" min="0" />
-                          <input type="number" class="lov-new-price" placeholder="Harga/satuan (Rp)" min="0" />
-                        </div>
-                        <div class="lov-new-actions">
-                          <button type="button" class="lov-new-cancel">Batal</button>
-                          <button type="button" class="lov-new-submit">Simpan &amp; Pilih</button>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ trip.note or ("Perjalanan #" ~ trip.id) }}{% endblock %}
+{% block subtitle %}{{ trip.trip_date }}{% endblock %}
+{% block back %}<a class="icon-btn" href="/finance/trips" aria-label="Kembali">{{ ui.icon("arrow-left") }}</a>{% endblock %}
+{% set trip_status = {"OPEN": ("blue", "Berjalan"), "CLOSED": ("green", "Selesai"), "CANCELLED": ("gray", "Dibatalkan")} %}
+{% block content %}
+          {% set st = trip_status.get(trip.status, ("gray", trip.status)) %}
+          <section class="glass-hero">
+            <div class="glass-layer">
+              <div class="hero-row">
+                <div>
+                  <p class="hero-label">{{ "Untung" if trip.profit >= 0 else "Rugi" }} perjalanan ini</p>
+                  <p class="hero-value">{{ ui.rp(trip.profit) }}</p>
+                  <p style="margin-top: 8px"><span class="hero-badge {{ 'ok' if trip.status == 'CLOSED' }}">{{ st[1] }}</span></p>
                 </div>
-              </div>
-              <button type="button" class="tf-del">✕</button>
-            </div>
-            <div class="tf-bot">
-              <div><label style="margin-bottom:5px">Qty (kg)</label><input type="text" class="tf-qty" inputmode="decimal" placeholder="0" /></div>
-              <div><label style="margin-bottom:5px">Harga/kg</label><input type="text" class="tf-price" inputmode="numeric" placeholder="0" /></div>
-              <div class="tf-sub">Rp 0</div>
-            </div>
-            <div class="row2" style="margin-top:10px">
-              <div class="field" style="margin-bottom:0">
-                <label>Lapak</label>
-                {% if trip.parties %}
-                <select class="tf-party-id">
-                  <option value="">— Pilih / isi nama baru —</option>
-                  {% for p in trip.parties %}
-                  <option value="{{ p.id }}">{{ p.name }}</option>
-                  {% endfor %}
-                </select>
+                {% if trip.status == 'OPEN' %}
+                <form method="post" action="/finance/trips/{{ trip.id }}/close" onsubmit="return confirm('Tutup perjalanan ini? Ringkasan akhir akan disimpan.');">
+                  <button type="submit" class="btn btn-primary">{{ ui.icon("circle-check") }} Tutup perjalanan</button>
+                </form>
                 {% endif %}
-                <input type="text" class="tf-party" placeholder="Atau nama lapak baru (opsional)" style="margin-top:6px" />
               </div>
-              <div class="field" style="margin-bottom:0">
-                <label>Metode Bayar</label>
-                <select class="tf-payment">
-                  <option value="CASH">Cash</option>
-                  <option value="TRANSFER">Transfer</option>
-                  <option value="HUTANG">Hutang (piutang)</option>
-                </select>
+              <div class="hero-stats">
+                <div class="hero-stat"><b>{{ ui.rp(trip.total_jual) }}</b><span>Jual</span></div>
+                <div class="hero-stat"><b>{{ ui.rp(trip.total_beli) }}</b><span>Beli</span></div>
+                <div class="hero-stat"><b>{{ ui.rp(trip.total_beban) }}</b><span>Beban</span></div>
+                <div class="hero-stat"><b>{{ ui.rp(trip.total_susut) }}</b><span>Susut</span></div>
               </div>
             </div>
-            <input type="text" class="tf-note" placeholder="Catatan (opsional)" />
-          </div>
-        </div>
-        <button type="button" class="tf-add-btn" id="btnAddSell">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-          Tambah Barang
-        </button>
-        <div class="divider"></div>
-        <button type="button" class="btn-submit" id="btnSaveSell">💾 Simpan Semua Penjualan</button>
-      </div>
-    </div>
+          </section>
 
-    <!-- BELI -->
-    <div class="main-card fade-up">
-      <div class="inner">
-        <div class="sec-title" style="color: var(--blue)">🔵 Beli</div>
-        <div class="sec-desc">Beli barang selama perjalanan -- stok otomatis bertambah (HPP disesuaikan AVCO). Tambah beberapa barang dulu, baru simpan sekaligus.</div>
-        <div class="divider"></div>
-
-        <div id="buyList">
-          <div class="tf-row beli">
-            <div class="tf-top">
-              <div style="min-width:0">
-                <label style="margin-bottom:5px">Barang</label>
-                <div class="lov item-material" data-value="" data-stock="0" data-unit="" data-avg-cost="0">
-                  <button type="button" class="lov-btn placeholder">
-                    <span class="lov-btn-text">— Pilih Barang —</span>
-                    <span class="care">▾</span>
-                  </button>
-                  <div class="lov-panel">
-                    <div class="lov-search-wrap">
-                      <input type="text" class="lov-search" placeholder="Cari nama barang…" autocomplete="off" />
-                      <div class="lov-cat-chips">
-                        <button type="button" class="lov-cat-chip active" data-cat="">Semua</button>
-                        {% for cat, group in materials|groupby('category') %}
-                        <button type="button" class="lov-cat-chip" data-cat="{{ cat }}">{{ cat }}</button>
-                        {% endfor %}
-                      </div>
-                    </div>
-                    <div class="lov-list">
-                      {% for cat, group in materials|groupby('category') %}
-                      <div class="lov-group-header" data-cat="{{ cat }}">🏷️ {{ cat }}</div>
-                      {% for m in group %}
-                      <div class="lov-item" data-id="{{ m.id }}" data-stock="{{ m.qty_kg }}" data-category="{{ cat }}"
-                           data-unit="{{ m.unit }}" data-avg-cost="{{ m.avg_cost_per_kg }}" data-search="{{ m.name|lower }}">
-                        {{ m.name }}
-                        <span class="stk">stok {{ "%.1f"|format(m.qty_kg) }} {{ m.unit }} &middot; HPP Rp {{ "{:,}".format(m.avg_cost_per_kg | round | int).replace(",", ".") }}</span>
-                      </div>
-                      {% endfor %}
-                      {% endfor %}
-                      <div class="lov-empty" style="display:none">Barang tidak ditemukan</div>
-                    </div>
-                    <div class="lov-addnew">
-                      <button type="button" class="lov-addnew-btn">
-                        <span>+</span> Tambah Barang Baru
-                      </button>
-                      <div class="lov-addnew-form" style="display:none">
-                        <input type="text" class="lov-new-name" placeholder="Nama barang baru" />
-                        <input type="text" class="lov-new-unit" placeholder="Satuan" value="kg" />
-                        <div class="lov-new-toggle">
-                          <button type="button" class="lov-new-toggle-btn active" data-mode="empty">Kosongkan (0 stok)</button>
-                          <button type="button" class="lov-new-toggle-btn" data-mode="fill">Isi Stok Awal</button>
-                        </div>
-                        <div class="lov-new-stock-fields" style="display:none">
-                          <input type="number" class="lov-new-qty" placeholder="Jumlah" step="0.01" min="0" />
-                          <input type="number" class="lov-new-price" placeholder="Harga/satuan (Rp)" min="0" />
-                        </div>
-                        <div class="lov-new-actions">
-                          <button type="button" class="lov-new-cancel">Batal</button>
-                          <button type="button" class="lov-new-submit">Simpan &amp; Pilih</button>
+          {% if trip.status != 'OPEN' %}
+          <div class="alert">{{ ui.icon("lock") }}<span>Perjalanan ini sudah {{ 'ditutup' if trip.status == 'CLOSED' else 'dibatalkan' }}, jadi tidak bisa tambah jual, beli, atau beban baru.</span></div>
+          {% else %}
+          <div class="stack-lg">
+            <div class="tabs" data-auto role="group" aria-label="Jenis catatan">
+              <button type="button" class="tab active" data-tab="jual">{{ ui.icon("arrow-up-right") }} Jual</button>
+              <button type="button" class="tab" data-tab="beli">{{ ui.icon("arrow-down-left") }} Beli</button>
+              <button type="button" class="tab" data-tab="beban">{{ ui.icon("receipt") }} Beban</button>
+              <button type="button" class="tab" data-tab="susut">{{ ui.icon("trending-down") }} Susut</button>
+              <button type="button" class="tab" data-tab="lapak">{{ ui.icon("store") }} Lapak <span class="tab-count">{{ trip.parties | length }}</span></button>
+            </div>
+            <section class="tab-panel active" data-tab-panel="jual">
+              <div class="card">
+                <div class="card-head"><div><h2 class="card-title">Catat penjualan</h2><p class="card-sub">Stok gudang otomatis berkurang. Tambahkan beberapa barang dulu, lalu simpan sekaligus.</p></div></div>
+                <div class="cart" id="sellList">
+                  <div class="cart-row tf-row">
+                    <div class="cart-top"><div class="field"><span class="form-label">Barang</span>{{ ui.lov(materials) }}</div><button type="button" class="icon-btn danger tf-del" aria-label="Hapus baris">{{ ui.icon("trash-2") }}</button></div>
+                    <div class="cart-grid cols-4">
+                      <label class="field">Jumlah (kg)<input type="text" class="tf-qty" inputmode="decimal" placeholder="0" /></label>
+                      <label class="field">Harga per kg<input type="text" class="tf-price" inputmode="numeric" placeholder="0" /></label>
+                      <label class="field">Metode bayar
+                        <select class="tf-payment">
+                          <option value="CASH">Cash</option>
+                          <option value="TRANSFER">Transfer</option>
+                          <option value="HUTANG">Hutang (piutang)</option>
+                        </select>
+                      </label>
+                      <div class="field sum-cell"><span class="form-label">Subtotal</span><div class="cart-sum tf-sub">Rp 0</div></div>
+                      <div class="field span-all">
+                        <span class="form-label">Lapak</span>
+                        <div class="form-grid cols-2" style="gap: 8px">
+                          {% if trip.parties %}
+                          <select class="tf-party-id" aria-label="Pilih lapak">
+                            <option value="">Pilih lapak, atau isi nama baru</option>
+                            {% for p in trip.parties %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}
+                          </select>
+                          {% endif %}
+                          <input type="text" class="tf-party" placeholder="Nama lapak baru (opsional)" aria-label="Nama lapak baru" />
                         </div>
                       </div>
+                      <label class="field span-all">Catatan<input type="text" class="tf-note" placeholder="opsional" /></label>
                     </div>
                   </div>
                 </div>
-              </div>
-              <button type="button" class="tf-del">✕</button>
-            </div>
-            <div class="tf-bot">
-              <div><label style="margin-bottom:5px">Qty (kg)</label><input type="text" class="tf-qty" inputmode="decimal" placeholder="0" /></div>
-              <div><label style="margin-bottom:5px">Harga/kg</label><input type="text" class="tf-price" inputmode="numeric" placeholder="0" /></div>
-              <div class="tf-sub">Rp 0</div>
-            </div>
-            <input type="text" class="tf-note" placeholder="Catatan (opsional)" />
-          </div>
-        </div>
-        <button type="button" class="tf-add-btn" id="btnAddBuy">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-          Tambah Barang
-        </button>
-        <div class="divider"></div>
-        <button type="button" class="btn-submit" id="btnSaveBuy">💾 Simpan Semua Pembelian</button>
-      </div>
-    </div>
-
-    <!-- BEBAN -->
-    <div class="main-card fade-up">
-      <div class="inner">
-        <div class="sec-title" style="color: var(--bad)">🔴 Beban</div>
-        <div class="sec-desc">BBM, makan, gaji sopir, dan biaya lain selama perjalanan ini. Tambah beberapa beban dulu, baru simpan sekaligus.</div>
-        <div class="divider"></div>
-
-        <div id="expenseList">
-          <div class="tf-row expense">
-            <div class="row2">
-              <div class="field" style="margin-bottom:0"><label>Nama Beban</label><input type="text" class="tf-exp-name" placeholder="mis. BBM, Makan, Gaji Sopir" /></div>
-              <div class="field" style="margin-bottom:0"><label>Jumlah (Rp)</label><input type="text" class="tf-exp-amount" inputmode="numeric" placeholder="0" /></div>
-            </div>
-            <div style="display:flex; justify-content:flex-end; margin-top:8px">
-              <button type="button" class="tf-del">✕</button>
-            </div>
-          </div>
-        </div>
-        <button type="button" class="tf-add-btn" id="btnAddExpense">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-          Tambah Beban
-        </button>
-        <div class="divider"></div>
-        <button type="button" class="btn-submit" id="btnSaveExpense">💾 Simpan Semua Beban</button>
-      </div>
-    </div>
-
-    <!-- SUSUT -->
-    <div class="main-card fade-up">
-      <div class="inner">
-        <div class="sec-title" style="color: var(--bad)">📉 Susut Barang</div>
-        <div class="sec-desc">Selisih berat barang yg dibawa vs yg terjual/kembali (susut timbangan, penguapan, dll) -- dinilai sebesar HPP saat ini, jadi pengurang keuntungan terpisah dari Beban, dan otomatis mengurangi stok gudang.</div>
-        <div class="divider"></div>
-
-        <div id="susutList">
-          <div class="tf-row expense">
-            <div style="min-width:0; margin-bottom:10px">
-              <label style="margin-bottom:5px">Barang</label>
-              <div class="lov item-material" data-value="" data-stock="0" data-unit="" data-avg-cost="0">
-                <button type="button" class="lov-btn placeholder">
-                  <span class="lov-btn-text">— Pilih Barang —</span>
-                  <span class="care">▾</span>
-                </button>
-                <div class="lov-panel">
-                  <div class="lov-search-wrap">
-                    <input type="text" class="lov-search" placeholder="Cari nama barang…" autocomplete="off" />
-                    <div class="lov-cat-chips">
-                      <button type="button" class="lov-cat-chip active" data-cat="">Semua</button>
-                      {% for cat, group in materials|groupby('category') %}
-                      <button type="button" class="lov-cat-chip" data-cat="{{ cat }}">{{ cat }}</button>
-                      {% endfor %}
-                    </div>
-                  </div>
-                  <div class="lov-list">
-                    {% for cat, group in materials|groupby('category') %}
-                    <div class="lov-group-header" data-cat="{{ cat }}">🏷️ {{ cat }}</div>
-                    {% for m in group %}
-                    <div class="lov-item" data-id="{{ m.id }}" data-stock="{{ m.qty_kg }}" data-category="{{ cat }}"
-                         data-unit="{{ m.unit }}" data-avg-cost="{{ m.avg_cost_per_kg }}" data-search="{{ m.name|lower }}">
-                      {{ m.name }}
-                      <span class="stk">stok {{ "%.1f"|format(m.qty_kg) }} {{ m.unit }} &middot; HPP Rp {{ "{:,}".format(m.avg_cost_per_kg | round | int).replace(",", ".") }}</span>
-                    </div>
-                    {% endfor %}
-                    {% endfor %}
-                    <div class="lov-empty" style="display:none">Barang tidak ditemukan</div>
-                  </div>
+                <div class="between btn-stack-m" style="margin-top: 14px">
+                  <button type="button" class="btn btn-secondary" id="btnAddSell">{{ ui.icon("plus") }} Tambah barang</button>
+                  <button type="button" class="btn btn-primary" id="btnSaveSell">Simpan semua penjualan</button>
                 </div>
               </div>
-            </div>
-            <div class="row2">
-              <div class="field" style="margin-bottom:0"><label>Qty Susut (kg)</label><input type="text" class="tf-qty" inputmode="decimal" placeholder="0" /></div>
-              <div class="field" style="margin-bottom:0"><label>Nilai Susut</label><div class="tf-sub" style="margin-top:0">Rp 0</div></div>
-            </div>
-            <input type="text" class="tf-note" placeholder="Catatan (opsional)" />
-            <div style="display:flex; justify-content:flex-end; margin-top:8px">
-              <button type="button" class="tf-del">✕</button>
-            </div>
-          </div>
-        </div>
-        <button type="button" class="tf-add-btn" id="btnAddSusut">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-          Tambah Susut
-        </button>
-        <div class="divider"></div>
-        <button type="button" class="btn-submit" id="btnSaveSusut">💾 Simpan Semua Susut</button>
-      </div>
-    </div>
-    {% endif %}
-
-    <!-- RIWAYAT ITEM -->
-    <div class="main-card fade-up">
-      <div class="inner">
-        <div class="sec-title">📜 Riwayat</div>
-        <div class="sec-desc">{{ trip.entries|length }} catatan jual/beli/beban/susut di perjalanan ini</div>
-      </div>
-      <div class="item-list mobile-only">
-        {% for i in trip.entries %}
-        <div class="item-row {{ 'green' if i.type == 'JUAL' else ('red' if i.type in ('EXPENSE','SUSUT','RETURN') else '') }}"
-             data-item-id="{{ i.id }}" data-item-type="{{ i.type }}"
-             data-material-id="{{ i.material_id or '' }}" data-qty="{{ i.qty_kg or '' }}"
-             data-price="{{ i.price_per_kg or '' }}" data-subtotal="{{ i.subtotal or 0 }}"
-             data-expense-name="{{ i.expense_name or '' }}" data-note="{{ i.note or '' }}"
-             data-material-name="{{ i.material_name or '' }}" data-unit="{{ i.material_unit or 'kg' }}">
-          <div class="item-top">
-            <div>
-              <div class="item-name">
-                <span class="type-badge {{ i.type }}">{{ i.type }}</span>
-                {{ i.expense_name or i.material_name or '-' }}
+            </section>
+            <section class="tab-panel" data-tab-panel="beli">
+              <div class="card">
+                <div class="card-head"><div><h2 class="card-title">Catat pembelian</h2><p class="card-sub">Stok gudang otomatis bertambah dan HPP menyesuaikan. Tambahkan beberapa barang dulu, lalu simpan sekaligus.</p></div></div>
+                <div class="cart" id="buyList">
+                  <div class="cart-row tf-row">
+                    <div class="cart-top"><div class="field"><span class="form-label">Barang</span>{{ ui.lov(materials) }}</div><button type="button" class="icon-btn danger tf-del" aria-label="Hapus baris">{{ ui.icon("trash-2") }}</button></div>
+                    <div class="cart-grid cols-3">
+                      <label class="field">Jumlah (kg)<input type="text" class="tf-qty" inputmode="decimal" placeholder="0" /></label>
+                      <label class="field">Harga per kg<input type="text" class="tf-price" inputmode="numeric" placeholder="0" /></label>
+                      <div class="field sum-cell"><span class="form-label">Subtotal</span><div class="cart-sum tf-sub">Rp 0</div></div>
+                      <label class="field span-all">Catatan<input type="text" class="tf-note" placeholder="opsional" /></label>
+                    </div>
+                  </div>
+                </div>
+                <div class="between btn-stack-m" style="margin-top: 14px">
+                  <button type="button" class="btn btn-secondary" id="btnAddBuy">{{ ui.icon("plus") }} Tambah barang</button>
+                  <button type="button" class="btn btn-primary" id="btnSaveBuy">Simpan semua pembelian</button>
+                </div>
               </div>
-              <div class="item-meta">
-                {% if i.type in ('JUAL','BELI','SUSUT') %}{{ "%.1f"|format(i.qty_kg or 0) }} {{ i.material_unit or 'kg' }}{% if i.type != 'SUSUT' %} &times; Rp {{ "{:,}".format(i.price_per_kg | round | int).replace(",", ".") }}{% endif %}{% endif %}
-                {% if i.party_name %} &bull; {{ i.party_name }}{% endif %}
-                &bull; {{ i.created_at_wib }}
+            </section>
+            <section class="tab-panel" data-tab-panel="beban">
+              <div class="card">
+                <div class="card-head"><div><h2 class="card-title">Catat beban</h2><p class="card-sub">BBM, makan, gaji sopir, dan biaya lain selama perjalanan ini.</p></div></div>
+                <div class="cart" id="expenseList">
+                  <div class="cart-row tf-row">
+                    <div class="cart-top">
+                      <div class="form-grid cols-2">
+                        <label class="field">Nama beban<input type="text" class="tf-exp-name" placeholder="mis. BBM, Makan, Gaji Sopir" /></label>
+                        <label class="field">Jumlah (Rp)<input type="text" class="tf-exp-amount" inputmode="numeric" placeholder="0" /></label>
+                      </div>
+                      <button type="button" class="icon-btn danger tf-del" aria-label="Hapus baris">{{ ui.icon("trash-2") }}</button>
+                    </div>
+                  </div>
+                </div>
+                <div class="between btn-stack-m" style="margin-top: 14px">
+                  <button type="button" class="btn btn-secondary" id="btnAddExpense">{{ ui.icon("plus") }} Tambah beban</button>
+                  <button type="button" class="btn btn-primary" id="btnSaveExpense">Simpan semua beban</button>
+                </div>
               </div>
-              {% if i.note %}<div class="item-note">{{ i.note }}</div>{% endif %}
-            </div>
-            <div class="item-val">Rp {{ "{:,}".format(i.subtotal | round | int).replace(",", ".") }}</div>
-          </div>
-          {% if trip.status == 'OPEN' %}
-          <div class="item-actions">
-            <button type="button" class="item-act-btn edit" data-act="edit">✏️ Edit</button>
-            <button type="button" class="item-act-btn del" data-act="delete">🗑 Hapus</button>
+            </section>
+            <section class="tab-panel" data-tab-panel="susut">
+              <div class="card">
+                <div class="card-head"><div><h2 class="card-title">Catat susut barang</h2><p class="card-sub">Selisih berat barang yang dibawa dengan yang terjual atau kembali. Dinilai sebesar HPP saat ini, mengurangi untung dan stok gudang.</p></div></div>
+                <div class="cart" id="susutList">
+                  <div class="cart-row tf-row">
+                    <div class="cart-top"><div class="field"><span class="form-label">Barang</span>{{ ui.lov(materials, tambah=false) }}</div><button type="button" class="icon-btn danger tf-del" aria-label="Hapus baris">{{ ui.icon("trash-2") }}</button></div>
+                    <div class="cart-grid cols-3">
+                      <label class="field">Jumlah susut (kg)<input type="text" class="tf-qty" inputmode="decimal" placeholder="0" /></label>
+                      <div class="field"><span class="form-label">Nilai susut</span><div class="cart-sum tf-sub">Rp 0</div></div>
+                      <label class="field note-cell">Catatan<input type="text" class="tf-note" placeholder="opsional" /></label>
+                    </div>
+                  </div>
+                </div>
+                <div class="between btn-stack-m" style="margin-top: 14px">
+                  <button type="button" class="btn btn-secondary" id="btnAddSusut">{{ ui.icon("plus") }} Tambah susut</button>
+                  <button type="button" class="btn btn-primary" id="btnSaveSusut">Simpan semua susut</button>
+                </div>
+              </div>
+            </section>
+            <section class="tab-panel" data-tab-panel="lapak">
+              <div class="card">
+                <div class="card-head"><div><h2 class="card-title">Lapak</h2><p class="card-sub">Mitra jual beli di perjalanan ini. Boleh dilewati, nama lapak juga bisa diisi langsung saat mencatat penjualan.</p></div></div>
+                <form method="post" action="/finance/trips/{{ trip.id }}/party" class="cluster">
+                  <input type="text" name="name" class="grow" style="width: auto" placeholder="mis. Lapak Pak Budi" aria-label="Nama lapak" required />
+                  <button type="submit" class="btn btn-primary">{{ ui.icon("plus") }} Tambah</button>
+                </form>
+                <div class="list" style="margin-top: 14px">
+                  {% for p in trip.parties %}
+                  <div class="list-item"><span class="tile-icon sm">{{ ui.icon("store") }}</span><div class="item-main"><div class="item-title">{{ p.name }}</div>{% if p.note %}<div class="item-meta">{{ p.note }}</div>{% endif %}</div></div>
+                  {% else %}{{ ui.empty("store", "Belum ada lapak") }}{% endfor %}
+                </div>
+              </div>
+            </section>
           </div>
           {% endif %}
+
+          <section class="card card-flush">
+            <div class="card-head"><div><h2 class="card-title">Riwayat</h2><p class="card-sub">{{ trip.entries|length }} catatan jual, beli, beban, dan susut</p></div></div>
+            {% set jenis = {"JUAL": ("green", "Jual"), "BELI": ("blue", "Beli"), "EXPENSE": ("red", "Beban"), "SUSUT": ("amber", "Susut"), "RETURN": ("gray", "Retur")} %}
+            {% if trip.entries %}
+            <div class="table-wrap rows">
+              <table class="table table-rows">
+                <thead><tr><th>Barang atau beban</th><th class="wide-only">Lapak</th><th class="wide-only">Tanggal</th><th class="num">Jumlah</th><th class="num">Harga</th><th class="num">Total</th>{% if trip.status == 'OPEN' %}<th></th>{% endif %}</tr></thead>
+                <tbody>
+                  {% for i in trip.entries %}
+                  {% set jn = jenis.get(i.type, ("gray", i.type)) %}
+                  <tr data-item-id="{{ i.id }}" data-item-type="{{ i.type }}"
+                      data-material-id="{{ i.material_id or '' }}" data-qty="{{ i.qty_kg or '' }}"
+                      data-price="{{ i.price_per_kg or '' }}" data-subtotal="{{ i.subtotal or 0 }}"
+                      data-expense-name="{{ i.expense_name or '' }}" data-note="{{ i.note or '' }}"
+                      data-material-name="{{ i.material_name or '' }}" data-unit="{{ i.material_unit or 'kg' }}">
+                    <td class="cell-title">
+                      <div class="item-title">{{ i.expense_name or i.material_name or '-' }}</div>
+                      <span class="badge tone-{{ jn[0] }}">{{ jn[1] }}</span>
+                      {% if i.type in ('JUAL','BELI','SUSUT') %}<div class="item-meta mobile-only">{{ ui.qty(i.qty_kg or 0) }} {{ i.material_unit or 'kg' }}{% if i.type != 'SUSUT' %} × {{ ui.rpn(i.price_per_kg) }}{% endif %}</div>{% endif %}
+                      <div class="item-meta narrow-only">{{ i.created_at_wib }}{% if i.party_name %} · {{ i.party_name }}{% endif %}</div>
+                      {% if i.note %}<div class="item-meta">{{ i.note }}</div>{% endif %}
+                    </td>
+                    <td class="wide-only muted">{{ i.party_name or "-" }}</td>
+                    <td class="wide-only muted nowrap">{{ i.created_at_wib }}</td>
+                    <td class="num cell-hide muted">{% if i.type in ('JUAL','BELI','SUSUT') %}{{ ui.qty(i.qty_kg or 0) }} {{ i.material_unit or 'kg' }}{% else %}-{% endif %}</td>
+                    <td class="num cell-hide muted">{% if i.type in ('JUAL','BELI') %}{{ ui.rp(i.price_per_kg) }}{% else %}-{% endif %}</td>
+                    <td class="num cell-end"><span class="amount">{{ ui.rp(i.subtotal) }}</span></td>
+                    {% if trip.status == 'OPEN' %}
+                    <td>
+                      <div class="actions">
+                        <button type="button" class="icon-btn sm" data-act="edit" aria-label="Edit">{{ ui.icon("pencil") }}</button>
+                        <button type="button" class="icon-btn sm danger" data-act="delete" aria-label="Hapus">{{ ui.icon("trash-2") }}</button>
+                      </div>
+                    </td>
+                    {% endif %}
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}{{ ui.empty("history", "Belum ada catatan di perjalanan ini") }}{% endif %}
+          </section>
+
+          <section class="card between" style="flex-wrap: wrap">
+            <div><h2 class="card-title">Kelola perjalanan</h2><p class="card-sub">Menghapus juga membuang semua catatan di dalamnya.</p></div>
+            <div class="cluster">
+              {% if trip.status == 'OPEN' %}
+              <form method="post" action="/finance/trips/{{ trip.id }}/cancel" onsubmit="return confirm('Batalkan perjalanan ini?');">
+                <button type="submit" class="btn">Batalkan</button>
+              </form>
+              {% endif %}
+              <form method="post" action="/finance/trips/{{ trip.id }}/delete" onsubmit="return confirm('Hapus perjalanan ini beserta semua catatan jual/beli/beban/susut di dalamnya? Tidak bisa dibatalkan.');">
+                <button type="submit" class="btn btn-danger-soft">{{ ui.icon("trash-2") }} Hapus perjalanan</button>
+              </form>
+            </div>
+          </section>
+{% endblock %}
+{% block modals %}
+    <div class="modal" id="editItemModalOverlay" role="dialog" aria-modal="true" aria-labelledby="editItemTitle">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2 class="modal-title" id="editItemTitle">Edit catatan</h2>
+          <button type="button" class="icon-btn" id="editItemClose" aria-label="Tutup">{{ ui.icon("x") }}</button>
         </div>
-        {% else %}
-        <p class="empty-hint">Belum ada catatan di perjalanan ini.</p>
-        {% endfor %}
-      </div>
-      <div class="table-wrap desktop-only">
-        {% if trip.entries %}
-        <table>
-          <thead><tr><th>Jenis</th><th>Barang/Nama</th><th>Qty</th><th>Harga</th><th>Jumlah</th><th>Lapak</th><th>Tanggal</th><th>Aksi</th></tr></thead>
-          <tbody>
-            {% for i in trip.entries %}
-            <tr data-item-id="{{ i.id }}" data-item-type="{{ i.type }}"
-                data-material-id="{{ i.material_id or '' }}" data-qty="{{ i.qty_kg or '' }}"
-                data-price="{{ i.price_per_kg or '' }}" data-subtotal="{{ i.subtotal or 0 }}"
-                data-expense-name="{{ i.expense_name or '' }}" data-note="{{ i.note or '' }}"
-                data-material-name="{{ i.material_name or '' }}" data-unit="{{ i.material_unit or 'kg' }}">
-              <td><span class="type-badge {{ i.type }}">{{ i.type }}</span></td>
-              <td>{{ i.expense_name or i.material_name or '-' }}</td>
-              <td class="muted">{% if i.type in ('JUAL','BELI','SUSUT') %}{{ "%.1f"|format(i.qty_kg or 0) }} {{ i.material_unit or 'kg' }}{% else %}-{% endif %}</td>
-              <td class="muted">{% if i.type in ('JUAL','BELI') %}Rp {{ "{:,}".format(i.price_per_kg | round | int).replace(",", ".") }}{% else %}-{% endif %}</td>
-              <td><strong>Rp {{ "{:,}".format(i.subtotal | round | int).replace(",", ".") }}</strong></td>
-              <td class="muted">{{ i.party_name or "-" }}</td>
-              <td class="muted">{{ i.created_at_wib }}</td>
-              <td>
-                {% if trip.status == 'OPEN' %}
-                <div class="item-actions" style="margin-top:0">
-                  <button type="button" class="item-act-btn edit" data-act="edit">✏️</button>
-                  <button type="button" class="item-act-btn del" data-act="delete">🗑</button>
-                </div>
-                {% else %}-{% endif %}
-              </td>
-            </tr>
-            {% endfor %}
-          </tbody>
-        </table>
-        {% else %}
-        <p class="empty-hint">Belum ada catatan di perjalanan ini.</p>
-        {% endif %}
+        <div class="stack">
+          <div id="editItemQtyPriceFields" class="form-row">
+            <label class="field">Jumlah (kg)<input type="text" id="editItemQty" inputmode="decimal" /></label>
+            <label class="field" id="editItemPriceWrap">Harga per kg<input type="text" id="editItemPrice" inputmode="numeric" /></label>
+          </div>
+          <div id="editItemExpenseFields" class="form-row" style="display: none">
+            <label class="field">Nama beban<input type="text" id="editItemExpenseName" /></label>
+            <label class="field">Jumlah (Rp)<input type="text" id="editItemAmount" inputmode="numeric" /></label>
+          </div>
+          <label class="field">Catatan<input type="text" id="editItemNote" placeholder="opsional" /></label>
+          <button type="button" class="btn btn-primary" id="editItemSave">Simpan perubahan</button>
+        </div>
       </div>
     </div>
-  </div>
-</div>
-
-<!-- MODAL EDIT ITEM -->
-<div class="modal-overlay" id="editItemModalOverlay">
-  <div class="modal-box">
-    <div class="modal-head">
-      <div class="modal-title" id="editItemTitle">Edit Item</div>
-      <button type="button" class="modal-close" id="editItemClose">✕</button>
-    </div>
-    <div id="editItemQtyPriceFields">
-      <div class="field"><label>Qty (kg)</label><input type="text" id="editItemQty" inputmode="decimal" /></div>
-      <div class="field" id="editItemPriceWrap"><label>Harga/kg</label><input type="text" id="editItemPrice" inputmode="numeric" /></div>
-    </div>
-    <div id="editItemExpenseFields" style="display:none">
-      <div class="field"><label>Nama Beban</label><input type="text" id="editItemExpenseName" /></div>
-      <div class="field"><label>Jumlah (Rp)</label><input type="text" id="editItemAmount" inputmode="numeric" /></div>
-    </div>
-    <div class="field"><label>Catatan</label><input type="text" id="editItemNote" placeholder="opsional" /></div>
-    <button type="button" class="btn-submit" id="editItemSave">💾 Simpan Perubahan</button>
-  </div>
-</div>
-
+{% endblock %}
+{% block scripts %}
 <script>
 (function () {
   function rp(n) { return "Rp " + Math.round(n || 0).toLocaleString("id-ID"); }
@@ -672,12 +266,13 @@
     btnText.textContent = lovLabel(name, stock, unit, avgCost);
     btn.classList.remove("placeholder");
     wrap.classList.remove("open");
+    wrap.dispatchEvent(new Event("lovchange"));
   }
   function resetLov(wrap) {
     wrap.setAttribute("data-value", ""); wrap.setAttribute("data-stock", "0");
     wrap.setAttribute("data-unit", ""); wrap.setAttribute("data-avg-cost", "0");
     wrap.classList.remove("open");
-    wrap.querySelector(".lov-btn-text").textContent = "— Pilih Barang —";
+    wrap.querySelector(".lov-btn-text").textContent = "Pilih barang";
     wrap.querySelector(".lov-btn").classList.add("placeholder");
     wrap.querySelector(".lov-search").value = "";
     wrap.querySelectorAll(".lov-item").forEach(function (it) { it.style.display = ""; });
@@ -721,18 +316,19 @@
     var activeCat = "";
     function closeOthers() {
       document.querySelectorAll(".lov.open").forEach(function (o) { if (o !== wrap) o.classList.remove("open"); });
-      document.querySelectorAll(".main-card.lov-boost").forEach(function (c) { c.classList.remove("lov-boost"); });
+      document.querySelectorAll(".card.lov-boost").forEach(function (c) { c.classList.remove("lov-boost"); });
     }
     function openPanel() {
       closeOthers(); wrap.classList.add("open"); search.value = ""; activeCat = "";
-      var card = wrap.closest(".main-card");
+      if (window.innerWidth < 768) wrap.scrollIntoView({ block: "start", behavior: "smooth" });
+      var card = wrap.closest(".card");
       if (card) card.classList.add("lov-boost");
       catChips.forEach(function (c) { c.classList.toggle("active", c.getAttribute("data-cat") === ""); });
       filter(""); resetAddForm(); setTimeout(function () { search.focus(); }, 0);
     }
     function closePanel() {
       wrap.classList.remove("open"); resetAddForm();
-      var card = wrap.closest(".main-card");
+      var card = wrap.closest(".card");
       if (card) card.classList.remove("lov-boost");
     }
     function filter(q) {
@@ -835,7 +431,7 @@
     document.querySelectorAll(".lov.open").forEach(function (w) {
       if (!w.contains(e.target)) {
         w.classList.remove("open");
-        var card = w.closest(".main-card");
+        var card = w.closest(".card");
         if (card) card.classList.remove("lov-boost");
       }
     });
@@ -910,7 +506,7 @@
           note: r.querySelector(".tf-note").value.trim(),
         });
       });
-      saveAllRows("/finance/trips/{{ trip.id }}/sell", payloads, btn, "💾 Simpan Semua Penjualan");
+      saveAllRows("/finance/trips/{{ trip.id }}/sell", payloads, btn, "Simpan semua penjualan");
     });
   }
 
@@ -945,7 +541,7 @@
         if (!materialId || qty <= 0 || price <= 0) return;
         payloads.push({ material_id: materialId, qty_kg: qty, price_per_kg: price, note: r.querySelector(".tf-note").value.trim() });
       });
-      saveAllRows("/finance/trips/{{ trip.id }}/buy", payloads, btn, "💾 Simpan Semua Pembelian");
+      saveAllRows("/finance/trips/{{ trip.id }}/buy", payloads, btn, "Simpan semua pembelian");
     });
   }
 
@@ -972,7 +568,7 @@
         if (!name || amount <= 0) return;
         payloads.push({ expense_name: name, subtotal: amount });
       });
-      saveAllRows("/finance/trips/{{ trip.id }}/expense", payloads, btn, "💾 Simpan Semua Beban");
+      saveAllRows("/finance/trips/{{ trip.id }}/expense", payloads, btn, "Simpan semua beban");
     });
   }
 
@@ -1007,7 +603,7 @@
         if (!materialId || qty <= 0) return;
         payloads.push({ material_id: materialId, qty_kg: qty, note: r.querySelector(".tf-note").value.trim() });
       });
-      saveAllRows("/finance/trips/{{ trip.id }}/susut", payloads, btn, "💾 Simpan Semua Susut");
+      saveAllRows("/finance/trips/{{ trip.id }}/susut", payloads, btn, "Simpan semua susut");
     });
   }
 
@@ -1030,27 +626,29 @@
     document.getElementById("editItemClose").addEventListener("click", closeEditModal);
     editOverlay.addEventListener("click", function (e) { if (e.target === editOverlay) closeEditModal(); });
 
+    // "45.000" dari database berarti 45, jadi nol di belakang dibuang supaya tidak terbaca 45 ribu
+    function plain(v) { var n = parseFloat(v); return n ? String(n).replace(".", ",") : ""; }
     function openEditModal(row) {
       editingRow = row;
       var type = row.getAttribute("data-item-type");
       var label = row.getAttribute("data-expense-name") || row.getAttribute("data-material-name") || "Item";
-      editTitle.textContent = "Edit " + type + " — " + label;
+      editTitle.textContent = "Edit " + ({ JUAL: "penjualan", BELI: "pembelian", EXPENSE: "beban", SUSUT: "susut" }[type] || "catatan") + ": " + label;
       editNote.value = row.getAttribute("data-note") || "";
 
       if (type === "EXPENSE") {
         editQtyPriceFields.style.display = "none";
-        editExpenseFields.style.display = "block";
+        editExpenseFields.style.display = "";
         editExpenseName.value = row.getAttribute("data-expense-name") || "";
-        editAmount.value = row.getAttribute("data-subtotal") || "";
+        editAmount.value = plain(row.getAttribute("data-subtotal"));
       } else {
-        editQtyPriceFields.style.display = "block";
+        editQtyPriceFields.style.display = "";
         editExpenseFields.style.display = "none";
-        editQty.value = row.getAttribute("data-qty") || "";
+        editQty.value = plain(row.getAttribute("data-qty"));
         if (type === "SUSUT") {
           editPriceWrap.style.display = "none";
         } else {
-          editPriceWrap.style.display = "block";
-          editPrice.value = row.getAttribute("data-price") || "";
+          editPriceWrap.style.display = "";
+          editPrice.value = plain(row.getAttribute("data-price"));
         }
       }
       editOverlay.classList.add("open");
@@ -1119,44 +717,4 @@
   }
 })();
 </script>
-{% endblock %}
-
-{% block bottom_nav %}
-<style>
-  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(238, 241, 247, 0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 99; }
-  .nav-bar { max-width: 430px; margin: 0 auto; background: #fff; border-radius: 18px; box-shadow: 0 18px 35px rgba(18, 32, 62, 0.1); padding: 8px; display: flex; gap: 6px; }
-  .nav-item { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; border-radius: 14px; color: #9fb1d6; font-weight: 800; text-decoration: none; font-size: 12px; border: none; background: none; cursor: pointer; font-family: inherit; transition: all 0.15s; }
-  .nav-item.is-active { color: #2563eb; background: #f2f5fb; box-shadow: inset 6px 6px 12px rgba(20, 40, 80, 0.1), inset -6px -6px 12px rgba(255, 255, 255, 0.94); }
-  .nav-ico { width: 20px; height: 20px; flex: 0 0 20px; } .nav-ico svg { width: 100%; height: 100%; display: block; }
-  .stroke { stroke: currentColor; fill: none; } .fill { fill: currentColor; }
-  @media (max-width: 360px) { .nav-item span { display: none; } }
-</style>
-<div class="bottom-nav" data-bottom-nav>
-  <div class="nav-bar" role="navigation" aria-label="Bottom navigation">
-    <a class="nav-item" href="{{ home_url() }}">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <rect class="fill" x="3" y="3" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="13" y="3" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="3" y="13" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="13" y="13" width="8" height="8" rx="1.6"></rect>
-      </svg></span>
-      <span>Dashboard</span>
-    </a>
-    <a class="nav-item is-active" href="/finance">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <rect class="stroke" x="3" y="4" width="18" height="18" rx="2" stroke-width="2.2" stroke-linecap="round"></rect>
-        <line class="stroke" x1="8" y1="9" x2="16" y2="9" stroke-width="2.2" stroke-linecap="round"></line>
-        <line class="stroke" x1="8" y1="13" x2="13" y2="13" stroke-width="2.2" stroke-linecap="round"></line>
-      </svg></span>
-      <span>Finance</span>
-    </a>
-    <a class="nav-item" href="/nota">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <path class="stroke" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
-        <rect class="stroke" x="9" y="3" width="6" height="4" rx="1" stroke-width="2.2"></rect>
-      </svg></span>
-      <span>Riwayat Nota</span>
-    </a>
-  </div>
-</div>
 {% endblock %}

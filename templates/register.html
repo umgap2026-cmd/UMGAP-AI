@@ -1,417 +1,76 @@
-<!doctype html>
-<html lang="id">
-  <head>
-    <link rel="icon" type="image/png" href="{{ url_for('static', filename='logo_only.png') }}" />
-    <meta charset="utf-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1, viewport-fit=cover"
-    />
-    <title>UMGAP • Register</title>
-
-    <style>
-      :root {
-        --bg1: #f6f8fc;
-        --bg2: #f6f8fc;
-        --card: #ffffff;
-        --text: #0f172a;
-        --muted: #64748b;
-        --blue: #2563eb;
-        --blue2: #1d4ed8;
-        --green: #18b956;
-        --shadow1: 0 18px 40px rgba(20, 35, 65, 0.12);
-        --shadow2: 0 8px 18px rgba(20, 35, 65, 0.1);
-        --inset:
-          inset 6px 6px 12px rgba(25, 45, 80, 0.12),
-          inset -6px -6px 12px rgba(255, 255, 255, 0.8);
-        --inset-soft:
-          inset 4px 4px 10px rgba(25, 45, 80, 0.1),
-          inset -4px -4px 10px rgba(255, 255, 255, 0.85);
-        --radius: 26px;
-        --radius2: 18px;
-      }
-
-      * {
-        box-sizing: border-box;
-      }
-      body {
-        margin: 0;
-        font-family:
-          ui-sans-serif,
-          system-ui,
-          -apple-system,
-          Segoe UI,
-          Roboto,
-          Helvetica,
-          Arial,
-          "Apple Color Emoji",
-          "Segoe UI Emoji";
-        color: var(--text);
-        background: radial-gradient(
-          1100px 700px at 50% -10%,
-          var(--bg1) 0%,
-          var(--bg2) 45%,
-          #ffffff 100%
-        );
-        min-height: 100svh;
-      }
-
-      .screen {
-        min-height: 100svh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
-      }
-
-      .card {
-        width: 100%;
-        max-width: 380px;
-        background: var(--card);
-        border-radius: var(--radius);
-        box-shadow: var(--shadow1);
-        padding: 22px 18px 18px;
-      }
-
-      .top {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 8px 6px 14px;
-      }
-      .brand-logo {
-        width: 99px;
-        height: 99px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        overflow: hidden;
-        flex: 0 0 auto;
-      }
-      .brand-logo img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
-
-      .brand {
-        line-height: 1.1;
-      }
-      .brand .name {
-        font-weight: 800;
-        letter-spacing: 0.6px;
-        font-size: 26px;
-        color: #274b7a;
-      }
-      .brand .tag {
-        font-size: 12px;
-        color: var(--muted);
-        font-style: italic;
-        margin-top: 2px;
-      }
-
-      .header {
-        display: flex;
-        align-items: baseline;
-        justify-content: space-between;
-        gap: 12px;
-        padding: 6px 6px 10px;
-      }
-      .header h2 {
-        margin: 0;
-        font-size: 22px;
-        color: #6c8fc2;
-        letter-spacing: 0.2px;
-      }
-      .header a {
-        font-size: 12px;
-        color: #7ea0d8;
-        text-decoration: none;
-        font-weight: 800;
-      }
-      .header a:hover {
-        text-decoration: underline;
-      }
-
-      .field {
-        position: relative;
-        margin: 12px 6px;
-      }
-      .input {
-        width: 100%;
-        height: 46px;
-        border: none;
-        outline: none;
-        border-radius: 999px;
-        padding: 0 44px 0 44px;
-        background: #f2f5fb;
-        box-shadow: var(--inset);
-        color: var(--text);
-        font-size: 14px;
-      }
-      .input::placeholder {
-        color: #9aa8c3;
-      }
-
-      .icon {
-        position: absolute;
-        left: 16px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 18px;
-        height: 18px;
-        opacity: 0.55;
-        pointer-events: none;
-      }
-      .icon svg {
-        width: 100%;
-        height: 100%;
-        fill: none;
-        stroke: #5f7aa8;
-        stroke-width: 2;
-      }
-
-      .eye {
-        position: absolute;
-        right: 12px;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 34px;
-        height: 34px;
-        border: none;
-        border-radius: 999px;
-        background: transparent;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        opacity: 0.75;
-      }
-      .eye:hover {
-        opacity: 1;
-      }
-      .eye svg {
-        width: 18px;
-        height: 18px;
-        fill: none;
-        stroke: #5f7aa8;
-        stroke-width: 2;
-      }
-
-      .btn {
-        width: 55%;
-        max-width: 300px;
-        margin: 14px auto 10px;
-        display: block;
-
-        height: 52px;
-        border: none;
-        border-radius: 999px;
-        background: linear-gradient(180deg, var(--blue) 0%, var(--blue2) 100%);
-        color: #fff;
-        font-weight: 700;
-        font-size: 16px;
-        box-shadow: 0 10px 18px rgba(41, 83, 126, 0.25);
-        cursor: pointer;
-      }
-      .btn:active {
-        transform: translateY(1px);
-      }
-
-      .hint {
-        margin: 0 6px 6px;
-        font-size: 12px;
-        color: #9aa8c3;
-      }
-
-      .divider {
-        text-align: center;
-        color: #a0afc8;
-        font-size: 12px;
-        margin: 8px 0 10px;
-      }
-
-      .btn-green {
-        width: calc(100% - 12px);
-        margin: 0 6px 6px;
-        height: 52px;
-        border-radius: 999px;
-        background: linear-gradient(180deg, #1cd460 0%, var(--green) 100%);
-        color: #fff;
-        font-weight: 500;
-        border: none;
-        cursor: pointer;
-        box-shadow: 0 12px 20px rgba(24, 185, 86, 0.25);
-        text-decoration: none;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-
-      .err {
-        margin: 0 6px 10px;
-        padding: 10px 12px;
-        border-radius: 14px;
-        background: #ffe9ea;
-        color: #a12b2b;
-        font-size: 13px;
-        border: 1px solid rgba(161, 43, 43, 0.08);
-      }
-    </style>
-  </head>
-
-  <body>
-    <div class="screen">
-      <div class="card">
-        <div class="top">
-          <div class="brand-logo">
-            <img
-              src="{{ url_for('static', filename='UMGAP (1).png') }}"
-              alt="UMGAP"
-            />
+{% extends "base_public.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Daftar{% endblock %}
+{% block content %}
+    <div class="auth with-side">
+      <aside class="auth-side glass-hero">
+        <div class="glass-layer">
+          <div class="auth-brand">
+            <span class="side-logo"><img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt="" width="28" height="28" /></span>
+            <div><b>UMGAP</b><span class="hero-sub">Asisten UMKM</span></div>
           </div>
-          <div class="brand">
-            <div class="name">UMGAP</div>
-            <div class="tag">Pembantu UMKM</div>
+          <div>
+            <p class="hero-title">Absensi, nota, dan keuangan usaha di satu tempat.</p>
+            <p class="hero-sub" style="margin-top: 14px; font-size: 15px">Data yang sama dengan aplikasi UMGAP di HP Anda.</p>
           </div>
+          <p class="hero-sub">UMGAP · 2026</p>
         </div>
-
-        <div class="header">
-          <h2>Register</h2>
-          <a href="{{ url_for('auth.login') }}">Sudah punya akun?</a>
+      </aside>
+      <main class="auth-card">
+        <div class="auth-brand">
+          <span class="side-logo"><img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt="" width="28" height="28" /></span>
+          <div><b>UMGAP</b><span>Asisten UMKM</span></div>
         </div>
-
+        <div>
+          <h1 class="auth-title">Buat akun</h1>
+          <p class="auth-sub">Minta kode undangan ke admin sebelum mendaftar.</p>
+        </div>
         {% if error %}
-        <div class="err">{{ error }}</div>
+        <div class="alert tone-red" role="alert">{{ ui.icon("circle-alert") }}<span>{{ error }}</span></div>
         {% endif %}
-
-        <form method="POST" action="{{ url_for('auth.register') }}">
+        <form class="form-grid" method="POST" action="{{ url_for('auth.register') }}">
           <div class="field">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M20 21a8 8 0 0 0-16 0" />
-                <circle cx="12" cy="8" r="4" />
-              </svg>
-            </span>
-            <input
-              class="input"
-              name="name"
-              placeholder="Nama lengkap"
-              required
-              autocomplete="name"
-            />
+            <label for="name">Nama lengkap</label>
+            <div class="input-icon">{{ ui.icon("user-round") }}<input id="name" name="name" placeholder="Nama lengkap" required autocomplete="name" /></div>
           </div>
-
           <div class="field">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <path d="M4 7h16v10H4z" />
-                <path d="M4 7l8 6 8-6" />
-              </svg>
-            </span>
-            <input
-              class="input"
-              type="email"
-              name="email"
-              placeholder="Email"
-              required
-              inputmode="email"
-              autocomplete="email"
-            />
+            <label for="email">Email</label>
+            <div class="input-icon">{{ ui.icon("mail") }}<input id="email" type="email" name="email" placeholder="nama@email.com" required inputmode="email" autocomplete="email" /></div>
           </div>
-
           <div class="field">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <rect x="4" y="10" width="16" height="10" rx="2" />
-                <path d="M8 10V7a4 4 0 0 1 8 0v3" />
-              </svg>
-            </span>
-
-            <input
-              class="input"
-              id="pw"
-              type="password"
-              name="password"
-              placeholder="Password (min 6 karakter)"
-              required
-              minlength="6"
-              autocomplete="new-password"
-            />
-
-            <button
-              class="eye"
-              type="button"
-              id="togglePw"
-              aria-label="Tampilkan password"
-            >
-              <svg viewBox="0 0 24 24">
-                <path
-                  d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-                <path
-                  d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                />
-              </svg>
-            </button>
+            <label for="pw">Password</label>
+            <div class="input-icon has-end">
+              {{ ui.icon("lock") }}
+              <input id="pw" type="password" name="password" placeholder="Minimal 6 karakter" required minlength="6" autocomplete="new-password" />
+              <button class="icon-btn plain sm" type="button" id="togglePw" aria-label="Tampilkan password">{{ ui.icon("eye") }}</button>
+            </div>
+            <p class="field-hint">Gunakan kombinasi huruf dan angka.</p>
           </div>
-
-          <div class="hint" style="margin-top: -2px">
-            Tip: gunakan kombinasi huruf & angka.
-          </div>
-
           <div class="field">
-            <span class="icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <rect x="3" y="11" width="18" height="11" rx="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-            </span>
-            <input
-              class="input"
-              type="text"
-              name="invite_code"
-              placeholder="Kode Undangan"
-              required
-              autocomplete="off"
-              style="
-                text-transform: uppercase;
-                letter-spacing: 3px;
-                font-weight: 700;
-              "
-            />
+            <label for="invite_code">Kode undangan</label>
+            <div class="input-icon">{{ ui.icon("ticket") }}<input id="invite_code" class="code-input" type="text" name="invite_code" placeholder="Dari admin" required autocomplete="off" /></div>
           </div>
-
-          <button class="btn" type="submit">Daftar</button>
+          <button class="btn btn-primary btn-lg btn-block" type="submit">Daftar</button>
         </form>
-
-        <div class="divider">atau</div>
-
-        <a class="btn-green" href="{{ url_for('auth.login') }}"
-          >Kembali ke Login</a
-        >
-      </div>
+        <p class="center small muted">Sudah punya akun? <a class="text-link" href="{{ url_for('auth.login') }}">Masuk</a></p>
+      </main>
     </div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const btn = document.getElementById("togglePw");
+  const input = document.getElementById("pw");
+  if (!btn || !input) return;
 
-    <script>
-      (function () {
-        const btn = document.getElementById("togglePw");
-        const input = document.getElementById("pw");
-        if (!btn || !input) return;
-
-        btn.addEventListener("click", () => {
-          const show = input.type === "password";
-          input.type = show ? "text" : "password";
-          btn.setAttribute(
-            "aria-label",
-            show ? "Sembunyikan password" : "Tampilkan password",
-          );
-        });
-      })();
-    </script>
-  </body>
-</html>
+  btn.addEventListener("click", () => {
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.setAttribute(
+      "aria-label",
+      show ? "Sembunyikan password" : "Tampilkan password",
+    );
+  });
+})();
+</script>
+{% endblock %}

@@ -1,927 +1,525 @@
-{% extends "base.html" %}{% block topbar %}{% endblock %}{% block content %}
-<style>
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-  }
-  :root {
-    --bg: #f6f8fc;
-    --card: #ffffff;
-    --text: #0f172a;
-    --muted: #64748b;
-    --shadow-out: 0 20px 42px rgba(18, 32, 62, 0.11);
-    --shadow-in:
-      inset 10px 10px 20px rgba(20, 40, 80, 0.13),
-      inset -10px -10px 20px rgba(255, 255, 255, 0.92);
-    --soft-in:
-      inset 6px 6px 12px rgba(20, 40, 80, 0.1),
-      inset -6px -6px 12px rgba(255, 255, 255, 0.94);
-    --radius: 24px;
-    --pill: 999px;
-    --blue: #2563eb;
-    --good: #15803d;
-    --bad: #b91c1c;
-    --mono: "IBM Plex Mono", ui-monospace, monospace;
-    --nav-h: 92px;
-  }
-  body {
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100svh;
-    padding-bottom: calc(var(--nav-h) + env(safe-area-inset-bottom));
-  }
-  .screen { min-height: 100svh; display: flex; justify-content: center; padding: 14px 12px calc(14px + env(safe-area-inset-bottom)); }
-  .wrap { width: 100%; max-width: 480px; }
-  @media (min-width: 600px) { .wrap { max-width: 720px; } }
-  @media (min-width: 960px) { .wrap { max-width: 1200px; } }
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ invoice.invoice_no }}{% endblock %}
+{% block subtitle %}{{ 'Nota Pembelian' if invoice.nota_type == 'BELI' else 'Nota Penjualan' }}{% endblock %}
+{% block back %}<a class="icon-btn" href="/nota" aria-label="Kembali">{{ ui.icon("arrow-left") }}</a>{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='css/faktur.css', v=ui.V) }}" />{% endblock %}
+{% block content_class %}nota-view{% endblock %}
+{% block content %}
+          {# Data untuk JavaScript di bawah #}
+          <div
+            id="invData" hidden
+            data-id="{{ invoice.id }}"
+            data-no="{{ invoice.invoice_no }}"
+            data-type="{{ invoice.nota_type or 'JUAL' }}"
+            data-date="{{ invoice.created_at_wib or '-' }}"
+            data-customer="{{ invoice.customer_name or '-' }}"
+            data-phone="{{ invoice.customer_phone or '' }}"
+            data-kasir="{{ invoice.created_by_name or '-' }}"
+            data-method="{{ invoice.payment_method }}"
+            data-grand="{{ invoice.grand_total }}"
+            data-ispaid="{{ '1' if invoice.is_paid else '0' }}"
+            data-base="{{ action_base }}"
+          ></div>
 
-  /* ── HEADER ── */
-  .head-card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow-out); padding: 12px; position: relative; overflow: hidden; }
-  .head-card::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899, #f59e0b); }
-  .head-top { display: flex; align-items: center; gap: 10px; }
-  .logo { width: 46px; height: 46px; border-radius: 14px; background: #fff; box-shadow: 0 10px 20px rgba(18, 32, 62, 0.13); display: flex; align-items: center; justify-content: center; overflow: hidden; flex: 0 0 auto; }
-  .logo img { width: 100%; height: 100%; object-fit: contain; }
-  .hdr-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-  .action-btn { position: relative; width: 40px; height: 40px; flex: 0 0 40px; border-radius: 14px; background: #f3f6fc; box-shadow: 0 10px 22px rgba(28, 55, 90, 0.16), inset 4px 4px 10px rgba(255, 255, 255, 0.92), inset -4px -4px 10px rgba(28, 55, 90, 0.08); display: flex; align-items: center; justify-content: center; cursor: pointer; border: none; text-decoration: none; transition: transform 0.15s; }
-  .action-btn:hover { transform: translateY(-1px); }
-  .action-btn svg { width: 18px; height: 18px; stroke: #7b93c7; stroke-width: 2.3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .rgb { height: 3px; border-radius: 999px; margin-top: 10px; background: linear-gradient(90deg, #f00 0%, #ff7a00 18%, #ffd500 36%, #00c853 58%, #00b0ff 78%, #8a2be2 100%); }
-
-  /* ── HERO ── */
-  .hero-strip { margin-top: 14px; background: linear-gradient(135deg, #1e3a5f 0%, #2563eb 55%, #4f8fbf 100%); border-radius: var(--radius); box-shadow: 0 16px 38px rgba(30, 58, 95, 0.26); padding: 18px 20px; display: flex; align-items: center; justify-content: space-between; gap: 14px; position: relative; overflow: hidden; }
-  .hero-strip::before { content: ""; position: absolute; right: -30px; top: -30px; width: 160px; height: 160px; border-radius: 50%; background: rgba(255, 255, 255, 0.06); pointer-events: none; }
-  .hero-left { position: relative; z-index: 1; min-width: 0; }
-  .hero-eye { font-size: 10px; font-weight: 900; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
-  .hero-title { font-size: 18px; font-weight: 1000; color: #fff; font-family: var(--mono); overflow-wrap: anywhere; }
-  .hero-right { position: relative; z-index: 1; }
-  .hero-status {
-    padding: 9px 15px; border-radius: 13px; font-size: 12px; font-weight: 900; cursor: pointer; user-select: none;
-    background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); color: #fff; white-space: nowrap; transition: transform 0.15s;
-  }
-  .hero-status:hover { transform: translateY(-1px); }
-
-  .main-card { margin-top: 14px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow-out); padding: 16px 14px 18px; }
-  .inner { border-radius: 20px; background: #f3f5f9; box-shadow: var(--shadow-in); padding: 18px 14px 16px; }
-  .sec-title { font-size: 16px; font-weight: 1000; color: #1e3252; }
-  .sec-desc { font-size: 12px; color: var(--muted); margin-top: 3px; }
-  .divider { height: 1px; background: rgba(125, 138, 166, 0.18); border-radius: 999px; margin: 14px 0; }
-
-  .meta-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
-  .mg-lbl { font-size: 11px; color: var(--muted); font-weight: 700; white-space: nowrap; }
-  .mg-val { font-size: 12px; color: var(--text); font-weight: 800; }
-
-  .st-bar { display: flex; align-items: center; gap: 9px; padding: 11px 14px; border-radius: 14px; background: #f2f5fb; box-shadow: var(--soft-in); min-height: 42px; margin-top: 12px; transition: all 0.3s; }
-  .st-bar.ok { background: rgba(21,128,61,0.09); box-shadow: none; border: 1.5px solid rgba(21,128,61,0.2); }
-  .st-bar.err { background: rgba(185,28,28,0.08); box-shadow: none; border: 1.5px solid rgba(185,28,28,0.18); }
-  .st-bar.ld { background: rgba(180,83,9,0.09); box-shadow: none; border: 1.5px solid rgba(180,83,9,0.18); }
-  .st-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); flex: 0 0 7px; }
-  .st-bar.ok .st-dot { background: var(--good); }
-  .st-bar.err .st-dot { background: var(--bad); }
-  .st-bar.ld .st-dot { background: #b45309; animation: sPulse 0.9s ease infinite; }
-  @keyframes sPulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-  .st-txt { flex: 1; font-size: 12px; font-weight: 800; color: var(--muted); }
-  .st-bar.ok .st-txt { color: var(--good); }
-  .st-bar.err .st-txt { color: var(--bad); }
-  .st-bar.ld .st-txt { color: #92400e; }
-
-  /* action grid */
-  .act-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 4px; }
-  @media (min-width: 480px) { .act-grid.c3 { grid-template-columns: repeat(3, 1fr); } }
-  .act-btn {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-    height: 76px; border: none; border-radius: 16px; cursor: pointer; font-weight: 900; font-size: 12px;
-    font-family: inherit; color: #fff; text-decoration: none; transition: transform 0.15s, box-shadow 0.15s;
-  }
-  .act-btn:hover { transform: translateY(-2px); }
-  .act-btn .ico { font-size: 20px; }
-  .act-print { background: linear-gradient(135deg, #2563eb, #1d4ed8); box-shadow: 0 10px 22px rgba(37,99,235,0.26); }
-  .act-pdf { background: linear-gradient(135deg, #dc2626, #f87171); box-shadow: 0 10px 22px rgba(220,38,38,0.22); }
-  .act-wa { background: linear-gradient(135deg, #128c7e, #25d366); box-shadow: 0 10px 22px rgba(37,211,102,0.24); }
-  .act-new { background: linear-gradient(135deg, #7c3aed, #a78bfa); box-shadow: 0 10px 22px rgba(124,58,237,0.22); }
-
-  .btn-back { display: flex; align-items: center; justify-content: center; width: 100%; height: 42px; border: none; border-radius: 13px; background: transparent; color: var(--muted); font-weight: 800; font-size: 12.5px; cursor: pointer; font-family: inherit; text-decoration: none; margin-top: 10px; }
-
-  /* ── BARANG BALIK (retur) ── */
-  .pill-btn {
-    border: none; border-radius: 12px; padding: 9px 14px; font-weight: 900; font-size: 12px;
-    cursor: pointer; font-family: inherit; transition: transform 0.15s; background: #eef2ff; color: var(--blue);
-    white-space: nowrap; display: inline-flex; align-items: center; justify-content: center;
-  }
-  .pill-btn:hover { transform: translateY(-1px); }
-  .return-row {
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    background: #f2f5fb; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
-  }
-  .return-name { font-weight: 900; font-size: 12.5px; }
-  .return-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
-  .return-val { font-size: 12.5px; font-weight: 900; color: var(--bad); white-space: nowrap; }
-  label { display: block; margin: 0 0 6px; font-size: 10px; font-weight: 900; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
-  input[type="text"], input[type="number"], select {
-    width: 100%; border: none; outline: none; border-radius: 13px; background: #f2f5fb;
-    box-shadow: var(--soft-in); padding: 13px 14px; font-size: 14px; color: var(--text);
-    font-family: inherit; margin-bottom: 10px;
-  }
-  .modal-overlay {
-    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 200;
-    display: none; align-items: center; justify-content: center; padding: 16px;
-  }
-  .modal-overlay.open { display: flex; }
-
-  /* ── SISA DP: SALDO vs KEMBALIAN ── */
-  .dpx-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .dpx-btn {
-    border: 1.5px solid rgba(37, 99, 235, 0.18); border-radius: 14px; padding: 12px 10px;
-    background: #f2f5fb; color: var(--muted); font-weight: 900; font-size: 12.5px;
-    cursor: pointer; font-family: inherit; text-align: center; transition: all 0.15s;
-  }
-  .dpx-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-  .dpx-btn.active.saldo { background: linear-gradient(135deg, #b45309, #f59e0b); color: #fff; border-color: transparent; box-shadow: 0 8px 18px rgba(180,83,9,0.24); }
-  .dpx-btn.active.cash { background: linear-gradient(135deg, #15803d, #22c55e); color: #fff; border-color: transparent; box-shadow: 0 8px 18px rgba(21,128,61,0.24); }
-
-  /* ── ZOOM PREVIEW FAKTUR (ketuk gambar kecil di HP utk perbesar) ── */
-  .zoom-overlay {
-    position: fixed; inset: 0; background: rgba(15, 23, 42, 0.88); z-index: 300;
-    display: none; overflow: auto; -webkit-overflow-scrolling: touch;
-  }
-  .zoom-overlay.open { display: block; }
-  .zoom-inner { padding: 56px 16px 40px; display: flex; justify-content: center; min-width: max-content; }
-  .zoom-close {
-    position: fixed; top: 12px; right: 12px; z-index: 301; width: 40px; height: 40px;
-    border-radius: 999px; border: none; background: #fff; color: #111; font-size: 16px;
-    font-weight: 900; cursor: pointer; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35); font-family: inherit;
-  }
-  .modal-box {
-    background: #fff; border-radius: 20px; box-shadow: var(--shadow-out);
-    padding: 18px; max-width: 380px; width: 100%; max-height: 85vh; overflow-y: auto;
-  }
-  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
-  .modal-title { font-size: 15px; font-weight: 1000; color: #1e3252; }
-  .modal-close {
-    width: 32px; height: 32px; flex: 0 0 32px; border: none; border-radius: 10px;
-    background: #f2f5fb; color: var(--muted); font-size: 14px; cursor: pointer; font-family: inherit;
-  }
-  .btn-submit {
-    display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px;
-    border: none; border-radius: 15px; cursor: pointer; font-weight: 900; font-size: 14px;
-    background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%); color: #fff; font-family: inherit;
-  }
-
-  /* ── FAKTUR PREVIEW (kertas continuous form 9.5" x 11") ── */
-  .pv-body { display: flex; justify-content: center; padding: 6px 0; overflow-x: auto; }
-  .faktur {
-    font-family: ui-sans-serif, system-ui, sans-serif; color: #111; background: #fff;
-    width: 9.5in; padding: 0.5in 0.55in; box-shadow: var(--shadow-out);
-    position: relative;
-  }
-  .fk-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid #111; margin-bottom: 12px; }
-  .fk-logos { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-  .fk-logos img { height: 48px; object-fit: contain; }
-  .fk-biz { font-size: 24px; font-weight: 900; letter-spacing: -0.3px; }
-  .fk-type { font-size: 11px; color: #666; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 2px; }
-  .fk-right { text-align: right; }
-  .fk-no { font-size: 13px; font-weight: 800; font-family: var(--mono); margin-bottom: 4px; }
-  .fk-date { font-size: 11px; color: #666; }
-  .fk-badge { display: inline-block; margin-top: 8px; padding: 7px 18px; border-radius: 7px; font-size: 15px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase; }
-  .fk-badge.lunas { background: #d1fae5; color: #065f46; border: 2px solid #6ee7b7; }
-  .fk-badge.belum { background: #fef3c7; color: #92400e; border: 2px solid #fcd34d; }
-
-  .fk-meta { background: #f9f9f9; border-radius: 10px; padding: 8px 16px; margin-bottom: 12px; display: grid; grid-template-columns: 110px 1fr 110px 1fr; gap: 3px 14px; }
-  .fk-m-lbl { font-size: 10px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.4px; }
-  .fk-m-val { font-size: 12px; font-weight: 600; }
-
-  .fk-tbl { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
-  .fk-tbl thead tr { background: #111; color: #fff; }
-  .fk-tbl thead th { padding: 5px 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; text-align: left; }
-  .fk-tbl thead th.r { text-align: right; }
-  .fk-tbl tbody tr { border-bottom: 1px solid #eee; }
-  .fk-tbl tbody tr:nth-child(even) { background: #fafafa; }
-  .fk-section-row td { background: #f2f5fb !important; font-size: 13px !important; font-weight: 900 !important; color: #223 !important; padding: 4px 10px !important; text-transform: uppercase; letter-spacing: 0.3px; }
-  /* .fk-tbl tbody td: padding di sini dikali JUMLAH BARIS BARANG -- nota
-     yg biasanya isi ~100 barang, tiap 1px dihemat di sini = ~100px
-     dihemat total. Makanya baris item paling agresif dirapatkan drpd
-     bagian lain yg cuma muncul sekali (header/meta/footer). */
-  .fk-tbl tbody td { padding: 3px 10px; font-size: 12px; line-height: 1.25; }
-  .fk-tbl tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
-  .fk-tbl tfoot td { padding: 4px 10px; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
-  .fk-tbl tfoot .lbl { text-align: left; color: #888; font-weight: 600; }
-  .fk-tbl tfoot .disc { color: #dc2626; }
-  .fk-tbl tfoot .grand { font-size: 15px; font-weight: 900; padding-top: 10px; border-top: 2px solid #111; }
-  .fk-tbl tfoot .grand-lbl { font-size: 15px; font-weight: 900; text-align: left; padding-top: 10px; border-top: 2px solid #111; }
-
-  .fk-notes { background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; }
-  .fk-notes-lbl { font-size: 10px; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 3px; }
-  .fk-notes-txt { font-size: 12px; }
-  .fk-total-qty {
-    background: #eef2ff; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px;
-    font-size: 12.5px; font-weight: 700; color: #2563eb; text-align: center;
-  }
-
-  .fk-footer { margin-top: 28px; padding-top: 14px; border-top: 1px dashed #ccc; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
-  .fk-thanks { font-size: 11px; color: #888; }
-  .fk-sig { text-align: right; }
-  .fk-sig-lbl { font-size: 10px; color: #888; margin-bottom: 26px; }
-  .fk-sig-name { font-size: 12px; font-weight: 700; border-top: 1px solid #666; padding-top: 4px; display: inline-block; min-width: 130px; text-align: center; }
-
-  @media print {
-    /* Paksa PORTRAIT eksplisit lewat keyword (bukan angka lebar/tinggi) --
-       ini sinyal paling kuat ke browser soal orientasi, beda dgn coba2
-       nebak dari proporsi lebar/tinggi (yg kemarin masih kebaca landscape
-       oleh sebagian printer/driver continuous form). Kalau hasil cetak
-       fisik MASIH menyamping setelah ini, itu tandanya dialog print di
-       komputer (bukan kode) yg perlu diubah manual -- lihat catatan di
-       chat utk cara ceknya (dropdown "Orientation" di jendela print,
-       pastikan "Portrait" bukan "Landscape"). */
-    @page { size: portrait; margin: 0; }
-    html, body { background: #fff; padding: 0; margin: 0; height: auto; }
-    .head-card, .hero-strip, .main-card:not(.pv-only), .bottom-nav { display: none !important; }
-    /* "UMGAP • Reserve 2026" ada di base.html, dirender di SETIAP halaman
-       (termasuk di sini) setelah semua konten -- kalau tidak disembunyikan
-       ikut ketarik ke halaman/kertas berikutnya. Judul "Preview Faktur" +
-       keterangannya juga cuma chrome tampilan layar, bukan bagian nota. */
-    .footer-note, .pv-only .sec-title, .pv-only .sec-desc, .pv-only .divider {
-      display: none !important;
-    }
-    .pv-only.main-card, .pv-only .inner {
-      background: none !important; padding: 0 !important;
-      margin: 0 !important; border-radius: 0 !important; box-shadow: none !important;
-    }
-    .screen, .wrap, .pv-body {
-      display: block; padding: 0; margin: 0; max-width: none;
-      min-height: 0; height: auto; overflow: visible;
-    }
-    /* PENTING: seluruh nota dipaksa jadi 1 blok utuh yang TIDAK BOLEH
-       kepotong ke halaman lain (break-inside: avoid di .faktur SENDIRI --
-       BUKAN per-bagian kecil spt sebelumnya). Menandai tiap bagian kecil
-       (total berat, catatan, footer) satu-satu malah bikin browser
-       "menyerah" & melempar SEMUANYA ke kertas ke-2 yang isinya cuma
-       sedikit tapi tetap makan 1 lembar penuh -- itu penyebab nota 2
-       lembar padahal isinya dikit. Dijadikan 1 blok utuh, browser akan
-       coba semaksimal mungkin muat semua di 1 lembar drpd memecah.
-       Baris tabel tetap dijaga jgn kepotong di TENGAH baris (beda kasus
-       dgn "pindah section").  */
-    .faktur {
-      box-shadow: none; width: 100%; min-height: 0; padding: 0.25in 0.4in;
-      break-inside: avoid; page-break-inside: avoid;
-    }
-    .fk-tbl tr { break-inside: avoid; page-break-inside: avoid; }
-    /* Rapatkan jarak antar-bagian bawah nota -- makin ringkas, makin
-       kecil kemungkinan nyerempet ke kertas berikutnya. */
-    .fk-tbl { margin-bottom: 8px; }
-    .fk-total-qty, .fk-notes { margin-bottom: 8px; padding: 6px 12px; }
-    .fk-footer { margin-top: 10px; padding-top: 8px; }
-
-    /* Printer dot-matrix/continuous form itu MONOKROM & tidak bisa cetak
-       abu-abu/warna pastel dgn jelas (cuma bisa "kena tinta" atau tidak) --
-       teks abu-abu (#666/#888) yg di layar kelihatan rapi jadi pudar/buram
-       kalau dicetak fisik. Semua teks di faktur dipaksa HITAM PEKAT saat
-       print (bedanya penting/tidak penting dari font-weight, bukan warna).
-       Background warna (badge lunas/belum, section campuran, catatan,
-       total qty) juga diganti jadi kotak bergaris tepi hitam biasa --
-       fill warna pastel cuma jadi noda buram di dot-matrix. */
-    .faktur, .faktur * { color: #000 !important; }
-    .fk-type, .fk-date, .fk-m-lbl, .fk-m-val, .fk-tbl tfoot .lbl,
-    .fk-thanks, .fk-sig-lbl, .fk-notes-txt {
-      font-weight: 700 !important;
-    }
-    /* Baris NAMA BARANG/QTY/HARGA di tabel item -- ini isi paling penting
-       di nota, tapi masih pakai font tipis (400-600) dari style inline di
-       HTML (yang menang atas CSS biasa, makanya butuh !important di sini
-       jg). Ditebalkan semua isi tabel body, termasuk catatan barang. */
-    .fk-tbl tbody td, .fk-tbl tbody td * { font-weight: 700 !important; }
-    .fk-meta, .fk-notes, .fk-total-qty { background: none !important; border: 1.5px solid #000; }
-    .fk-section-row td { background: none !important; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; }
-    /* Header tabel: dot-matrix tidak bisa cetak teks putih di atas blok
-       hitam penuh (jadi kosong/tidak kebaca) -- ganti jadi teks hitam
-       tebal dgn garis bawah tebal, tanpa fill. */
-    .fk-tbl thead tr { background: none !important; }
-    .fk-tbl thead th { border-bottom: 2.5px solid #000; font-weight: 900 !important; }
-    .fk-tbl tbody tr:nth-child(even) { background: none !important; }
-    .fk-badge { background: none !important; border: 1.5px solid #000 !important; }
-  }
-</style>
-
-<!-- DATA BRIDGE -->
-<div
-  id="invData" style="display: none"
-  data-id="{{ invoice.id }}"
-  data-no="{{ invoice.invoice_no }}"
-  data-type="{{ invoice.nota_type or 'JUAL' }}"
-  data-date="{{ invoice.created_at_wib or '-' }}"
-  data-customer="{{ invoice.customer_name or '-' }}"
-  data-phone="{{ invoice.customer_phone or '' }}"
-  data-kasir="{{ invoice.created_by_name or '-' }}"
-  data-method="{{ invoice.payment_method }}"
-  data-grand="{{ invoice.grand_total }}"
-  data-ispaid="{{ '1' if invoice.is_paid else '0' }}"
-  data-base="{{ action_base }}"
-></div>
-
-<div class="screen">
-  <div class="wrap">
-    <!-- HEADER -->
-    <div class="head-card">
-      <div class="head-top">
-        <div class="logo"><img src="{{ url_for('static',filename='UMGAP (1).png') }}" alt="UMGAP" /></div>
-        <div class="hdr-right">
-          <a href="/nota/new" class="action-btn" aria-label="Buat baru">
-            <svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
-          </a>
-          <a href="{{ home_url() }}" class="action-btn" aria-label="Dashboard">
-            <svg viewBox="0 0 24 24"><path d="M19 12H5" /><path d="M12 5l-7 7 7 7" /></svg>
-          </a>
-        </div>
-      </div>
-      <div class="rgb"></div>
-    </div>
-
-    <!-- HERO -->
-    <div class="hero-strip">
-      <div class="hero-left">
-        <div class="hero-eye">{{ 'Nota Pembelian' if invoice.nota_type == 'BELI' else 'Nota Penjualan' }}</div>
-        <div class="hero-title">{{ invoice.invoice_no }}</div>
-      </div>
-      <div class="hero-right">
-        <div class="hero-status" id="paidBadge" onclick="togglePaid()">
-          <span id="pbLbl">{{ '✅ LUNAS' if invoice.is_paid else '⏳ BELUM LUNAS' }}</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Semua kartu ditumpuk vertikal (bukan 2 kolom) -- supaya Preview
-         Faktur (tingginya mengikuti isi nota, bisa jauh lebih tinggi dari
-         kartu lain) tidak bikin layout desktop jadi njomplang/berantakan. -->
-    <div class="main-card">
-      <div class="inner">
-        <div class="sec-title">📋 Detail Nota</div>
-            <div class="divider"></div>
-            <div class="meta-grid">
-              <span class="mg-lbl">Tanggal</span><span class="mg-val">{{ invoice.created_at_wib or '-' }}</span>
-              <span class="mg-lbl">{{ 'Pemasok' if invoice.nota_type == 'BELI' else 'Customer' }}</span><span class="mg-val">{{ invoice.customer_name or '-' }}</span>
-              {% if invoice.customer_phone %}<span class="mg-lbl">HP</span><span class="mg-val">{{ invoice.customer_phone }}</span>{% endif %}
-              <span class="mg-lbl">Kasir</span><span class="mg-val">{{ invoice.created_by_name or '-' }}</span>
-              <span class="mg-lbl">Bayar</span><span class="mg-val">{{ invoice.payment_method }}</span>
-              {% if (invoice.discount and invoice.discount > 0) or (invoice.reverse_subtotal and invoice.reverse_subtotal > 0) %}
-              <span class="mg-lbl">Subtotal</span><span class="mg-val">Rp {{ "{:,}".format(invoice.subtotal|round|int).replace(",",".") }}</span>
-              {% if invoice.reverse_subtotal and invoice.reverse_subtotal > 0 %}
-              <span class="mg-lbl">{{ 'Dijual Balik' if invoice.nota_type == 'BELI' else 'Dibeli Balik' }}</span><span class="mg-val" style="color: var(--bad)">- Rp {{ "{:,}".format(invoice.reverse_subtotal|round|int).replace(",",".") }}</span>
-              {% endif %}
-              {% for d in (invoice.discount_breakdown if invoice.discount_breakdown else ([{"label": "Diskon", "amount": invoice.discount}] if invoice.discount and invoice.discount > 0 else [])) %}
-              <span class="mg-lbl">{{ d.label }}</span><span class="mg-val" style="color: var(--bad)">- Rp {{ "{:,}".format(d.amount).replace(",",".") }}</span>
-              {% endfor %}
-              {% endif %}
-              <span class="mg-lbl">Total</span><span class="mg-val" style="font-size:14px">Rp {{ "{:,}".format(invoice.grand_total).replace(",",".") }}</span>
-              {% if invoice.notes %}<span class="mg-lbl">Catatan</span><span class="mg-val">{{ invoice.notes }}</span>{% endif %}
-            </div>
-          </div>
-        </div>
-
-        {% if invoice.related_expenses %}
-        <div class="main-card">
-          <div class="inner">
-            <div class="sec-title">🚚 Ongkir &amp; Beban Terkait</div>
-            <div class="sec-desc">Pengeluaran yang tertaut ke nota ini (kita yang bayar) -- tidak mengurangi total nota, tercatat terpisah di Finance &gt; Beban</div>
-            <div class="divider"></div>
-            {% for e in invoice.related_expenses %}
-            <div class="return-row">
-              <div>
-                <div class="return-name">{{ e.category }}</div>
-                <div class="return-meta">{{ e.note or '-' }} &bull; {{ e.created_at_wib }}</div>
+          <section class="glass-hero">
+            <div class="glass-layer">
+              <div class="hero-row">
+                <div>
+                  <p class="hero-label">{{ invoice.customer_name or ('Pemasok umum' if invoice.nota_type == 'BELI' else 'Pelanggan') }}</p>
+                  <p class="hero-value">{{ ui.rp(invoice.grand_total) }}</p>
+                  <p class="hero-sub">{{ invoice.created_at_wib or '-' }} · {{ invoice.payment_method }}</p>
+                </div>
+                <button type="button" class="btn {{ 'is-paid' if invoice.is_paid else 'is-unpaid' }}" id="paidBadge" onclick="togglePaid()" title="Klik untuk mengubah status">{{ ui.icon("refresh-cw") }} <span id="pbLbl">{{ 'Lunas' if invoice.is_paid else 'Belum lunas' }}</span></button>
               </div>
-              <div class="return-val">Rp {{ "{:,}".format(e.total_amount | round | int).replace(",", ".") }}</div>
             </div>
-            {% endfor %}
-          </div>
-        </div>
-        {% endif %}
+          </section>
 
-        {% if not invoice.cancelled_at %}
-        <div class="main-card">
-          <div class="inner">
-            <div class="sec-title">🔄 Barang Balik</div>
-            <div class="sec-desc">Retur sebagian barang -- stok &amp; HPP gudang otomatis disesuaikan, nota ini tidak berubah</div>
-            <div class="divider"></div>
+          {% if invoice.cancelled_at %}
+          <div class="alert tone-red">{{ ui.icon("triangle-alert") }}<span>Nota ini sudah dihapus dari Riwayat Nota.</span></div>
+          {% endif %}
 
-            {% if returns %}
-            {% for r in returns %}
-            <div class="return-row">
-              <div>
-                <div class="return-name">{{ r.material_name }}</div>
-                <div class="return-meta">{{ "%.1f"|format(r.qty_kg) }} {{ r.unit }} &bull; {{ r.reason }} &bull; {{ r.created_at_wib }}</div>
+          <aside class="stack-lg">
+            <section class="card">
+              <div class="card-head"><div><h2 class="card-title">Cetak dan bagikan</h2><p class="card-sub">Kertas faktur continuous form 9,5 × 11 inci</p></div></div>
+              <div class="act-grid">
+                <button type="button" class="btn btn-primary" onclick="window.print()">{{ ui.icon("printer") }} Cetak</button>
+                <a class="btn" href="{{ action_base }}/pdf" target="_blank">{{ ui.icon("file-text") }} PDF</a>
+                <a class="btn btn-wa" id="btnWa" href="#">{{ ui.icon("send") }} WhatsApp</a>
               </div>
-              <div class="return-val">Rp {{ "{:,}".format(r.value | round | int).replace(",", ".") }}</div>
-            </div>
-            {% endfor %}
-            <div class="divider"></div>
+              <div class="st-bar idle" id="stBar" role="status" style="margin-top: 12px"><span class="st-dot"></span><span id="stTxt"></span></div>
+              <div class="modal-actions" style="margin-top: 12px">
+                {% if not is_legacy and not invoice.cancelled_at %}<a class="btn" href="{{ action_base }}/edit">{{ ui.icon("pencil") }} Edit</a>{% endif %}
+                <a class="btn" href="/nota/new">{{ ui.icon("plus") }} Nota baru</a>
+              </div>
+            </section>
+
+            <section class="card">
+              <h2 class="card-title">Detail nota</h2>
+              <dl class="kv" style="margin-top: 8px">
+                <div><dt>{{ 'Pemasok' if invoice.nota_type == 'BELI' else 'Pelanggan' }}</dt><dd>{{ invoice.customer_name or '-' }}</dd></div>
+                {% if invoice.customer_phone %}<div><dt>No. HP</dt><dd>{{ invoice.customer_phone }}</dd></div>{% endif %}
+                <div><dt>Tanggal</dt><dd>{{ invoice.created_at_wib or '-' }}</dd></div>
+                <div><dt>Kasir</dt><dd>{{ invoice.created_by_name or '-' }}</dd></div>
+                <div><dt>Pembayaran</dt><dd>{{ invoice.payment_method }}</dd></div>
+                {% if (invoice.discount and invoice.discount > 0) or (invoice.reverse_subtotal and invoice.reverse_subtotal > 0) %}
+                <div><dt>Subtotal</dt><dd>{{ ui.rp(invoice.subtotal) }}</dd></div>
+                {% if invoice.reverse_subtotal and invoice.reverse_subtotal > 0 %}
+                <div><dt>{{ 'Dijual balik' if invoice.nota_type == 'BELI' else 'Dibeli balik' }}</dt><dd class="neg">- {{ ui.rp(invoice.reverse_subtotal) }}</dd></div>
+                {% endif %}
+                {% for d in (invoice.discount_breakdown if invoice.discount_breakdown else ([{"label": "Diskon", "amount": invoice.discount}] if invoice.discount and invoice.discount > 0 else [])) %}
+                <div><dt>{{ d.label }}</dt><dd class="neg">- {{ ui.rp(d.amount) }}</dd></div>
+                {% endfor %}
+                {% endif %}
+                <div class="total"><dt>Total</dt><dd>{{ ui.rp(invoice.grand_total) }}</dd></div>
+                {% if invoice.notes %}<div><dt>Catatan</dt><dd>{{ invoice.notes }}</dd></div>{% endif %}
+              </dl>
+            </section>
+
+            {% if invoice.dp_excess %}
+            <section class="card">
+              <div class="card-head"><div><h2 class="card-title">Sisa DP {{ ui.rp(invoice.dp_excess) }}</h2><p class="card-sub" id="dpxDesc">Simpan sebagai saldo untuk nota berikutnya, atau catat sudah dikembalikan tunai.</p></div></div>
+              <div class="choices">
+                <button type="button" class="choice{{ ' active saldo' if not invoice.dp_excess_as_cash else '' }}" id="dpxSaldoBtn" onclick="setDpExcessMode(false)">{{ ui.icon("wallet") }} Sisa saldo</button>
+                <button type="button" class="choice{{ ' active cash' if invoice.dp_excess_as_cash else '' }}" id="dpxCashBtn" onclick="setDpExcessMode(true)">{{ ui.icon("hand-coins") }} Kembalian</button>
+              </div>
+            </section>
             {% endif %}
 
-            <button type="button" class="pill-btn" style="width:100%; padding:12px" onclick="openReturnModal()">+ Catat Retur</button>
-          </div>
-        </div>
-        {% endif %}
+            {% if invoice.related_expenses %}
+            <section class="card">
+              <div class="card-head"><div><h2 class="card-title">Ongkir dan beban terkait</h2><p class="card-sub">Kita yang bayar. Tidak mengurangi total nota, tercatat di Keuangan bagian Beban.</p></div></div>
+              <div class="list">
+                {% for e in invoice.related_expenses %}
+                <div class="list-item"><div class="item-main"><div class="item-title">{{ e.category }}</div><div class="item-meta">{{ e.note or '-' }} · {{ e.created_at_wib }}</div></div><span class="amount">{{ ui.rp(e.total_amount) }}</span></div>
+                {% endfor %}
+              </div>
+            </section>
+            {% endif %}
 
-        {% if invoice.dp_excess %}
-        <div class="main-card">
-          <div class="inner">
-            <div class="sec-title">💰 Sisa DP</div>
-            <div class="sec-desc" id="dpxDesc">
-              Rp {{ "{:,}".format(invoice.dp_excess|round|int).replace(",",".") }} — pilih diperlakukan sbg Sisa Saldo (masuk piutang/hutang) atau Kembalian (dikembalikan tunai, tidak ada tanggungan).
-            </div>
-            <div class="divider"></div>
-            <div class="dpx-grid">
-              <button type="button" class="dpx-btn{{ ' active saldo' if not invoice.dp_excess_as_cash else '' }}" id="dpxSaldoBtn" onclick="setDpExcessMode(false)">💳 Sisa Saldo</button>
-              <button type="button" class="dpx-btn{{ ' active cash' if invoice.dp_excess_as_cash else '' }}" id="dpxCashBtn" onclick="setDpExcessMode(true)">💵 Kembalian</button>
-            </div>
-          </div>
-        </div>
-        {% endif %}
+            {% if not invoice.cancelled_at %}
+            <section class="card">
+              <div class="card-head"><div><h2 class="card-title">Barang balik</h2><p class="card-sub">Retur sebagian barang. Stok dan HPP gudang menyesuaikan otomatis, isi nota tidak berubah.</p></div></div>
+              {% if returns %}
+              <div class="list" style="margin-bottom: 14px">
+                {% for r in returns %}
+                <div class="list-item"><div class="item-main"><div class="item-title">{{ r.material_name }}</div><div class="item-meta">{{ ui.qty(r.qty_kg) }} {{ r.unit }} · {{ r.reason }}</div><div class="item-meta">{{ r.created_at_wib }}</div></div><span class="amount">{{ ui.rp(r.value) }}</span></div>
+                {% endfor %}
+              </div>
+              {% endif %}
+              <button type="button" class="btn btn-block" onclick="openReturnModal()">{{ ui.icon("undo-2") }} Catat retur</button>
+            </section>
+            {% endif %}
+          </aside>
 
-        <div class="main-card">
-          <div class="inner">
-            <div class="sec-title">🖨️ Cetak &amp; Bagikan</div>
-            <div class="sec-desc">Kertas faktur continuous form 9.5" x 11"</div>
-            <div class="divider"></div>
-
-            <div class="st-bar" id="stBar">
-              <div class="st-dot"></div>
-              <div class="st-txt" id="stTxt">Pilih aksi di bawah</div>
-            </div>
-
-            <div class="act-grid c3" style="margin-top: 12px">
-              <button type="button" class="act-btn act-print" onclick="window.print()">
-                <span class="ico">🖨️</span>Print
-              </button>
-              <a class="act-btn act-pdf" href="{{ action_base }}/pdf" target="_blank">
-                <span class="ico">📄</span>PDF
-              </a>
-              <a class="act-btn act-wa" id="btnWa" href="#">
-                <span class="ico">💬</span>WhatsApp
-              </a>
-            </div>
-            <a class="act-btn act-new" href="/nota/new" style="width: 100%; height: 48px; flex-direction: row; margin-top: 10px">
-              <span class="ico" style="font-size: 16px">➕</span>Buat Nota Baru
-            </a>
-            <a class="btn-back" href="/nota">← Kembali ke Riwayat Nota</a>
-          </div>
-        </div>
-
-    <!-- Preview Faktur -->
-    <div class="main-card pv-only">
-        <div class="inner" style="background: #eef0f4">
-          <div class="sec-title">🧾 Preview Faktur</div>
-          <div class="sec-desc">Tampilan sesuai kertas continuous form printer <span id="pvZoomHint" style="display:none; color: var(--blue); font-weight: 700;">&bull; ketuk gambar utk memperbesar 🔍</span></div>
-          <div class="divider"></div>
-          <div class="pv-body">
-            <div class="faktur" id="fakturEl">
-              <div class="fk-head">
-                <div>
-                  <div class="fk-logos">
-                    <img src="{{ url_for('static',filename='UMGAP (1).png') }}" alt="UMGAP" />
-                    {% if invoice.logo_data_uri %}<img src="{{ invoice.logo_data_uri }}" alt="Logo" />
-                    {% elif invoice.company_logo_path %}<img src="{{ url_for('static',filename=invoice.company_logo_path) }}" alt="Logo" />{% endif %}
+          <section class="card pv-only">
+            <div class="card-head"><div><h2 class="card-title">Pratinjau cetak</h2><p class="card-sub">Sesuai ukuran kertas printer. <span id="pvZoomHint" style="display: none">Ketuk gambar untuk memperbesar.</span></p></div></div>
+            <div class="pv-body">
+              <div class="faktur" id="fakturEl">
+                <div class="fk-head">
+                  <div>
+                    <div class="fk-logos">
+                      <img src="{{ url_for('static',filename='UMGAP (1).png') }}" alt="UMGAP" />
+                      {% if invoice.logo_data_uri %}<img src="{{ invoice.logo_data_uri }}" alt="Logo" />
+                      {% elif invoice.company_logo_path %}<img src="{{ url_for('static',filename=invoice.company_logo_path) }}" alt="Logo" />{% endif %}
+                    </div>
+                    <div class="fk-biz">{{ invoice.company_name or 'UMGAP' }}</div>
+                    <div class="fk-type">{{ 'Nota Pembelian' if invoice.nota_type == 'BELI' else 'Nota Penjualan' }}</div>
                   </div>
-                  <div class="fk-biz">{{ invoice.company_name or 'UMGAP' }}</div>
-                  <div class="fk-type">{{ 'Nota Pembelian' if invoice.nota_type == 'BELI' else 'Nota Penjualan' }}</div>
-                </div>
-                <div class="fk-right">
-                  <div class="fk-no">{{ invoice.invoice_no }}</div>
-                  <div class="fk-date">{{ invoice.created_at_wib or '-' }}</div>
-                  <div class="fk-badge {{ 'lunas' if invoice.is_paid else 'belum' }}" id="fakturStamp">
-                    {{ '✅ LUNAS' if invoice.is_paid else '⏳ BELUM LUNAS' }}
+                  <div class="fk-right">
+                    <div class="fk-no">{{ invoice.invoice_no }}</div>
+                    <div class="fk-date">{{ invoice.created_at_wib or '-' }}</div>
+                    <div class="fk-badge {{ 'lunas' if invoice.is_paid else 'belum' }}" id="fakturStamp">
+                      {{ 'LUNAS' if invoice.is_paid else 'BELUM LUNAS' }}
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div class="fk-meta">
-                <div class="fk-m-lbl">{{ 'Pemasok' if invoice.nota_type == 'BELI' else 'Customer' }}</div>
-                <div class="fk-m-val">{{ invoice.customer_name or '-' }}</div>
-                <div class="fk-m-lbl">Kasir</div>
-                <div class="fk-m-val">{{ invoice.created_by_name or '-' }}</div>
-                {% if invoice.customer_phone %}
-                <div class="fk-m-lbl">No. HP</div>
-                <div class="fk-m-val">{{ invoice.customer_phone }}</div>
-                {% else %}
-                <div></div><div></div>
-                {% endif %}
-                <div class="fk-m-lbl">Pembayaran</div>
-                <div class="fk-m-val">{{ invoice.payment_method }}</div>
-              </div>
-
-              {% set qty_by_unit = {} %}
-              {% for item in items %}
-                {% set _ = qty_by_unit.update({item.unit: qty_by_unit.get(item.unit, 0) + item.qty}) %}
-              {% endfor %}
-
-              <table class="fk-tbl">
-                <thead>
-                  <tr>
-                    <th style="width: 34px">#</th>
-                    <th>Nama Barang</th>
-                    <th class="r" style="width: 70px">Qty</th>
-                    <th class="r" style="width: 120px">Harga</th>
-                    <th class="r" style="width: 130px">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {% if invoice.has_mixed_items %}
-                  {% set ns = namespace(idx=0) %}
-                  {% set forward_items = items | rejectattr('is_return') | list %}
-                  {% set reverse_items = items | selectattr('is_return') | list %}
-                  <tr class="fk-section-row"><td colspan="5">📤 {{ 'Barang Dibeli' if invoice.nota_type == 'BELI' else 'Barang Terjual' }}</td></tr>
-                  {% for item in forward_items %}
-                  {% set ns.idx = ns.idx + 1 %}
-                  <tr>
-                    <td style="color: #888">{{ ns.idx }}</td>
-                    <td style="font-weight: 600">
-                      {{ item.product_name }}
-                      {% if item.note %}<div style="font-size: 11px; font-weight: 400; color: #888">{{ item.note }}</div>{% endif %}
-                    </td>
-                    <td class="r">{{ item.qty_display or item.qty }}</td>
-                    <td class="r">Rp {{ "{:,}".format(item.price).replace(",",".") }}</td>
-                    <td class="r" style="font-weight: 700">Rp {{ "{:,}".format(item.subtotal).replace(",",".") }}</td>
-                  </tr>
-                  {% endfor %}
-                  <tr class="fk-section-row"><td colspan="5">📥 {{ 'Barang Dijual Balik' if invoice.nota_type == 'BELI' else 'Barang Dibeli Balik' }}</td></tr>
-                  {% for item in reverse_items %}
-                  {% set ns.idx = ns.idx + 1 %}
-                  <tr>
-                    <td style="color: #888">{{ ns.idx }}</td>
-                    <td style="font-weight: 600">
-                      {{ item.product_name }}
-                      {% if item.note %}<div style="font-size: 11px; font-weight: 400; color: #888">{{ item.note }}</div>{% endif %}
-                    </td>
-                    <td class="r">{{ item.qty_display or item.qty }}</td>
-                    <td class="r">Rp {{ "{:,}".format(item.price).replace(",",".") }}</td>
-                    <td class="r" style="font-weight: 700">- Rp {{ "{:,}".format(item.subtotal).replace(",",".") }}</td>
-                  </tr>
-                  {% endfor %}
+                <div class="fk-meta">
+                  <div class="fk-m-lbl">{{ 'Pemasok' if invoice.nota_type == 'BELI' else 'Customer' }}</div>
+                  <div class="fk-m-val">{{ invoice.customer_name or '-' }}</div>
+                  <div class="fk-m-lbl">Kasir</div>
+                  <div class="fk-m-val">{{ invoice.created_by_name or '-' }}</div>
+                  {% if invoice.customer_phone %}
+                  <div class="fk-m-lbl">No. HP</div>
+                  <div class="fk-m-val">{{ invoice.customer_phone }}</div>
                   {% else %}
-                  {% for item in items %}
-                  <tr>
-                    <td style="color: #888">{{ loop.index }}</td>
-                    <td style="font-weight: 600">
-                      {{ item.product_name }}
-                      {% if item.note %}<div style="font-size: 11px; font-weight: 400; color: #888">{{ item.note }}</div>{% endif %}
-                    </td>
-                    <td class="r">{{ item.qty_display or item.qty }}</td>
-                    <td class="r">Rp {{ "{:,}".format(item.price).replace(",",".") }}</td>
-                    <td class="r" style="font-weight: 700">Rp {{ "{:,}".format(item.subtotal).replace(",",".") }}</td>
-                  </tr>
-                  {% endfor %}
+                  <div></div><div></div>
                   {% endif %}
-                </tbody>
-                <tfoot>
-                  {% if (invoice.discount and invoice.discount > 0) or (invoice.reverse_subtotal and invoice.reverse_subtotal > 0) %}
-                  <tr>
-                    <td colspan="3" class="lbl">Subtotal</td>
-                    <td colspan="2">Rp {{ "{:,}".format(invoice.subtotal|round|int).replace(",",".") }}</td>
-                  </tr>
-                  {% if invoice.reverse_subtotal and invoice.reverse_subtotal > 0 %}
-                  <tr>
-                    <td colspan="3" class="lbl disc">{{ 'Barang Dijual Balik' if invoice.nota_type == 'BELI' else 'Barang Dibeli Balik' }}</td>
-                    <td colspan="2" class="disc">- Rp {{ "{:,}".format(invoice.reverse_subtotal|round|int).replace(",",".") }}</td>
-                  </tr>
-                  {% endif %}
-                  {% for d in (invoice.discount_breakdown if invoice.discount_breakdown else ([{"label": "Diskon", "amount": invoice.discount}] if invoice.discount and invoice.discount > 0 else [])) %}
-                  <tr>
-                    <td colspan="3" class="lbl disc">{{ d.label }}</td>
-                    <td colspan="2" class="disc">- Rp {{ "{:,}".format(d.amount).replace(",",".") }}</td>
-                  </tr>
-                  {% endfor %}
-                  {% endif %}
-                  <tr>
-                    <td colspan="3" class="grand-lbl">TOTAL</td>
-                    <td colspan="2" class="grand">Rp {{ "{:,}".format(invoice.grand_total).replace(",",".") }}</td>
-                  </tr>
-                  {% if invoice.dp_excess %}
-                  <tr id="dpxRow">
-                    <td colspan="3" class="lbl" id="dpxLbl" style="color:{{ '#15803d' if invoice.dp_excess_as_cash else '#b45309' }}">{{ '💵 Kembalian' if invoice.dp_excess_as_cash else '💳 Sisa Saldo' }}</td>
-                    <td colspan="2" id="dpxVal" style="color:{{ '#15803d' if invoice.dp_excess_as_cash else '#b45309' }}; font-weight:700">Rp {{ "{:,}".format(invoice.dp_excess|round|int).replace(",",".") }}</td>
-                  </tr>
-                  {% endif %}
-                </tfoot>
-              </table>
+                  <div class="fk-m-lbl">Pembayaran</div>
+                  <div class="fk-m-val">{{ invoice.payment_method }}</div>
+                </div>
 
-              {% if qty_by_unit %}
-              <div class="fk-total-qty">
-                ⚖️ Total Berat Barang:
-                <strong>
-                  {% for u, q in qty_by_unit.items() %}{{ "%g"|format(q) }} {{ u }}{% if not loop.last %} + {% endif %}{% endfor %}
-                </strong>
-              </div>
-              {% endif %}
+                {% set qty_by_unit = {} %}
+                {% for item in items %}
+                  {% set _ = qty_by_unit.update({item.unit: qty_by_unit.get(item.unit, 0) + item.qty}) %}
+                {% endfor %}
 
-              {% if invoice.notes or invoice.dp_excess %}
-              <div class="fk-notes">
-                <div class="fk-notes-lbl">📝 Catatan</div>
-                {% if invoice.notes %}<div class="fk-notes-txt">{{ invoice.notes }}</div>{% endif %}
-                {% if invoice.dp_excess %}
-                <div class="fk-notes-txt" id="dpxNoteTxt"{{ ' style="margin-top:6px"' | safe if invoice.notes else '' }}>
-                  💰 Sisa DP Rp {{ "{:,}".format(invoice.dp_excess|round|int).replace(",",".") }} — berstatus <strong id="dpxNoteState">{{ 'Kembalian (sudah dikembalikan tunai)' if invoice.dp_excess_as_cash else 'Sisa Saldo (tersimpan, dipotong otomatis di nota berikutnya)' }}</strong>.
+                <table class="fk-tbl">
+                  <thead>
+                    <tr>
+                      <th style="width: 34px">#</th>
+                      <th>Nama Barang</th>
+                      <th class="r" style="width: 70px">Qty</th>
+                      <th class="r" style="width: 120px">Harga</th>
+                      <th class="r" style="width: 130px">Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% if invoice.has_mixed_items %}
+                    {% set ns = namespace(idx=0) %}
+                    {% set forward_items = items | rejectattr('is_return') | list %}
+                    {% set reverse_items = items | selectattr('is_return') | list %}
+                    <tr class="fk-section-row"><td colspan="5">{{ 'Barang Dibeli' if invoice.nota_type == 'BELI' else 'Barang Terjual' }}</td></tr>
+                    {% for item in forward_items %}
+                    {% set ns.idx = ns.idx + 1 %}
+                    <tr>
+                      <td style="color: #888">{{ ns.idx }}</td>
+                      <td style="font-weight: 600">
+                        {{ item.product_name }}
+                        {% if item.note %}<div style="font-size: 11px; font-weight: 400; color: #888">{{ item.note }}</div>{% endif %}
+                      </td>
+                      <td class="r">{{ item.qty_display or item.qty }}</td>
+                      <td class="r">Rp {{ "{:,}".format(item.price|round|int).replace(",",".") }}</td>
+                      <td class="r" style="font-weight: 700">Rp {{ "{:,}".format(item.subtotal|round|int).replace(",",".") }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="fk-section-row"><td colspan="5">{{ 'Barang Dijual Balik' if invoice.nota_type == 'BELI' else 'Barang Dibeli Balik' }}</td></tr>
+                    {% for item in reverse_items %}
+                    {% set ns.idx = ns.idx + 1 %}
+                    <tr>
+                      <td style="color: #888">{{ ns.idx }}</td>
+                      <td style="font-weight: 600">
+                        {{ item.product_name }}
+                        {% if item.note %}<div style="font-size: 11px; font-weight: 400; color: #888">{{ item.note }}</div>{% endif %}
+                      </td>
+                      <td class="r">{{ item.qty_display or item.qty }}</td>
+                      <td class="r">Rp {{ "{:,}".format(item.price|round|int).replace(",",".") }}</td>
+                      <td class="r" style="font-weight: 700">- Rp {{ "{:,}".format(item.subtotal|round|int).replace(",",".") }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% else %}
+                    {% for item in items %}
+                    <tr>
+                      <td style="color: #888">{{ loop.index }}</td>
+                      <td style="font-weight: 600">
+                        {{ item.product_name }}
+                        {% if item.note %}<div style="font-size: 11px; font-weight: 400; color: #888">{{ item.note }}</div>{% endif %}
+                      </td>
+                      <td class="r">{{ item.qty_display or item.qty }}</td>
+                      <td class="r">Rp {{ "{:,}".format(item.price|round|int).replace(",",".") }}</td>
+                      <td class="r" style="font-weight: 700">Rp {{ "{:,}".format(item.subtotal|round|int).replace(",",".") }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% endif %}
+                  </tbody>
+                  <tfoot>
+                    {% if (invoice.discount and invoice.discount > 0) or (invoice.reverse_subtotal and invoice.reverse_subtotal > 0) %}
+                    <tr>
+                      <td colspan="3" class="lbl">Subtotal</td>
+                      <td colspan="2">Rp {{ "{:,}".format(invoice.subtotal|round|int).replace(",",".") }}</td>
+                    </tr>
+                    {% if invoice.reverse_subtotal and invoice.reverse_subtotal > 0 %}
+                    <tr>
+                      <td colspan="3" class="lbl disc">{{ 'Barang Dijual Balik' if invoice.nota_type == 'BELI' else 'Barang Dibeli Balik' }}</td>
+                      <td colspan="2" class="disc">- Rp {{ "{:,}".format(invoice.reverse_subtotal|round|int).replace(",",".") }}</td>
+                    </tr>
+                    {% endif %}
+                    {% for d in (invoice.discount_breakdown if invoice.discount_breakdown else ([{"label": "Diskon", "amount": invoice.discount}] if invoice.discount and invoice.discount > 0 else [])) %}
+                    <tr>
+                      <td colspan="3" class="lbl disc">{{ d.label }}</td>
+                      <td colspan="2" class="disc">- Rp {{ "{:,}".format(d.amount|round|int).replace(",",".") }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% endif %}
+                    <tr>
+                      <td colspan="3" class="grand-lbl">TOTAL</td>
+                      <td colspan="2" class="grand">Rp {{ "{:,}".format(invoice.grand_total|round|int).replace(",",".") }}</td>
+                    </tr>
+                    {% if invoice.dp_excess %}
+                    <tr id="dpxRow">
+                      <td colspan="3" class="lbl" id="dpxLbl" style="color:{{ '#15803d' if invoice.dp_excess_as_cash else '#b45309' }}">{{ 'Kembalian' if invoice.dp_excess_as_cash else 'Sisa Saldo' }}</td>
+                      <td colspan="2" id="dpxVal" style="color:{{ '#15803d' if invoice.dp_excess_as_cash else '#b45309' }}; font-weight:700">Rp {{ "{:,}".format(invoice.dp_excess|round|int).replace(",",".") }}</td>
+                    </tr>
+                    {% endif %}
+                  </tfoot>
+                </table>
+
+                {% if qty_by_unit %}
+                <div class="fk-total-qty">
+                  Total Berat Barang:
+                  <strong>
+                    {% for u, q in qty_by_unit.items() %}{{ "%g"|format(q) }} {{ u }}{% if not loop.last %} + {% endif %}{% endfor %}
+                  </strong>
                 </div>
                 {% endif %}
-              </div>
-              {% endif %}
 
-              <div class="fk-footer">
-                <div class="fk-thanks">
-                  Terima kasih! 🙏<br />
-                  Nota ini diterbitkan oleh sistem UMGAP.<br />
-                  ⚠️ Tidak menerima barang yang bertentangan dengan hukum.<br />
-                  🌐 arvlogam.my.id
+                {% if invoice.notes or invoice.dp_excess %}
+                <div class="fk-notes">
+                  <div class="fk-notes-lbl">Catatan</div>
+                  {% if invoice.notes %}<div class="fk-notes-txt">{{ invoice.notes }}</div>{% endif %}
+                  {% if invoice.dp_excess %}
+                  <div class="fk-notes-txt" id="dpxNoteTxt"{{ ' style="margin-top:6px"' | safe if invoice.notes else '' }}>
+                    Sisa DP Rp {{ "{:,}".format(invoice.dp_excess|round|int).replace(",",".") }} — berstatus <strong id="dpxNoteState">{{ 'Kembalian (sudah dikembalikan tunai)' if invoice.dp_excess_as_cash else 'Sisa Saldo (tersimpan, dipotong otomatis di nota berikutnya)' }}</strong>.
+                  </div>
+                  {% endif %}
                 </div>
-                <div class="fk-sig">
-                  <div class="fk-sig-lbl">Kasir / Penerima</div>
-                  <div class="fk-sig-name">{{ invoice.created_by_name or '-' }}</div>
+                {% endif %}
+
+                <div class="fk-footer">
+                  <div class="fk-thanks">
+                    Terima kasih!<br />
+                    Nota ini diterbitkan oleh sistem UMGAP.<br />
+                    Tidak menerima barang yang bertentangan dengan hukum.<br />
+                    arvlogam.my.id
+                  </div>
+                  <div class="fk-sig">
+                    <div class="fk-sig-lbl">Kasir / Penerima</div>
+                    <div class="fk-sig-name">{{ invoice.created_by_name or '-' }}</div>
+                  </div>
                 </div>
               </div>
             </div>
-          </div>
+          </section>
+{% endblock %}
+{% block modals %}
+    {% if not invoice.cancelled_at %}
+    <div class="modal" id="returnModalOverlay" role="dialog" aria-modal="true" aria-label="Catat retur">
+      <div class="modal-box">
+        <div class="modal-head">
+          <h2 class="modal-title">Catat retur</h2>
+          <button type="button" class="icon-btn" onclick="closeReturnModal()" aria-label="Tutup">{{ ui.icon("x") }}</button>
         </div>
+        <form method="post" action="{{ action_base }}/return" class="form-grid">
+          <label class="field">Barang
+            <select name="material_id" required>
+              {% for it in items %}<option value="{{ it.material_id }}">{{ it.product_name }} ({{ ui.qty(it.qty) }} {{ it.unit }})</option>{% endfor %}
+            </select>
+          </label>
+          <label class="field">Jumlah retur<input type="number" inputmode="decimal" name="qty" step="0.01" min="0.01" placeholder="0" required /></label>
+          <div class="field">
+            <label for="returnReason">Alasan</label>
+            <select name="reason_template" id="returnReason" required>
+              <option value="KOTOR_CACAT">Barang kotor/cacat</option>
+              <option value="KUALITAS">Kualitas tidak sesuai</option>
+              <option value="SALAH_KIRIM">Salah kirim/beli</option>
+              <option value="LAINNYA">Lainnya…</option>
+            </select>
+            <input type="text" name="reason_other" id="returnReasonOther" placeholder="Tulis alasan" aria-label="Alasan lain" style="display: none" />
+          </div>
+          <label class="field">Catatan<input type="text" name="note" placeholder="opsional" /></label>
+          <button type="submit" class="btn btn-primary">Simpan retur</button>
+        </form>
       </div>
-  </div>
-</div>
-
-{% if not invoice.cancelled_at %}
-<!-- MODAL CATAT RETUR -->
-<div class="modal-overlay" id="returnModalOverlay">
-  <div class="modal-box">
-    <div class="modal-head">
-      <div class="modal-title">Catat Retur</div>
-      <button type="button" class="modal-close" onclick="closeReturnModal()">✕</button>
     </div>
-    <form method="post" action="{{ action_base }}/return">
-      <label>Barang</label>
-      <select name="material_id" required>
-        {% for it in items %}
-        <option value="{{ it.material_id }}">{{ it.product_name }} ({{ "%.1f"|format(it.qty) }} {{ it.unit }})</option>
-        {% endfor %}
-      </select>
-      <label>Jumlah Retur</label>
-      <input type="number" name="qty" step="0.01" min="0.01" placeholder="Jumlah" required />
-      <label>Alasan</label>
-      <select name="reason_template" id="returnReason" required>
-        <option value="KOTOR_CACAT">Barang kotor/cacat</option>
-        <option value="KUALITAS">Kualitas tidak sesuai</option>
-        <option value="SALAH_KIRIM">Salah kirim/beli</option>
-        <option value="LAINNYA">Lainnya…</option>
-      </select>
-      <input type="text" name="reason_other" id="returnReasonOther" placeholder="Tulis alasan…" style="display:none" />
-      <label>Catatan (opsional)</label>
-      <input type="text" name="note" placeholder="Catatan tambahan…" />
-      <button type="submit" class="btn-submit">Simpan Retur</button>
-    </form>
-  </div>
-</div>
-
-<!-- ZOOM PREVIEW FAKTUR (ketuk gambar kecil di HP utk perbesar/dibaca jelas) -->
-<div class="zoom-overlay" id="fakturZoomOverlay">
-  <button type="button" class="zoom-close" onclick="closeFakturZoom()">✕</button>
-  <div class="zoom-inner" id="fakturZoomInner"></div>
-</div>
+    {% endif %}
+    <div class="zoom-overlay" id="fakturZoomOverlay">
+      <button type="button" class="icon-btn zoom-close" onclick="closeFakturZoom()" aria-label="Tutup">{{ ui.icon("x") }}</button>
+      <div class="zoom-inner" id="fakturZoomInner"></div>
+    </div>
+{% endblock %}
+{% block scripts %}
+<script>
+{% if not invoice.cancelled_at %}
+var returnOverlay = document.getElementById("returnModalOverlay");
+window.openReturnModal = function () { returnOverlay.classList.add("open"); };
+window.closeReturnModal = function () { returnOverlay.classList.remove("open"); };
+returnOverlay.addEventListener("click", function (e) {
+  if (e.target === returnOverlay) closeReturnModal();
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape" && returnOverlay.classList.contains("open")) closeReturnModal();
+});
+var returnReasonSel = document.getElementById("returnReason");
+var returnReasonOther = document.getElementById("returnReasonOther");
+function syncReturnReason() {
+  var isOther = returnReasonSel.value === "LAINNYA";
+  returnReasonOther.style.display = isOther ? "block" : "none";
+  returnReasonOther.required = isOther;
+}
+returnReasonSel.addEventListener("change", syncReturnReason);
+syncReturnReason();
 {% endif %}
 
-<script>
-  {% if not invoice.cancelled_at %}
-  var returnOverlay = document.getElementById("returnModalOverlay");
-  window.openReturnModal = function () { returnOverlay.classList.add("open"); };
-  window.closeReturnModal = function () { returnOverlay.classList.remove("open"); };
-  returnOverlay.addEventListener("click", function (e) {
-    if (e.target === returnOverlay) closeReturnModal();
-  });
-  document.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && returnOverlay.classList.contains("open")) closeReturnModal();
-  });
-  var returnReasonSel = document.getElementById("returnReason");
-  var returnReasonOther = document.getElementById("returnReasonOther");
-  function syncReturnReason() {
-    var isOther = returnReasonSel.value === "LAINNYA";
-    returnReasonOther.style.display = isOther ? "block" : "none";
-    returnReasonOther.required = isOther;
-  }
-  returnReasonSel.addEventListener("change", syncReturnReason);
-  syncReturnReason();
-  {% endif %}
+var _d = document.getElementById("invData").dataset;
+var INV_ID = parseInt(_d.id, 10);
+var BASE = _d.base || "/nota/" + INV_ID;
+var IS_PAID = _d.ispaid === "1";
+var PHONE = _d.phone || "";
+var IS_BELI = _d.type === "BELI";
 
-  var _d = document.getElementById("invData").dataset;
-  var INV_ID = parseInt(_d.id, 10);
-  var BASE = _d.base || "/nota/" + INV_ID;
-  var IS_PAID = _d.ispaid === "1";
-  var PHONE = _d.phone || "";
-  var IS_BELI = _d.type === "BELI";
+function setSt(cls, txt) {
+  var b = document.getElementById("stBar");
+  b.className = "st-bar" + (cls ? " " + cls : "");
+  document.getElementById("stTxt").textContent = txt || "";
+}
 
-  function setSt(cls, txt) {
-    var b = document.getElementById("stBar");
-    b.className = "st-bar" + (cls ? " " + cls : "");
-    document.getElementById("stTxt").textContent = txt || "";
-  }
-
-  function togglePaid() {
-    IS_PAID = !IS_PAID;
-    setSt("ld", "Menyimpan status…");
-    fetch(BASE + "/mark-paid", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ is_paid: IS_PAID }),
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d.ok) {
-          document.getElementById("pbLbl").textContent = IS_PAID ? "✅ LUNAS" : "⏳ BELUM LUNAS";
-          var s = document.getElementById("fakturStamp");
-          if (s) {
-            s.className = "fk-badge " + (IS_PAID ? "lunas" : "belum");
-            s.textContent = IS_PAID ? "✅ LUNAS" : "⏳ BELUM LUNAS";
-          }
-          setSt("ok", "Status tersimpan: " + (IS_PAID ? "LUNAS" : "BELUM LUNAS"));
-        } else {
-          setSt("err", d.error || "Gagal");
+function togglePaid() {
+  IS_PAID = !IS_PAID;
+  setSt("ld", "Menyimpan status…");
+  fetch(BASE + "/mark-paid", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ is_paid: IS_PAID }),
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.ok) {
+        document.getElementById("pbLbl").textContent = IS_PAID ? "Lunas" : "Belum lunas";
+        var pb = document.getElementById("paidBadge");
+        pb.classList.toggle("is-paid", IS_PAID);
+        pb.classList.toggle("is-unpaid", !IS_PAID);
+        var s = document.getElementById("fakturStamp");
+        if (s) {
+          s.className = "fk-badge " + (IS_PAID ? "lunas" : "belum");
+          s.textContent = IS_PAID ? "LUNAS" : "BELUM LUNAS";
         }
-      })
-      .catch(function (e) { setSt("err", e.message); });
-  }
-
-  window.setDpExcessMode = function (asCash) {
-    var saldoBtn = document.getElementById("dpxSaldoBtn");
-    var cashBtn  = document.getElementById("dpxCashBtn");
-    if (saldoBtn) saldoBtn.disabled = true;
-    if (cashBtn) cashBtn.disabled = true;
-    setSt("ld", "Menyimpan status sisa DP…");
-    fetch(BASE + "/dp-excess", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ as_cash: asCash }),
+        setSt("ok", "Status tersimpan: " + (IS_PAID ? "lunas" : "belum lunas"));
+      } else {
+        setSt("err", d.error || "Gagal");
+      }
     })
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d.ok) {
-          setSt("ok", "✓ Sisa DP diubah jadi " + (asCash ? "Kembalian" : "Sisa Saldo"));
-          window.location.reload();
-        } else {
-          setSt("err", d.error || "Gagal");
-          if (saldoBtn) saldoBtn.disabled = false;
-          if (cashBtn) cashBtn.disabled = false;
-        }
-      })
-      .catch(function (e) {
-        setSt("err", e.message);
+    .catch(function (e) { setSt("err", e.message); });
+}
+
+window.setDpExcessMode = function (asCash) {
+  var saldoBtn = document.getElementById("dpxSaldoBtn");
+  var cashBtn  = document.getElementById("dpxCashBtn");
+  if (saldoBtn) saldoBtn.disabled = true;
+  if (cashBtn) cashBtn.disabled = true;
+  setSt("ld", "Menyimpan status sisa DP…");
+  fetch(BASE + "/dp-excess", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ as_cash: asCash }),
+  })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d.ok) {
+        setSt("ok", "Sisa DP diubah jadi " + (asCash ? "Kembalian" : "Sisa Saldo"));
+        window.location.reload();
+      } else {
+        setSt("err", d.error || "Gagal");
         if (saldoBtn) saldoBtn.disabled = false;
         if (cashBtn) cashBtn.disabled = false;
-      });
-  };
+      }
+    })
+    .catch(function (e) {
+      setSt("err", e.message);
+      if (saldoBtn) saldoBtn.disabled = false;
+      if (cashBtn) cashBtn.disabled = false;
+    });
+};
 
-  // ── WhatsApp: susun teks langsung dari data yang sudah ada, tanpa panggil server ──
-  document.getElementById("btnWa").addEventListener("click", function (e) {
-    e.preventDefault();
-    var label = IS_BELI ? "Nota Pembelian" : "Nota Penjualan";
-    var party = IS_BELI ? "Pemasok" : "Customer";
-    var lines = [
-      "🧾 *" + label + " " + _d.no + "*",
-      "",
-      party + ": " + (_d.customer || "-"),
-      "Tanggal: " + (_d.date || "-"),
-      "Total: Rp " + Math.round(_d.grand || 0).toLocaleString("id-ID"),
-      "",
-      "Terima kasih! 🙏",
-    ];
-    var phone = (PHONE || "").replace(/\D/g, "").replace(/^0/, "62");
-    var url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(lines.join("\n"));
-    window.open(url, "_blank");
-    setSt("ok", "✓ WhatsApp dibuka!");
+// ── WhatsApp: susun teks langsung dari data yang sudah ada, tanpa panggil server ──
+document.getElementById("btnWa").addEventListener("click", function (e) {
+  e.preventDefault();
+  var label = IS_BELI ? "Nota Pembelian" : "Nota Penjualan";
+  var party = IS_BELI ? "Pemasok" : "Customer";
+  var lines = [
+    "🧾 *" + label + " " + _d.no + "*",
+    "",
+    party + ": " + (_d.customer || "-"),
+    "Tanggal: " + (_d.date || "-"),
+    "Total: Rp " + Math.round(_d.grand || 0).toLocaleString("id-ID"),
+    "",
+    "Terima kasih! 🙏",
+  ];
+  var phone = (PHONE || "").replace(/\D/g, "").replace(/^0/, "62");
+  var url = "https://wa.me/" + phone + "?text=" + encodeURIComponent(lines.join("\n"));
+  window.open(url, "_blank");
+  setSt("ok", "WhatsApp dibuka");
+});
+
+// Preview faktur dibuat pas ukuran kertas continuous form (9.5in) --
+// hampir selalu lebih lebar dari kolom yang tersedia (HP MAUPUN layar
+// desktop yang belum lebar-lebar amat). Skala otomatis biar selalu pas
+// dgn lebar kolom yang ada -- dicek tiap resize, TIDAK pakai breakpoint
+// tetap (960px dst), supaya tetap benar di lebar layar berapapun. Kalau
+// kolomnya memang cukup lebar (scale=1), tetap tampil ukuran asli.
+(function () {
+  var pvBody = document.querySelector(".pv-body");
+  var faktur = document.getElementById("fakturEl");
+  var zoomHint = document.getElementById("pvZoomHint");
+  var zoomOverlay = document.getElementById("fakturZoomOverlay");
+  var zoomInner = document.getElementById("fakturZoomInner");
+  if (!pvBody || !faktur) return;
+  var lastScale = 1;
+
+  function fitFaktur() {
+    // PENTING: flexbox menghitung posisi "center" pakai ukuran ASLI
+    // (sebelum transform) -- kalau tetap justify-content:center, sisi
+    // kiri dokumen yang sudah diskalakan bisa "terpotong" keluar layar
+    // (posisinya digeser kekiri seolah masih selebar aslinya). Makanya
+    // pindah ke flex-start, lalu tengahkan manual pakai margin-left --
+    // margin (beda dgn justify-content) dihitung SEBELUM transform,
+    // jadi titik asal transform-origin:top-left ikut kegeser bareng
+    // margin-nya & hasil skalanya benar-benar center, di skala berapapun.
+    pvBody.style.justifyContent = "flex-start";
+    faktur.style.transform = "";
+    faktur.style.marginLeft = "";
+    var naturalWidth = faktur.offsetWidth;
+    var naturalHeight = faktur.offsetHeight;
+    var availableWidth = pvBody.clientWidth - 4;
+    var scale = Math.min(1, availableWidth / naturalWidth);
+    var scaledWidth = naturalWidth * scale;
+    var centerOffset = Math.max(0, (availableWidth - scaledWidth) / 2);
+    faktur.style.transformOrigin = "top left";
+    faktur.style.transform = "scale(" + scale + ")";
+    faktur.style.marginLeft = Math.round(centerOffset) + "px";
+    pvBody.style.height = Math.ceil(naturalHeight * scale) + "px";
+    lastScale = scale;
+    faktur.style.cursor = scale < 1 ? "zoom-in" : "";
+    if (zoomHint) zoomHint.style.display = scale < 0.999 ? "inline" : "none";
+  }
+  window.addEventListener("resize", fitFaktur);
+  window.addEventListener("load", fitFaktur);
+  fitFaktur();
+  setTimeout(fitFaktur, 200);
+
+  // PENTING: fitFaktur() di atas ngecilin faktur pakai transform:scale()
+  // + margin-left + tinggi pvBody dipatok manual (inline style) supaya
+  // pas di layar HP/laptop sempit. Kalau ini DIBIARKAN nempel pas print,
+  // hasil cetak fisik ikut kekecilin/kegeser sesuai lebar LAYAR saat itu
+  // (bukan lebar kertas) -- itu penyebab hasil cetak "kurang lebar" &
+  // posisi ketarik miring. Balikin ke ukuran ASLI (tanpa transform sama
+  // sekali) pas mau print, baru kembalikan tampilan zoom-fit lagi
+  // setelah selesai (beforeprint/afterprint jalan utk window.print()
+  // MAUPUN Ctrl+P, tidak cuma tombol Print di halaman ini).
+  window.addEventListener("beforeprint", function () {
+    faktur.style.transform = "";
+    faktur.style.marginLeft = "";
+    faktur.style.cursor = "";
+    pvBody.style.height = "";
+    pvBody.style.justifyContent = "";
+  });
+  window.addEventListener("afterprint", function () {
+    fitFaktur();
   });
 
-  // Preview faktur dibuat pas ukuran kertas continuous form (9.5in) --
-  // hampir selalu lebih lebar dari kolom yang tersedia (HP MAUPUN layar
-  // desktop yang belum lebar-lebar amat). Skala otomatis biar selalu pas
-  // dgn lebar kolom yang ada -- dicek tiap resize, TIDAK pakai breakpoint
-  // tetap (960px dst), supaya tetap benar di lebar layar berapapun. Kalau
-  // kolomnya memang cukup lebar (scale=1), tetap tampil ukuran asli.
-  (function () {
-    var pvBody = document.querySelector(".pv-body");
-    var faktur = document.getElementById("fakturEl");
-    var zoomHint = document.getElementById("pvZoomHint");
-    var zoomOverlay = document.getElementById("fakturZoomOverlay");
-    var zoomInner = document.getElementById("fakturZoomInner");
-    if (!pvBody || !faktur) return;
-    var lastScale = 1;
-
-    function fitFaktur() {
-      // PENTING: flexbox menghitung posisi "center" pakai ukuran ASLI
-      // (sebelum transform) -- kalau tetap justify-content:center, sisi
-      // kiri dokumen yang sudah diskalakan bisa "terpotong" keluar layar
-      // (posisinya digeser kekiri seolah masih selebar aslinya). Makanya
-      // pindah ke flex-start, lalu tengahkan manual pakai margin-left --
-      // margin (beda dgn justify-content) dihitung SEBELUM transform,
-      // jadi titik asal transform-origin:top-left ikut kegeser bareng
-      // margin-nya & hasil skalanya benar-benar center, di skala berapapun.
-      pvBody.style.justifyContent = "flex-start";
-      faktur.style.transform = "";
-      faktur.style.marginLeft = "";
-      var naturalWidth = faktur.offsetWidth;
-      var naturalHeight = faktur.offsetHeight;
-      var availableWidth = pvBody.clientWidth - 4;
-      var scale = Math.min(1, availableWidth / naturalWidth);
-      var scaledWidth = naturalWidth * scale;
-      var centerOffset = Math.max(0, (availableWidth - scaledWidth) / 2);
-      faktur.style.transformOrigin = "top left";
-      faktur.style.transform = "scale(" + scale + ")";
-      faktur.style.marginLeft = Math.round(centerOffset) + "px";
-      pvBody.style.height = Math.ceil(naturalHeight * scale) + "px";
-      lastScale = scale;
-      faktur.style.cursor = scale < 1 ? "zoom-in" : "";
-      if (zoomHint) zoomHint.style.display = scale < 0.999 ? "inline" : "none";
-    }
-    window.addEventListener("resize", fitFaktur);
-    fitFaktur();
-    setTimeout(fitFaktur, 200);
-
-    // PENTING: fitFaktur() di atas ngecilin faktur pakai transform:scale()
-    // + margin-left + tinggi pvBody dipatok manual (inline style) supaya
-    // pas di layar HP/laptop sempit. Kalau ini DIBIARKAN nempel pas print,
-    // hasil cetak fisik ikut kekecilin/kegeser sesuai lebar LAYAR saat itu
-    // (bukan lebar kertas) -- itu penyebab hasil cetak "kurang lebar" &
-    // posisi ketarik miring. Balikin ke ukuran ASLI (tanpa transform sama
-    // sekali) pas mau print, baru kembalikan tampilan zoom-fit lagi
-    // setelah selesai (beforeprint/afterprint jalan utk window.print()
-    // MAUPUN Ctrl+P, tidak cuma tombol Print di halaman ini).
-    window.addEventListener("beforeprint", function () {
-      faktur.style.transform = "";
-      faktur.style.marginLeft = "";
-      faktur.style.cursor = "";
-      pvBody.style.height = "";
-      pvBody.style.justifyContent = "";
+  if (zoomOverlay && zoomInner) {
+    window.closeFakturZoom = function () {
+      zoomOverlay.classList.remove("open");
+      zoomInner.innerHTML = "";
+    };
+    zoomOverlay.addEventListener("click", function (e) {
+      if (e.target === zoomOverlay) closeFakturZoom();
     });
-    window.addEventListener("afterprint", function () {
-      fitFaktur();
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && zoomOverlay.classList.contains("open")) closeFakturZoom();
     });
-
-    if (zoomOverlay && zoomInner) {
-      window.closeFakturZoom = function () {
-        zoomOverlay.classList.remove("open");
-        zoomInner.innerHTML = "";
-      };
-      zoomOverlay.addEventListener("click", function (e) {
-        if (e.target === zoomOverlay) closeFakturZoom();
-      });
-      document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape" && zoomOverlay.classList.contains("open")) closeFakturZoom();
-      });
-      faktur.addEventListener("click", function () {
-        if (lastScale >= 0.999) return;
-        var clone = faktur.cloneNode(true);
-        clone.removeAttribute("id");
-        clone.style.transform = "";
-        clone.style.marginLeft = "";
-        clone.style.cursor = "";
-        zoomInner.innerHTML = "";
-        zoomInner.appendChild(clone);
-        zoomOverlay.classList.add("open");
-      });
-    }
-  })();
+    faktur.addEventListener("click", function () {
+      if (lastScale >= 0.999) return;
+      var clone = faktur.cloneNode(true);
+      clone.removeAttribute("id");
+      clone.style.transform = "";
+      clone.style.marginLeft = "";
+      clone.style.cursor = "";
+      zoomInner.innerHTML = "";
+      zoomInner.appendChild(clone);
+      zoomOverlay.classList.add("open");
+    });
+  }
+})();
 </script>
-{% endblock %} {% block bottom_nav %}
-<style>
-  .bottom-nav { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); background: rgba(238, 241, 247, 0.9); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); z-index: 99; }
-  .nav-bar { max-width: 430px; margin: 0 auto; background: #fff; border-radius: 18px; box-shadow: 0 18px 35px rgba(18, 32, 62, 0.1); padding: 8px; display: flex; gap: 6px; }
-  .nav-item { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 6px; border-radius: 14px; color: #9fb1d6; font-weight: 800; text-decoration: none; font-size: 12px; border: none; background: none; cursor: pointer; font-family: inherit; transition: all 0.15s; }
-  .nav-item.is-active { color: #2563eb; background: #f2f5fb; box-shadow: inset 6px 6px 12px rgba(20, 40, 80, 0.1), inset -6px -6px 12px rgba(255, 255, 255, 0.94); }
-  .nav-ico { width: 20px; height: 20px; flex: 0 0 20px; }
-  .nav-ico svg { width: 100%; height: 100%; display: block; }
-  .stroke { stroke: currentColor; fill: none; }
-  .fill { fill: currentColor; }
-  @media (max-width: 360px) { .nav-item span { display: none; } }
-  @media print { .bottom-nav { display: none !important; } }
-</style>
-<div class="bottom-nav" data-bottom-nav>
-  <div class="nav-bar" role="navigation" aria-label="Bottom navigation">
-    <a class="nav-item" href="{{ home_url() }}">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <rect class="fill" x="3" y="3" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="13" y="3" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="3" y="13" width="8" height="8" rx="1.6"></rect>
-        <rect class="fill" x="13" y="13" width="8" height="8" rx="1.6"></rect>
-      </svg></span>
-      <span>Dashboard</span>
-    </a>
-    <a class="nav-item" href="/nota/new">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <rect class="stroke" x="3" y="4" width="18" height="18" rx="2" stroke-width="2.2" stroke-linecap="round"></rect>
-        <line class="stroke" x1="8" y1="9" x2="16" y2="9" stroke-width="2.2" stroke-linecap="round"></line>
-        <line class="stroke" x1="8" y1="13" x2="13" y2="13" stroke-width="2.2" stroke-linecap="round"></line>
-      </svg></span>
-      <span>Nota</span>
-    </a>
-    <a class="nav-item is-active" href="/nota">
-      <span class="nav-ico"><svg viewBox="0 0 24 24">
-        <path class="stroke" d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"></path>
-        <rect class="stroke" x="9" y="3" width="6" height="4" rx="1" stroke-width="2.2"></rect>
-      </svg></span>
-      <span>Riwayat</span>
-    </a>
-  </div>
-</div>
 {% endblock %}

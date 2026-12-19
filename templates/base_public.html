@@ -1,0 +1,19 @@
+{# Kerangka halaman tanpa menu: login, daftar, lupa password, absen cepat #}
+{% import "_ui.html" as ui %}
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f3f6fc" />
+    <title>{% block title %}UMGAP{% endblock %} · UMGAP</title>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/logo-mark.png') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/umgap.css', v=ui.V) }}" />
+    {% block head %}{% endblock %}
+  </head>
+  <body class="{% block body_class %}role-admin{% endblock %}">
+    {% block content %}{% endblock %}
+    <script src="{{ url_for('static', filename='js/umgap.js', v=ui.V) }}" data-sprite="{{ url_for('static', filename='img/icons.svg', v=ui.V) }}"></script>
+    {% block scripts %}{% endblock %}
+  </body>
+</html>

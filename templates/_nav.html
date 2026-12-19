@@ -1,0 +1,120 @@
+{# Menu samping + menu bawah per peran. Satu-satunya tempat daftar menu diatur. #}
+{% import "_ui.html" as ui %}
+{% set role = session.get("role") or "employee" %}
+{% set mine = [
+  {'href': '/attendance', 'icon': 'fingerprint', 'label': 'Absensi Saya'},
+  {'href': '/payslip', 'icon': 'banknote', 'label': 'Slip Gaji'},
+] %}
+{% set finance = [
+  {'href': '/finance', 'icon': 'wallet', 'label': 'Keuangan & Stok'},
+  {'href': '/nota/new', 'icon': 'file-plus', 'label': 'Buat Nota'},
+  {'href': '/nota', 'icon': 'receipt', 'label': 'Riwayat Nota', 'under': '/nota/'},
+  {'href': '/finance/trips', 'icon': 'truck', 'label': 'Mode Perjalanan', 'under': '/finance/trips'},
+  {'href': '/finance/mitra', 'icon': 'handshake', 'label': 'Saldo Mitra', 'under': '/finance/mitra'},
+  {'href': '/finance/margin-report', 'icon': 'chart-line', 'label': 'Laporan Margin'},
+  {'href': '/finance/shrinkage-report', 'icon': 'trending-down', 'label': 'Laporan Susut'},
+] %}
+{% if role == "admin" %}
+  {% set groups = [
+    ('', [{'href': '/admin/dashboard', 'icon': 'layout-dashboard', 'label': 'Dashboard'}]),
+    ('Keuangan', finance + [{'href': '/admin/buy-prices', 'icon': 'tags', 'label': 'Harga Beli'}]),
+    ('Tim', [
+      {'href': '/admin/users', 'icon': 'users', 'label': 'Kelola User'},
+      {'href': '/admin/attendance', 'icon': 'fingerprint', 'label': 'Absensi'},
+      {'href': '/admin/attendance-approval', 'icon': 'clipboard-check', 'label': 'Persetujuan Absensi'},
+      {'href': '/admin/quick-attendance-links', 'icon': 'link', 'label': 'Link Absen Cepat'},
+      {'href': '/admin/payroll', 'icon': 'banknote', 'label': 'Gaji Karyawan'},
+      {'href': '/admin/points', 'icon': 'star', 'label': 'Input Poin'},
+      {'href': '/admin/stats', 'icon': 'chart-column', 'label': 'Statistik'},
+      {'href': '/admin/announcements', 'icon': 'megaphone', 'label': 'Pengumuman'},
+    ]),
+    ('Alat', [
+      {'href': '/hpp-ai', 'icon': 'calculator', 'label': 'AI HPP'},
+      {'href': '/caption', 'icon': 'sparkles', 'label': 'Caption AI'},
+      {'href': '/content', 'icon': 'calendar-days', 'label': 'Kalender Konten'},
+    ]),
+  ] + ([('Milik Saya', mine)] if session.get('treated_as_employee') else []) %}
+  {% set bottom = [
+    {'href': '/admin/dashboard', 'icon': 'layout-dashboard', 'label': 'Beranda'},
+    {'href': '/finance', 'icon': 'wallet', 'label': 'Keuangan', 'under': '/finance'},
+    {'href': '/nota/new', 'icon': 'receipt', 'label': 'Nota', 'under': '/nota'},
+    {'href': '/admin/attendance', 'icon': 'fingerprint', 'label': 'Absensi', 'under': '/admin/attendance'},
+  ] %}
+{% elif role == "owner" %}
+  {% set groups = [
+    ('', [
+      {'href': '/owner/dashboard', 'icon': 'layout-dashboard', 'label': 'Ringkasan'},
+      {'href': '/owner/finance', 'icon': 'chart-column', 'label': 'Laporan Keuangan'},
+    ]),
+    ('Keuangan', finance + [
+      {'href': '/finance/customer-profitability', 'icon': 'trophy', 'label': 'Pelanggan Terbaik'},
+      {'href': '/finance/hpp-diagnostics', 'icon': 'scan-search', 'label': 'Diagnostik HPP'},
+      {'href': '/nota/deleted', 'icon': 'archive-restore', 'label': 'Nota Terhapus'},
+    ]),
+    ('Tim & Data', [
+      {'href': '/admin/users', 'icon': 'users', 'label': 'Kelola User'},
+      {'href': '/admin/attendance', 'icon': 'fingerprint', 'label': 'Riwayat Absensi'},
+      {'href': '/admin/data-cleanup', 'icon': 'database', 'label': 'Kelola Data'},
+    ]),
+  ] %}
+  {% set bottom = [
+    {'href': '/owner/dashboard', 'icon': 'layout-dashboard', 'label': 'Ringkasan'},
+    {'href': '/owner/finance', 'icon': 'chart-column', 'label': 'Laporan'},
+    {'href': '/finance', 'icon': 'wallet', 'label': 'Keuangan', 'under': '/finance'},
+    {'href': '/nota', 'icon': 'receipt', 'label': 'Nota', 'under': '/nota'},
+  ] %}
+{% else %}
+  {% set groups = [('', [
+    {'href': '/dashboard', 'icon': 'layout-dashboard', 'label': 'Beranda'},
+    {'href': '/attendance', 'icon': 'fingerprint', 'label': 'Absensi'},
+    {'href': '/payslip', 'icon': 'banknote', 'label': 'Slip Gaji'},
+    {'href': '/notifications', 'icon': 'megaphone', 'label': 'Pengumuman'},
+  ])] %}
+  {% set bottom = [
+    {'href': '/dashboard', 'icon': 'layout-dashboard', 'label': 'Beranda'},
+    {'href': '/attendance', 'icon': 'fingerprint', 'label': 'Absensi'},
+    {'href': '/payslip', 'icon': 'banknote', 'label': 'Slip Gaji'},
+    {'href': '/profile', 'icon': 'circle-user-round', 'label': 'Profil'},
+  ] %}
+{% endif %}
+
+{# Menu aktif = kecocokan persis, kalau tidak ada baru kecocokan awalan terpanjang #}
+{% macro best(items) %}{% set ns = namespace(hit='', n=0) %}{% for it in items %}{% if request.path == it.href %}{% set ns.hit = it.href %}{% set ns.n = 999 %}{% elif it.under and request.path.startswith(it.under) and it.under | length > ns.n %}{% set ns.hit = it.href %}{% set ns.n = it.under | length %}{% endif %}{% endfor %}{{ ns.hit }}{% endmacro %}
+{% set flat = [] %}{% for g, items in groups %}{% for it in items %}{% set _ = flat.append(it) %}{% endfor %}{% endfor %}
+{% set on_side = best(flat) | string %}
+{% set on_bottom = best(bottom) | string %}
+
+<aside class="sidebar" id="sidebar" aria-label="Menu utama">
+  <div class="side-brand">
+    <a class="side-logo" href="{{ home_url() }}" aria-label="Beranda UMGAP"><img src="{{ url_for('static', filename='img/logo-mark.png') }}" alt="" width="24" height="24" /></a>
+    <div class="side-text">
+      <div class="side-name">UMGAP</div>
+      <div class="side-role">{{ {'admin': 'Admin', 'owner': 'Owner'}.get(role, 'Karyawan') }}</div>
+    </div>
+    <button type="button" class="icon-btn sm side-close" data-menu-close aria-label="Tutup menu">{{ ui.icon('x') }}</button>
+  </div>
+  <nav class="side-nav">
+    {% for group, items in groups %}
+    <div class="side-section">
+      {% if group %}<div class="side-group">{{ group }}</div>{% endif %}
+      {% for it in items %}
+      <a class="side-link {{ 'is-active' if it.href == on_side }}" href="{{ it.href }}" title="{{ it.label }}" {% if it.href == on_side %}aria-current="page"{% endif %}>
+        {{ ui.icon(it.icon) }}<span class="side-text">{{ it.label }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </nav>
+  <div class="side-foot">
+    <a class="side-link {{ 'is-active' if request.path == '/profile' }}" href="/profile" title="Profil">{{ ui.icon('circle-user-round') }}<span class="side-text">Profil</span></a>
+    <a class="side-link" href="/logout" title="Keluar">{{ ui.icon('log-out') }}<span class="side-text">Keluar</span></a>
+  </div>
+</aside>
+<button type="button" class="drawer-backdrop" data-menu-close tabindex="-1" aria-label="Tutup menu"></button>
+
+<nav class="bottom-nav" aria-label="Menu bawah">
+  {% for it in bottom %}
+  <a class="bottom-item {{ 'is-active' if it.href == on_bottom }}" href="{{ it.href }}" {% if it.href == on_bottom %}aria-current="page"{% endif %}>{{ ui.icon(it.icon) }}<span>{{ it.label }}</span></a>
+  {% endfor %}
+  <button type="button" class="bottom-item {{ 'is-active' if not on_bottom }}" data-menu-toggle aria-expanded="false" aria-controls="sidebar">{{ ui.icon('menu') }}<span>Menu</span></button>
+</nav>

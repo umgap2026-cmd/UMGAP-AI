@@ -1,0 +1,120 @@
+/* ==========================================================================
+   Kertas faktur (continuous form 9.5 x 11 inci) dan aturan cetaknya.
+   Dimuat hanya oleh halaman yang dicetak: cetak nota dan laporan absensi.
+   Ukuran, font, dan jarak di sini menentukan hasil di kertas. Jangan disamakan
+   dengan gaya layar di umgap.css.
+   ========================================================================== */
+
+.pv-body { display: flex; justify-content: safe center; align-items: flex-start; padding: 6px 0; overflow: auto hidden; }
+.faktur, .faktur *, .faktur *::before, .faktur *::after { margin: 0; padding: 0; }
+.faktur {
+  font-family: ui-sans-serif, system-ui, sans-serif; font-size: 16px; line-height: normal; color: #111; background: #fff;
+  letter-spacing: normal; -webkit-font-smoothing: auto;
+  width: 9.5in; padding: 0.5in 0.55in; box-shadow: 0 20px 42px rgba(18, 32, 62, 0.11); position: relative; flex: none;
+}
+.faktur img { display: inline; max-width: none; vertical-align: baseline; }
+.fk-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding-bottom: 10px; border-bottom: 2px solid #111; margin-bottom: 12px; }
+.fk-logos { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.fk-logos img { height: 48px; object-fit: contain; }
+.fk-biz { font-size: 24px; font-weight: 900; letter-spacing: -0.3px; }
+.fk-type { font-size: 11px; color: #666; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; margin-top: 2px; }
+.fk-right { text-align: right; }
+.fk-no { font-size: 13px; font-weight: 800; font-family: "IBM Plex Mono", ui-monospace, monospace; margin-bottom: 4px; }
+.fk-date { font-size: 11px; color: #666; }
+.fk-badge { display: inline-block; margin-top: 8px; padding: 7px 18px; border-radius: 7px; font-size: 15px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase; }
+.fk-badge.lunas { background: #d1fae5; color: #065f46; border: 2px solid #6ee7b7; }
+.fk-badge.belum { background: #fef3c7; color: #92400e; border: 2px solid #fcd34d; }
+
+.fk-meta { background: #f9f9f9; border-radius: 10px; padding: 8px 16px; margin-bottom: 12px; display: grid; grid-template-columns: 110px 1fr 110px 1fr; gap: 3px 14px; }
+.fk-m-lbl { font-size: 10px; font-weight: 700; color: #888; text-transform: uppercase; letter-spacing: 0.4px; }
+.fk-m-val { font-size: 12px; font-weight: 600; }
+
+.fk-tbl { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.fk-tbl thead tr { background: #111; color: #fff; }
+.fk-tbl thead th { padding: 5px 10px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; text-align: left; }
+.fk-tbl thead th.r { text-align: right; }
+.fk-tbl tbody tr { border-bottom: 1px solid #eee; }
+.fk-tbl tbody tr:nth-child(even) { background: #fafafa; }
+.fk-section-row td { background: #f2f5fb !important; font-size: 13px !important; font-weight: 900 !important; color: #223 !important; padding: 4px 10px !important; text-transform: uppercase; letter-spacing: 0.3px; }
+/* Baris barang sengaja paling rapat: nota bisa berisi sekitar 100 barang, jadi
+   tiap 1px di sini menghemat sekitar 100px kertas. */
+.fk-tbl tbody td { padding: 3px 10px; font-size: 12px; line-height: 1.25; }
+.fk-tbl tbody td.r { text-align: right; font-variant-numeric: tabular-nums; }
+.fk-tbl tfoot td { padding: 4px 10px; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; }
+.fk-tbl tfoot .lbl { text-align: left; color: #888; font-weight: 600; }
+.fk-tbl tfoot .disc { color: #dc2626; }
+.fk-tbl tfoot .grand { font-size: 15px; font-weight: 900; padding-top: 10px; border-top: 2px solid #111; }
+.fk-tbl tfoot .grand-lbl { font-size: 15px; font-weight: 900; text-align: left; padding-top: 10px; border-top: 2px solid #111; }
+
+.fk-notes { background: #fffbeb; border-left: 4px solid #f59e0b; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; }
+.fk-notes-lbl { font-size: 10px; font-weight: 700; color: #92400e; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 3px; }
+.fk-notes-txt { font-size: 12px; }
+.fk-total-qty { background: #eef2ff; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px; font-size: 12.5px; font-weight: 700; color: #2563eb; text-align: center; }
+
+.fk-footer { margin-top: 28px; padding-top: 14px; border-top: 1px dashed #ccc; display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.fk-thanks { font-size: 11px; color: #888; }
+.fk-sig { text-align: right; }
+.fk-sig-lbl { font-size: 10px; color: #888; margin-bottom: 26px; }
+.fk-sig-name { font-size: 12px; font-weight: 700; border-top: 1px solid #666; padding-top: 4px; display: inline-block; min-width: 130px; text-align: center; }
+
+/* Laporan absensi & gaji: lebih rapat, dua karyawan berdampingan supaya hemat kertas */
+.faktur.compact { padding: 0.3in 0.4in 0.1in; }
+.compact .fk-head { padding-bottom: 6px; margin-bottom: 8px; }
+.compact .fk-logos { display: block; margin-bottom: 0; }
+.compact .fk-logos img { height: 40px; }
+.compact .fk-biz { font-size: 19px; margin-top: 4px; letter-spacing: normal; }
+.compact .fk-type { font-size: 10px; text-transform: none; letter-spacing: normal; }
+.compact .fk-date { font-size: 10px; }
+.compact .fk-cols { column-count: 2; column-gap: 0.3in; }
+.compact .fk-tbl { margin-bottom: 6px; break-inside: avoid; }
+.compact .fk-tbl thead tr { background: none; }
+.compact .fk-tbl thead tr.hdr { background: #111; color: #fff; }
+.compact .fk-section-row td { font-size: 11.5px !important; padding: 3px 6px !important; letter-spacing: 0.2px; }
+.compact .fk-tbl thead th { padding: 2.5px 6px; font-size: 9.5px; letter-spacing: 0.2px; }
+.compact .fk-tbl tbody td { padding: 1.5px 6px; font-size: 10.5px; }
+.compact .fk-tbl tfoot td { padding: 2px 6px; font-size: 10.5px; }
+.compact .fk-tbl tfoot .lbl { font-weight: 700; }
+.compact .fk-tbl tfoot .grand { font-size: 12px; padding-top: 3px; }
+.compact .fk-tbl tfoot .grand-lbl { font-size: 11px; padding-top: 3px; }
+.compact .fk-total-qty { padding: 6px 12px; margin: 4px 0 6px; font-size: 12px; font-weight: 900; }
+.compact .fk-footer { margin-top: 6px; padding-top: 5px; display: block; }
+.compact .fk-thanks { font-size: 9.5px; line-height: 1.3; }
+
+@media print {
+  /* Paksa potret lewat kata kunci, bukan angka lebar/tinggi: sinyal paling kuat
+     ke browser. Kalau hasil fisik masih menyamping, ubah Orientation di jendela
+     print komputernya. */
+  @page { size: portrait; margin: 0; }
+  html, body { background: #fff; padding: 0; margin: 0; height: auto; }
+  .content > *:not(.pv-only), .pv-only > .card-head, .modal, .zoom-overlay { display: none !important; }
+  .content > .pv-only { animation: none !important; background: none !important; padding: 0 !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; overflow: visible; }
+  .app, .main, .content, .pv-body { display: block; padding: 0; margin: 0; max-width: none; min-height: 0; height: auto; overflow: visible; }
+  /* Jarak tepi ini bagian dari posisi cetak yang sudah dipakai selama ini:
+     teks tetap di dalam garis sobek pinggiran berlubang. Jangan dinolkan. */
+  .content { padding: 22px 16px 0; }
+
+  /* Seluruh nota satu blok utuh yang tidak boleh terpotong. Menandai tiap bagian
+     kecil satu-satu malah membuat browser melempar semuanya ke kertas kedua. */
+  .faktur { box-shadow: none; width: 100%; min-height: 0; padding: 0.25in 0.4in; break-inside: avoid; page-break-inside: avoid; }
+  .faktur.compact { padding: 0.15in 0.3in 0.05in; break-inside: auto; page-break-inside: auto; }
+  .fk-tbl tr { break-inside: avoid; page-break-inside: avoid; }
+  .fk-tbl { margin-bottom: 8px; }
+  .fk-total-qty, .fk-notes { margin-bottom: 8px; padding: 6px 12px; }
+  .fk-footer { margin-top: 10px; padding-top: 8px; }
+  .compact .fk-tbl { break-inside: avoid; page-break-inside: avoid; }
+  .compact .fk-cols { column-fill: auto; }
+
+  /* Printer dot-matrix monokrom: teks abu-abu dan warna pastel jadi buram, jadi
+     semua teks hitam pekat dan isian warna diganti garis tepi. */
+  .faktur, .faktur * { color: #000 !important; }
+  .fk-type, .fk-date, .fk-m-lbl, .fk-m-val, .fk-tbl tfoot .lbl, .fk-thanks, .fk-sig-lbl, .fk-notes-txt { font-weight: 700 !important; }
+  .compact .fk-thanks { font-weight: 400 !important; }
+  .fk-tbl tbody td, .fk-tbl tbody td * { font-weight: 700 !important; }
+  .fk-meta, .fk-notes, .fk-total-qty { background: none !important; border: 1.5px solid #000; }
+  .fk-section-row td { background: none !important; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; }
+  .compact .fk-section-row td { background: #f2f5fb !important; border: 0; }
+  .fk-tbl thead tr, .compact .fk-tbl thead tr.hdr { background: none !important; }
+  .fk-tbl thead th { border-bottom: 2.5px solid #000; font-weight: 900 !important; }
+  .fk-tbl tbody tr:nth-child(even) { background: none !important; }
+  .fk-badge { background: none !important; border: 1.5px solid #000 !important; }
+}
